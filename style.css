@@ -3,8 +3,8 @@
 body{max-width:530px;margin:auto;padding:calc(14px + var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px)) 14px calc(96px + var(--floor))}
 button{font:inherit;color:inherit;cursor:pointer;background:#171922;border:0;border-radius:16px;padding:12px;font-weight:650;transition:transform .15s}
 button:active{transform:scale(.97)}button:disabled{opacity:.48;cursor:default}
-header,.row,#brand,#fund,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#brand{background:none;padding:0;font-size:clamp(14px,4vw,20px);font-weight:900}#brand img{width:40px;border-radius:50%}
+header,.row,#account,#fund,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+
 #fund{padding:5px 5px 5px 15px;border-radius:30px}#fund b{background:#008cf9;border-radius:50%;width:30px;line-height:30px;font-size:21px}
 h1{font-size:24px;letter-spacing:-.7px;margin:22px 0 16px}h2{font-size:18px;margin:22px 0 12px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
@@ -16,7 +16,7 @@ svg{width:22px;height:22px}button.on,[aria-current=page]{color:var(--blue);backg
 .panel,dialog{background:#11141c;border:1px solid #2b303d;border-radius:21px;padding:16px;margin:12px 0}
 dialog{margin:auto;width:min(92%,420px);text-align:center;padding:24px}dialog::backdrop{background:#000b;backdrop-filter:blur(4px)}
 #close,.heart{position:absolute;top:6px;right:6px;background:none;padding:5px 10px;font-size:26px;z-index:1}
-p,small,.muted{color:#a7afc1;line-height:1.55}.center{text-align:center}.hero{background:radial-gradient(ellipse at top,#075ea4,#111722 77%)}.hero img{width:76px;border-radius:24px}.row>*{flex:1}.row button{font-size:13px;padding:11px 4px}
+p,small,.muted{color:#a7afc1;line-height:1.55}.center{text-align:center}.hero{background:radial-gradient(ellipse at top,#075ea4,#111722 77%)}.row>*{flex:1}.row button{font-size:13px;padding:11px 4px}
 .primary{width:100%;background:linear-gradient(120deg,#009eef,#0263ff);margin-top:12px;border-radius:28px}
 .tile{position:relative;background:#10131a;border:1px solid #333946;border-radius:18px;overflow:hidden}
 .tile>button:first-child{width:100%;background:none;font-size:14px;padding:4px 4px 14px}
@@ -27,3 +27,39 @@ p,small,.muted{color:#a7afc1;line-height:1.55}.center{text-align:center}.hero{ba
 .pick .art{width:65px}.note{font-size:12px;text-align:center;margin:15px 0;color:#8f99ab}
 main{animation:appear .24s ease-out}@keyframes appear{from{opacity:.5;transform:translateY(4px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Полярное сияние под полупрозрачными элементами */
+html{background:#080b13}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+ background:radial-gradient(ellipse 75% 38% at 2% 0%,#124f686b,transparent),
+ radial-gradient(ellipse 75% 38% at 94% 7%,#243e8655,transparent),
+ radial-gradient(ellipse 62% 35% at 15% 105%,#007c976e,transparent),
+ radial-gradient(ellipse 68% 32% at 94% 101%,#483b9b66,transparent)}
+:root{--surface:linear-gradient(148deg,#eefaff20,#ffffff06 48%,#b4d7ff12),#15213180;
+ --rim:inset 0 1px 1px #fff4,inset 0 -1px 1px #bdefff18,inset 1px 0 2px #dbffff16,0 6px 16px #01061342}
+nav,header button,main button:not(.game),.panel,.tile,dialog,.primary,#close{
+ background:var(--surface);border:1px solid #d5eeff24;box-shadow:var(--rim);
+ -webkit-backdrop-filter:blur(22px) saturate(155%);backdrop-filter:blur(22px) saturate(155%)}
+button{border-radius:26px;-webkit-tap-highlight-color:transparent}
+#account{padding:5px;border-radius:50%}
+.portrait{display:grid;place-items:center;overflow:hidden;border-radius:50%;width:37px;aspect-ratio:1;background:linear-gradient(160deg,#57ede2,#14bdbb);border:1.5px solid #299fff;color:#063644;font-weight:800}
+.portrait img{width:100%;height:100%;object-fit:cover}
+.hero .portrait{width:80px;margin:auto;font-size:30px}
+#account.selected{box-shadow:var(--rim),0 0 0 1px #57cfff}
+#fund{padding:6px 6px 6px 17px;gap:12px}
+#fund b,main .primary,dialog .primary{background:linear-gradient(155deg,#59caff,#0084ee 55%,#1764df);box-shadow:var(--rim)}
+nav{width:min(84%,360px);padding:4px;bottom:calc(var(--floor) + 4px);border-radius:50px;background:var(--surface),#08101b65}
+nav button{font-size:clamp(10px,2.7vw,12px);padding:7px 0;gap:3px;color:#c3cddc;min-width:0}
+nav [aria-current=page],main button.on{background:linear-gradient(145deg,#fff2,#fff1 60%,#9be5ff22);box-shadow:var(--rim);color:#34baff}
+nav [aria-current=page] svg{filter:drop-shadow(0 1px 6px #008cff66)}
+.game{box-shadow:inset 0 1px 2px #fff6,inset 0 0 12px #fff1;position:relative;overflow:hidden}
+.game:after{content:"";position:absolute;inset:0;background:linear-gradient(155deg,#e0f6ff17,transparent 42%);pointer-events:none}
+main .tile>button:first-child{box-shadow:none;background:none;border:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+main .heart,#close{width:36px;height:36px;padding:0;line-height:32px}
+main .pick{border-radius:18px;border-color:#76dfff63}
+main .pick+.pick{border-color:#b99afe70;background:var(--surface)}
+dialog{background:var(--surface),#0b1120ed}
+#user{overflow-wrap:anywhere}
+.note{color:#aab8ca}
+@media(max-width:360px){nav{width:94%}.row button{font-size:12px}.panel{padding:12px}}
+

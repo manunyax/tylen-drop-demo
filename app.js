@@ -1,5 +1,5 @@
 const $=q=>document.querySelector(q), main=$('main'), dialog=$('dialog')
-const tabs=['Игры','Кейсы','Апгрейд','Инвентарь','Профиль']
+const tabs=['Игры','Кейсы','Апгрейд','Инвентарь']
 const icons=['M7 6H17Q21 6 22 17Q22 22 16 16H8Q2 22 2 17Q3 6 7 6M6 11H10M8 9V13M16 10h.2M18 12h.2','M3 8H21V21H3ZM2 5H22V9H2ZM12 5V21M12 5Q6 -2 6 5M12 5Q18 -2 18 5','M3 12L12 4L21 12M3 20L12 12L21 20','M4 20V10Q4 5 9 5H15Q20 5 20 10V20Q20 22 18 22H6Q4 22 4 20M9 5Q9 0 15 3V5M8 20V14H16V20','M17 7A5 5 0 1 1 7 7A5 5 0 1 1 17 7M3 21Q3 14 12 14T21 21Z']
 const names=['Plush Pepe','Durov’s Cap','Heart Locket','Diamond Ring']
 const games=['Rocket','Mines','Рыбалка']
@@ -14,13 +14,24 @@ function popup(title,body=''){dialog.querySelector('article').innerHTML='<h2>'+t
 function go(i){tab=i;dialog.close();render();scrollTo(0,0)}
 function render(){
  $('nav').innerHTML=tabs.map((name,i)=>btn('tab:'+i,'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'+name)).join('')
- $('nav').children[tab].setAttribute('aria-current','page')
+ $('nav').children[tab]?.setAttribute('aria-current','page')
  main.innerHTML=[home,()=>'',upgrade,inventory,profile][tab]()
- if(tab===4){
  const user=tg?.initDataUnsafe?.user
- $('#user').textContent=user?.username?'@'+user.username:user?.first_name||'@polar_guest'
- if(user?.photo_url?.startsWith('https://'))$('#avatar').src=user.photo_url
- }
+ const label=user?.username?'@'+user.username:user?.first_name||'@polar_guest'
+ if(tab===4)$('#user').textContent=label
+ $('#account').classList.toggle('selected',tab===4)
+ document.querySelectorAll('.portrait').forEach(el=>{
+   const fallback=()=>{el.textContent=Array.from(user?.first_name||user?.username||'')[0]?.toUpperCase()||''}
+   fallback()
+   if(user?.photo_url?.startsWith('https://')){
+     const img=new Image()
+     img.alt=''
+     img.referrerPolicy='no-referrer'
+     img.onerror=fallback
+     el.replaceChildren(img)
+     img.src=user.photo_url
+   }
+ })
  backState()
 }
 function home(){return '<h1>Соло-игры</h1><div class="grid">'+games.map((g,i)=>'<button aria-label="'+g+'" class="game g'+i+'" data-act="game:'+i+'"></button>').join('')+'</div>'+note}
@@ -33,7 +44,7 @@ function inventory(){
 function upgrade(){
  return '<div class="dial" role="img" aria-label="Демонстрация, шанс не рассчитан"></div><div class="grid">'+selected.map((id,i)=>btn('pick:'+i,byBalance&&!i?'Баланс · 0.00':id===null?(i?'⇈ Выбери цель':'＋ Выбери подарок'):art(id)+names[id],'pick')).join('')+'</div><button class="primary" disabled>Улучшить</button><div class="row filters">'+btn('gifts','Подарки',byBalance?'':'on')+btn('balance','Баланс',byBalance?'on':'')+'</div><div class="row">'+[1.5,2,3,4,5].map(x=>btn('multi:'+x,'×'+x,mult===x?'on':'')).join('')+'</div><div class="row filters"><button disabled>Демо-режим</button>'+btn('fast','Быстро '+(fast?'●':'○'),fast?'on':'')+'</div>'+note+'<h2>Цель апгрейда</h2>'+tiles([0,1,2,3].filter(i=>byBalance||selected[0]!==i),'target')
 }
-function profile(){return '<h1>Профиль</h1><section class="panel center hero"><img id="avatar" alt="" src="seal.webp"><h2 id="user"></h2><div class="row"><div>0.00<br><small>Общий объём</small></div><div>0.00<br><small>Лучший выигрыш</small></div></div></section><div class="row">'+btn('tab:3','Инвентарь · 4')+btn('fund','Пополнить','on')+'</div><h2>Реферальная программа</h2><div class="panel"><div class="row"><div><small>Заработано</small><br>0.00</div><div><small>Рефералы</small><br>0</div></div><p>Объём рефералов · 0.00</p>'+btn('invite','Пригласить друзей','primary')+'</div>'+note}
+function profile(){return '<h1>Профиль</h1><section class="panel center hero"><span class="portrait"></span><h2 id="user"></h2><div class="row"><div>0.00<br><small>Общий объём</small></div><div>0.00<br><small>Лучший выигрыш</small></div></div></section><div class="row">'+btn('tab:3','Инвентарь · 4')+btn('fund','Пополнить','on')+'</div><h2>Реферальная программа</h2><div class="panel"><div class="row"><div><small>Заработано</small><br>0.00</div><div><small>Рефералы</small><br>0</div></div><p>Объём рефералов · 0.00</p>'+btn('invite','Пригласить друзей','primary')+'</div>'+note}
 function preview(title){popup(title,'<p>Этот раздел пока доступен только для просмотра.</p>'+note)}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return
@@ -57,7 +68,7 @@ document.addEventListener('click',e=>{
  }
  render()
 })
-$('#brand').onclick=()=>go(0)
+
 $('#fund').onclick=()=>preview('Баланс')
 $('#close').onclick=()=>dialog.close()
 dialog.onclose=backState

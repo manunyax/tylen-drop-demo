@@ -1,11 +1,34 @@
 const $=q=>document.querySelector(q), main=$('main'), dialog=$('dialog')
 const tabs=['Игры','Кейсы','Апгрейд','Инвентарь']
-const icons=[
- 'M7 5H17Q21 5 22 13L23 18Q22 23 16 17H8Q2 23 1 18L2 13Q3 5 7 5Z M6 9V11H4V13H6V15H8V13H10V11H8V9Z M15 10a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0 M17 14a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0',
- 'M6 7C1 1 9 -2 12 5C15 -2 23 1 18 7H22V11H13V7H11V11H2V7Z M7 4Q6 6 10 6Q9 3 7 4 M17 4Q15 3 14 6Q18 6 17 4 M3 12.5H11V22H5Q3 22 3 20Z M13 12.5H21V20Q21 22 19 22H13Z',
- 'M2 10L12 2L22 10L19 13L12 7.5L5 13Z M2 19L12 11L22 19L19 22L12 16.5L5 22Z',
- 'M8 5Q8 0 12 0Q16 0 16 5Q21 6 21 12V20Q21 23 18 23H6Q3 23 3 20V12Q3 6 8 5 M10 5H14Q14 2 12 2Q10 2 10 5 M7 20H9V16H15V20H17V14H7Z M10 9H14V11H10Z'
-]
+// Shared two-tone glass fills. Keep paths in a 28×28 grid.
+const icons = {
+  games: `<path class="glass-fill" fill-rule="evenodd" d="M8.2 5.3c-3.1 0-5.3 2-6 5.7L.95 18.5c-.74 4.77 3.64 6.46 6.42 3.46l2.2-2.27c.48-.5 1-.7 1.77-.7h5.32c.77 0 1.29.2 1.77.7l2.2 2.27c2.78 3 7.16 1.31 6.42-3.46L25.8 11c-.7-3.7-2.9-5.7-6-5.7C17 5.3 16.4 6 14 6s-3-.7-5.8-.7Z"/>
+  <path class="shine" d="M3.3 11Q4.6 5 10 6.6M18 6.6q5.4-1.6 6.7 4.4"/>
+  <path class="carve" d="M6 12.6h5.4M8.7 9.9v5.4"/>
+  <circle class="hole" cx="18" cy="13.8" r="1.45"/><circle class="hole" cx="21" cy="10.6" r="1.45"/>`,
+  gift: `<path class="wire" d="M14 9C10-3 1 4.8 8.3 7.7Q10 8.5 14 9C18-3 27 4.8 19.7 7.7Q18 8.5 14 9"/>
+  <rect x="3.8" y="11.6" width="20.4" height="13.5" rx="3.1" class="glass-fill"/>
+  <rect x="2" y="8.2" width="24" height="5.8" rx="2.1" class="glass-fill"/>
+  <path class="carve" d="M14 9v15.3"/>
+  <path class="shine" d="M3.3 10.7q0-1.4 1.6-1.4h6.6M5 16v5"/>`,
+  up: `<g class="glass-fill"><path d="M4.6 18.8 12.3 12c1-.9 2.4-.9 3.4 0l7.7 6.8c2.8 2.6-.7 6.4-3.5 4L14 17.6l-5.9 5.2c-2.8 2.4-6.3-1.4-3.5-4Z"/>
+  <path d="M4.6 9.9 12.3 3c1-.9 2.4-.9 3.4 0l7.7 6.9c2.8 2.6-.7 6.4-3.5 4L14 8.7l-5.9 5.2c-2.8 2.4-6.3-1.4-3.5-4Z"/></g>
+  <path class="shine" d="M5 11 13 4q.8-.7 1.8-.3M5 20l8-7q.8-.7 1.8-.3"/>`,
+  bag: `<path class="wire" d="M10 7V5c0-4.1 8-4.1 8 0v2"/>
+  <path class="glass-fill" d="M3.7 14.5Q3.7 5.6 14 5.6t10.3 8.9v7.2c0 2.4-1.5 3.8-4 3.8H7.7c-2.5 0-4-1.4-4-3.8Z"/>
+  <path class="carve" d="M12 10h4M8.2 21v-2.6q0-2 2.1-2h7.4q2.1 0 2.1 2V21"/>
+  <path class="shine" d="M5 16Q4 7 13 6.8M9.8 18h6"/>`,
+  heart: `<path class="glass-fill" d="M14 25C10 22 2 17 2 10a6.7 6.7 0 0 1 12-4 6.7 6.7 0 0 1 12 4c0 7-8 12-12 15Z"/><path class="shine" d="M4 10Q4 5 9 5"/>`,
+  plus: '<path class="wire" d="M5 14h18M14 5v18"/>',
+  close: '<path class="wire" d="M6.5 6.5 21.5 21.5M21.5 6.5l-15 15"/>',
+  sort: '<path class="wire" d="M4 9l5-5 5 5M9 5v17m5-3 5 5 5-5M19 23V6"/>',
+  bolt: '<path class="glass-fill" d="M17 1.5 4 15q-1 1.8 1.2 1.8h7.3L10.7 26q.7 1 1.8 0l12-14q.7-1.6-1-1.6H16L18.6 2Z"/>',
+  wallet: '<rect class="glass-fill" x="2.2" y="5" rx="4" width="23.6" height="18"/><path class="carve" d="M24.5 12h-5a2 2 0 0 0 0 4h5"/><path class="shine" d="M4 10q0-3.4 4-3.4h9"/>'
+}
+const icon = name => '<svg class="symbol" aria-hidden="true" viewBox="0 0 28 28">'+icons[name]+'</svg>'
+const tabIcons = ['games','gift','up','bag']
+$('#fund b').innerHTML=icon('plus')
+$('#close').innerHTML=icon('close')
 const names=['Plush Pepe','Durov’s Cap','Heart Locket','Diamond Ring']
 const games=['Rocket','Mines','Рыбалка']
 let tab=0,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBalance=false,mult=0
@@ -21,7 +44,7 @@ function render(){
  const bar=$('nav')
  bar.style.setProperty('--pos',Math.min(3,tab)*100+'%')
  bar.classList.toggle('away',tab===4)
- if(!bar.children.length)bar.innerHTML=tabs.map((name,i)=>btn('tab:'+i,'<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'+name)).join('')
+ if(!bar.children.length)bar.innerHTML=tabs.map((name,i)=>btn('tab:'+i,icon(tabIcons[i])+'<span>'+name+'</span>')).join('')
  bar.querySelector('[aria-current]')?.removeAttribute('aria-current')
  bar.children[tab]?.setAttribute('aria-current','page')
  main.innerHTML=[home,()=>'',upgrade,inventory,profile][tab]()
@@ -44,14 +67,14 @@ function render(){
  backState()
 }
 function home(){return '<h1>Соло-игры</h1><div class="grid">'+games.map((g,i)=>'<button aria-label="'+g+'" class="game g'+i+'" data-act="game:'+i+'"></button>').join('')+'</div>'+note}
-function tiles(ids,action){return '<div class="grid">'+ids.map(i=>'<div class="tile">'+btn(action+':'+i,art(i)+names[i])+(action==='item'?'<button aria-label="Избранное" aria-pressed="'+stars.has(i)+'" data-act="star:'+i+'" class="heart">'+(stars.has(i)?'♥':'♡')+'</button>':'')+'</div>').join('')+'</div>'}
+function tiles(ids,action){return '<div class="grid">'+ids.map(i=>'<div class="tile">'+btn(action+':'+i,art(i)+names[i])+(action==='item'?'<button aria-label="Избранное" aria-pressed="'+stars.has(i)+'" data-act="star:'+i+'" class="heart">'+icon('heart')+'</button>':'')+'</div>').join('')+'</div>'}
 function inventory(){
  let ids=[0,1,2,3].filter(i=>!favorite||stars.has(i))
  if(reverse)ids.reverse()
- return '<h1>Инвентарь <small>'+ids.length+'</small></h1><div class="row filters">'+btn('all','Все',favorite?'':'on')+btn('fav','♡ Избранное',favorite?'on':'')+btn('sort',reverse?'Старые ↑':'Новые ↓')+'</div>'+(ids.length?tiles(ids,'item'):'<p>Нажми ♡ на подарке, чтобы добавить его сюда.</p>')+note
+ return '<h1>Инвентарь <small>'+ids.length+'</small></h1><div class="row filters">'+btn('all','Все',favorite?'':'on')+btn('fav',icon('heart')+'Избранное',favorite?'on':'')+btn('sort',icon('sort')+(reverse?'Старые':'Новые'))+'</div>'+(ids.length?tiles(ids,'item'):'<p>Нажми ♡ на подарке, чтобы добавить его сюда.</p>')+note
 }
 function upgrade(){
- return '<div class="dial" role="img" aria-label="Демонстрация, шанс не рассчитан"></div><div class="grid">'+selected.map((id,i)=>btn('pick:'+i,byBalance&&!i?'Баланс · 0.00':id===null?(i?'⇈ Выбери цель':'＋ Выбери подарок'):art(id)+names[id],'pick')).join('')+'</div><button class="primary" disabled>Улучшить</button><div class="row filters">'+btn('gifts','Подарки',byBalance?'':'on')+btn('balance','Баланс',byBalance?'on':'')+'</div><div class="row">'+[1.5,2,3,4,5].map(x=>btn('multi:'+x,'×'+x,mult===x?'on':'')).join('')+'</div><div class="row filters"><button disabled>Демо-режим</button>'+btn('fast','Быстро '+(fast?'●':'○'),fast?'on':'')+'</div>'+note+'<h2>Цель апгрейда</h2>'+tiles([0,1,2,3].filter(i=>byBalance||selected[0]!==i),'target')
+ return '<div class="dial" role="img" aria-label="Демонстрация, шанс не рассчитан"></div><div class="grid">'+selected.map((id,i)=>btn('pick:'+i,byBalance&&!i?'Баланс · 0.00':id===null?(i?icon('up')+'Выбери цель':icon('gift')+'Выбери подарок'):art(id)+names[id],'pick')).join('')+'</div><button class="primary" disabled>Улучшить</button><div class="row filters">'+btn('gifts',icon('gift')+'Подарки',byBalance?'':'on')+btn('balance',icon('wallet')+'Баланс',byBalance?'on':'')+'</div><div class="row">'+[1.5,2,3,4,5].map(x=>btn('multi:'+x,'×'+x,mult===x?'on':'')).join('')+'</div><div class="row filters"><button disabled>Демо-режим</button>'+btn('fast',icon('bolt')+'Быстро <span class="switch"></span>',fast?'on':'')+'</div>'+note+'<h2>Цель апгрейда</h2>'+tiles([0,1,2,3].filter(i=>byBalance||selected[0]!==i),'target')
 }
 function profile(){return '<h1>Профиль</h1><section class="panel center hero"><span class="portrait"></span><h2 id="user"></h2><div class="row"><div>0.00<br><small>Общий объём</small></div><div>0.00<br><small>Лучший выигрыш</small></div></div></section><div class="row">'+btn('tab:3','Инвентарь · 4')+btn('fund','Пополнить','on')+'</div><h2>Реферальная программа</h2><div class="panel"><div class="row"><div><small>Заработано</small><br>0.00</div><div><small>Рефералы</small><br>0</div></div><p>Объём рефералов · 0.00</p>'+btn('invite','Пригласить друзей','primary')+'</div>'+note}
 function preview(title){popup(title,'<p>Этот раздел пока доступен только для просмотра.</p>'+note)}
@@ -91,16 +114,44 @@ function connect(){
 }
 render()
 if(document.readyState==='complete')connect();else window.addEventListener('load',connect,{once:true})
+// Follow a horizontal drag without navigating until the user lets go.
 const dock=$('nav')
+let drag=null, ignoreClick=false
+dock.addEventListener('click',e=>{
+ if(ignoreClick&&e.detail>0)e.stopPropagation()
+ ignoreClick=false
+})
+function follow(e){
+ const x=Math.max(0,Math.min(3,(e.clientX-drag.left)/drag.step))
+ dock.style.setProperty('--pos',x*100+'%')
+ dock.style.setProperty('--light',18+(x%1)*64+'%')
+ drag.index=Math.round(x)
+}
 dock.addEventListener('pointerdown',e=>{
  const item=e.target.closest('button')
- if(!item)return
- dock.style.setProperty('--pos',Array.from(dock.children).indexOf(item)*100+'%')
+ if(!item||!e.isPrimary||e.button!==0)return
+ ignoreClick=false
+ const bounds=dock.firstElementChild.getBoundingClientRect()
+ drag={id:e.pointerId,x:e.clientX,left:bounds.left+bounds.width/2,step:bounds.width,index:Number(item.dataset.act.split(':')[1])}
+ item.setPointerCapture(e.pointerId)
+ dock.style.setProperty('--pos',drag.index*100+'%')
  dock.classList.add('pressed')
 })
-function release(){
+dock.addEventListener('pointermove',e=>{
+ if(e.pointerId!==drag?.id)return
+ if(Math.abs(e.clientX-drag.x)>6)drag.moved=true
+ if(drag.moved)follow(e)
+})
+function finishDrag(e){
+ if(e.pointerId!==drag?.id)return
+ const selected=drag.index
+ const commit=drag.moved&&e.type==='pointerup'
+ drag=null
  dock.classList.remove('pressed')
- requestAnimationFrame(()=>dock.style.setProperty('--pos',Math.min(tab,3)*100+'%'))
+ dock.style.removeProperty('--light')
+ if(commit){ignoreClick=true; go(selected)}
+ else dock.style.setProperty('--pos',Math.min(tab,3)*100+'%')
 }
-window.addEventListener('pointerup',release)
-window.addEventListener('pointercancel',release)
+dock.addEventListener('pointerup',finishDrag)
+dock.addEventListener('lostpointercapture',finishDrag)
+dock.addEventListener('pointercancel',finishDrag)

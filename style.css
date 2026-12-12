@@ -5,86 +5,135 @@ button{font:inherit;color:inherit;cursor:pointer;background:#171922;border:0;bor
 button:active{transform:scale(.97)}button:disabled{opacity:.48;cursor:default}
 header,.row,#account,#fund,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
 
-#fund{padding:5px 5px 5px 15px;border-radius:30px}#fund b{background:#008cf9;border-radius:50%;width:30px;line-height:30px;font-size:21px}
 h1{font-size:24px;letter-spacing:-.7px;margin:22px 0 16px}h2{font-size:18px;margin:22px 0 12px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .game{padding:0;aspect-ratio:445/362;border-radius:10%/12%;background:url(games.webp) 3.9% 16.65%/211.46% auto}
 .g1{background-position:96.35% 16.65%}.g2{grid-column:span 2;aspect-ratio:902/331;background-size:104.32% auto;background-position:50% 44.52%;border-radius:5%/14%}
-nav{position:fixed;bottom:var(--floor);left:50%;transform:translateX(-50%);background:#10141bf7;width:min(94%,510px);border:1px solid #6ccafa;border-radius:50px;padding:6px;gap:0;box-shadow:0 10px 24px #0009;z-index:3}
-nav button{display:grid;place-items:center;gap:4px;padding:7px 0;flex:1;background:none;color:#b9bfcd;font-size:clamp(10px,2.7vw,13px);border-radius:50px}
-svg{width:22px;height:22px}button.on,[aria-current=page]{color:var(--blue);background:#102944}
-.panel,dialog{background:#11141c;border:1px solid #2b303d;border-radius:21px;padding:16px;margin:12px 0}
+.panel,dialog{border-radius:21px;padding:16px;margin:12px 0}
 dialog{margin:auto;width:min(92%,420px);text-align:center;padding:24px}dialog::backdrop{background:#000b;backdrop-filter:blur(4px)}
-#close,.heart{position:absolute;top:6px;right:6px;background:none;padding:5px 10px;font-size:26px;z-index:1}
-p,small,.muted{color:#a7afc1;line-height:1.55}.center{text-align:center}.hero{background:radial-gradient(ellipse at top,#075ea4,#111722 77%)}.row>*{flex:1}.row button{font-size:13px;padding:11px 4px}
-.primary{width:100%;background:linear-gradient(120deg,#009eef,#0263ff);margin-top:12px;border-radius:28px}
-.tile{position:relative;background:#10131a;border:1px solid #333946;border-radius:18px;overflow:hidden}
+#close,.heart{position:absolute;top:8px;right:8px;z-index:1}
+p,small,.muted{color:#a7afc1;line-height:1.55}.center{text-align:center}.row>*{flex:1}.row button{font-size:13px;padding:11px 4px}
+.primary{width:100%;margin-top:12px;border-radius:28px}
+.tile{position:relative;border-radius:18px;overflow:hidden}
 .tile>button:first-child{width:100%;background:none;font-size:14px;padding:4px 4px 14px}
 .art{display:block;width:90%;max-width:210px;aspect-ratio:1.08;margin:auto;background:url(items.webp) var(--x) var(--y)/259.94% auto;mask-image:radial-gradient(ellipse closest-side,#000 76%,transparent 103%)}
-.heart{color:#8edbff;line-height:1;padding:8px}.filters{margin:12px 0}.filters button{border-radius:24px}
+.filters{margin:12px 0}.filters button{border-radius:24px}
 .dial{width:min(90%,340px);aspect-ratio:656/407;margin:12px auto;position:relative;left:8%;background:url(upgrade.webp) 72% 8.67%/143.45% auto}
-.pick{border:1px solid #68ccff;background:linear-gradient(#12131b,#0d2131);min-height:84px;font-size:14px}.pick+.pick{border-color:#a48af9;background:linear-gradient(#12131b,#231a35)}
 .pick .art{width:65px}.note{font-size:12px;text-align:center;margin:15px 0;color:#8f99ab}
 main{animation:appear .24s ease-out}@keyframes appear{from{opacity:.5;transform:translateY(4px)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-/* Ледяные фоны */
+/* Glass */
 html{background:#080a10}
 #sky{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
 #sky{background:url(glass.webp) center/100% 100%;opacity:.68}
 @media(min-aspect-ratio:3/4){#sky{background-size:cover}}
 .note{color:#c4cbd8;text-shadow:0 1px 4px #000}
 
+
+/* Glass controls: translucent core, two narrow reflections along the rim. */
 :root{
- --surface:linear-gradient(165deg,#fff1,transparent 58%,#ffffff09),#2c2d3285;
- --rim:inset 0 1px 1px #ffffff42,inset 0 -1px 1px #ffffff20,inset 1px 0 2px #ffffff12,0 5px 15px #0004}
-nav,header button,main button:not(.game),.panel,.tile,dialog,.primary,#close{
- background:var(--surface);border:1px solid #d5eeff24;box-shadow:var(--rim);
- -webkit-backdrop-filter:blur(22px) saturate(155%);backdrop-filter:blur(22px) saturate(155%)}
-button{border-radius:26px;-webkit-tap-highlight-color:transparent}
-#account{padding:5px;border-radius:50%}
-.portrait{display:grid;place-items:center;overflow:hidden;border-radius:50%;width:37px;aspect-ratio:1;background:linear-gradient(160deg,#57ede2,#14bdbb);border:1.5px solid #299fff;color:#063644;font-weight:800}
-.portrait img{width:100%;height:100%;object-fit:cover}
-.hero .portrait{width:80px;margin:auto;font-size:30px}
-#account.selected{box-shadow:var(--rim),0 0 0 1px #57cfff}
-#fund{padding:6px 6px 6px 17px;gap:12px}
-#fund b,main .primary,dialog .primary{background:linear-gradient(155deg,#59caff,#0084ee 55%,#1764df);box-shadow:var(--rim)}
-nav{
- width:min(80%,336px);padding:4px;bottom:calc(var(--floor) + 4px);
- border-radius:60px;background:linear-gradient(175deg,#ffffff10,transparent 56%),#212124a6;
- box-shadow:inset 0 1px 2px #ffffff3d,inset 0 -1px 1px #ffffff17,0 8px 26px #0008;
- -webkit-backdrop-filter:blur(19px) saturate(135%);backdrop-filter:blur(19px) saturate(135%);
- isolation:isolate;touch-action:manipulation}
-nav button{font:600 clamp(10px,2.7vw,12px)/1.15 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;
- padding:6px 0;gap:3px;color:#b9b9c1;min-width:0;position:relative;transition:color .18s,transform .24s}
-nav button svg{width:24px;height:24px}
-nav button[aria-current=page]{background:none;color:#149cff}
-nav::before{
- content:"";position:absolute;left:4px;top:4px;bottom:4px;width:calc(25% - 2px);border-radius:50px;
- transform:translateX(var(--pos));pointer-events:none;
- transition:transform .42s cubic-bezier(.24,1.42,.4,1),opacity .15s;
- background:radial-gradient(ellipse at 48% -30%,#ffffff36,transparent 70%),linear-gradient(162deg,#ffffff12,#090a1022 60%,#ffffff19);
- box-shadow:inset 0 0 0 1px #ffffff26,inset 1px 1px 2px #ffffff69,inset -1px -1px 2px #ffffff3b,inset 0 -4px 8px #0003,0 2px 6px #0005}
-nav.away::before{opacity:0}
-nav.pressed::before{transform:translateX(var(--pos)) scale(1.09,1.14);transition-duration:.13s;opacity:1}
-main button.on{background:linear-gradient(145deg,#fff2,#fff1);box-shadow:var(--rim);color:#34baff}
-nav::after,header button::after,main button:not(.game):not(.tile>button:first-child)::after,dialog button::after{
+ --frost:blur(8px) saturate(155%);
+ --surface:linear-gradient(155deg,#f3fbff15,transparent 55%,#c2e0ff0c),#a6cfff09;
+ --rim:inset 0 1px 1px #ffffff32,inset 0 -1px 1px #bde1ff29,inset 0 0 0 1px #daeeff18,
+       inset 0 0 8px #dceaff0a,0 5px 14px #0003;
+ --ink:#cfe7ff;
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif
+}
+button{border-radius:26px;position:relative;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:2px solid #69dbff;outline-offset:2px}
+button:disabled{cursor:default}
+button:not(.game):active{transform:scale(.95);filter:brightness(1.18)}
+header button,.tile,.panel,nav,dialog,.primary,#close,main button:not(.game){
+ background:var(--surface);box-shadow:var(--rim);
+ -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
+header button::after,main button:not(.game):not(.tile>button:first-child)::after,dialog button::after,
+nav::after,.panel::after,.tile::after{
  content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;
- background:linear-gradient(132deg,#fff9,transparent 23%,#fff1 48%,transparent 72%,#ffffff66);
+ background:linear-gradient(131deg,#fff1 1%,#f0fcffb0 10%,#ffffff04 30%,transparent 60%,#c4e6ff25 77%,#ffffff9e 94%,#fff1);
  -webkit-mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);
  mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);
  -webkit-mask-composite:xor;mask-composite:exclude}
-button:not(.heart):not(#close){position:relative}
-button:not(.game):active{transform:scale(.94);filter:brightness(1.25)}
-@media(prefers-reduced-motion:reduce){nav::before{transition:none}}
-.game{box-shadow:inset 0 1px 2px #fff6,inset 0 0 12px #fff1;position:relative;overflow:hidden}
-.game:after{content:"";position:absolute;inset:0;background:linear-gradient(155deg,#e0f6ff17,transparent 42%);pointer-events:none}
-main .tile>button:first-child{box-shadow:none;background:none;border:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-main .heart,#close{width:36px;height:36px;padding:0;line-height:32px}
-main .pick{border-radius:18px;border-color:#76dfff63}
-main .pick+.pick{border-color:#b99afe70;background:var(--surface)}
-dialog{background:var(--surface),#0b1120ed}
+.panel,.tile{position:relative;background:var(--surface),#04101e33}
+dialog{background:var(--surface),#070f1cc9;border:none}
+#account{padding:5px;border-radius:50%}
+.portrait{display:grid;place-items:center;overflow:hidden;border-radius:50%;width:37px;aspect-ratio:1;
+ background:radial-gradient(circle at 30% 14%,#d1ffff96,transparent 48%),linear-gradient(150deg,#43efdfd9,#0099c87a);
+ box-shadow:inset 0 1px 2px #cfffffcd,inset 0 -1px 2px #009dff99;color:white;font-weight:700}
+.portrait img{width:100%;height:100%;object-fit:cover}
+.hero .portrait{width:80px;margin:auto;font-size:30px}
 #user{overflow-wrap:anywhere}
-.note{color:#aab8ca}
-@media(max-width:360px){nav{width:94%}.row button{font-size:12px}.panel{padding:12px}}
-.dial{mix-blend-mode:screen}
+#account.selected{box-shadow:var(--rim),0 0 0 1px #66d3ffa6}
+#fund{padding:6px 6px 6px 16px;gap:12px;min-height:44px;font-variant-numeric:tabular-nums}
+#fund b{background:linear-gradient(155deg,#78dbffbd,#007ff6ad 60%,#378cff66);box-shadow:var(--rim);border-radius:50%;display:grid;place-items:center;width:32px;height:32px;color:#fff}
+#fund .symbol{width:19px;height:19px;--ink:white}
+main .primary,dialog .primary{background:linear-gradient(150deg,#66cbff5c,#008cff52,#467bff32);min-height:44px}
+main button.on{background:var(--surface),#149bff2b;color:#8ee0ff}
+.row button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px}
+main .pick{min-height:90px;border-radius:21px;color:#cdefff;background:var(--surface),#137ac71a}
+main .pick+.pick{color:#e1dbff;background:var(--surface),#8359eb16}
+.pick .symbol{display:block;margin:0 auto 6px;width:28px;height:28px}
+main .tile>button:first-child{box-shadow:none;background:none;border:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+main .heart,#close{display:grid;place-items:center;width:36px;height:36px;padding:0}
+main .heart[aria-pressed=true]{background:var(--surface),#008aff3b}
+.heart[aria-pressed=false] .glass-fill{fill:transparent;stroke:#e8f4ff;stroke-width:2}
+.switch{width:26px;height:16px;border-radius:15px;box-shadow:var(--rim);padding:2px;background:#fff2}
+.switch::before{content:"";display:block;width:12px;height:12px;border-radius:100%;background:#fff}
+.on .switch{background:#0b8dff}
+.on .switch::before{transform:translateX(10px)}
+.dial{
+ mix-blend-mode:screen;
+ --edges:radial-gradient(ellipse 35% 54% at 33% 50%,#000 92%,transparent 100%),
+         radial-gradient(ellipse 24% 38% at 77% 31%,#000 93%,transparent 100%),
+         radial-gradient(ellipse 16% 40% at 71% 53%,#000 89%,transparent 100%);
+ -webkit-mask-image:var(--edges);mask-image:var(--edges)
+}
+.game{box-shadow:inset 0 1px 2px #fff5,inset 0 0 12px #fff1;overflow:hidden}
+.game:after{content:"";position:absolute;inset:0;background:linear-gradient(155deg,#e0f6ff12,transparent 42%);pointer-events:none}
+
+/* Symbols */
+.symbol{width:20px;height:20px;flex-shrink:0;overflow:visible;pointer-events:none;
+ filter:drop-shadow(0 1px 1px #00102c99)}
+.glass-fill{fill:url(#pearl);stroke:url(#edge);stroke-width:1.05;stroke-linejoin:round}
+.shine,.wire,.carve{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.shine{stroke:#fff;stroke-width:1;opacity:.8}
+.wire{stroke:var(--ink);stroke-width:2.7}
+.carve{stroke:#0b1c2dcf;stroke-width:2.2}
+.hole{fill:#0b1c2dcf}
+:is([aria-current=page],.on,[aria-pressed=true],.pick:first-child){--ink:#72daff}
+:is([aria-current=page],.on,[aria-pressed=true],.pick:first-child) .glass-fill{fill:url(#aqua)}
+.row .symbol{width:17px;height:17px}
+
+/* Floating dock and movable lens */
+nav{
+ position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(var(--floor) + 3px);
+ width:min(87%,356px);padding:5px;gap:0;border-radius:60px;
+ isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;
+ --frost:blur(7px) saturate(160%) brightness(.83);
+ background:linear-gradient(172deg,#f0f8ff18,transparent 49%,#d3efff09),#07101b30;
+ box-shadow:inset 0 1px 1px #fff4,inset 0 -1px 1px #fafcff38,inset 0 0 0 1px #d3ecff1c,
+   inset 0 0 12px #c6ecff13,0 6px 22px #0005}
+nav button{
+ display:grid;place-items:center;gap:3px;flex:1;min-width:0;background:none;color:#edf6ff;
+ font-size:clamp(10px,2.78vw,12px);font-weight:550;line-height:1.15;letter-spacing:-.15px;
+ padding:6px 0;transition:color .18s,transform .28s;text-shadow:0 1px 4px #000b}
+nav button .symbol{width:27px;height:27px;transition:transform .35s cubic-bezier(.15,1.6,.47,1)}
+nav [aria-current=page]{color:#70d6ff;font-weight:680}
+nav [aria-current=page] .symbol{transform:scale(1.06);filter:drop-shadow(0 2px 6px #007bff60)}
+nav::before{
+ content:"";position:absolute;left:5px;top:5px;bottom:5px;width:calc(25% - 2.5px);border-radius:50px;
+ transform:translateX(var(--pos));pointer-events:none;
+ transition:transform .45s cubic-bezier(.2,1.35,.24,1),opacity .15s;
+ background:radial-gradient(ellipse 66% 39% at var(--light,25%) 0%,#ffffff56,transparent),
+ radial-gradient(ellipse 70% 40% at 75% 116%,#8cddff56,transparent),
+ linear-gradient(160deg,#e3f6ff30,#b8deff0d 55%,#a4d5ff28);
+ box-shadow:inset 1px 1px 1px #ffffff88,inset -1px -1px 1px #bde1ff4f,
+   inset 0 0 8px #f7ffff22,0 2px 6px #0004}
+nav.away:not(.pressed)::before{opacity:0}
+nav.pressed::before{transform:translateX(var(--pos)) scale(1.13,1.18);transition-duration:.105s;
+ -webkit-backdrop-filter:blur(3px) saturate(175%);backdrop-filter:blur(3px) saturate(175%)}
+nav.pressed .symbol{transform:scale(1.09)}
+@media(max-width:360px){nav{width:94%}.row button{font-size:12px;gap:3px}.panel{padding:12px}.row .symbol{width:15px}}
+@media(prefers-reduced-motion:reduce){nav::before,nav button .symbol{transition:none}}
+@media(prefers-reduced-transparency:reduce){nav,.panel,.tile,header button,main button:not(.game){background-color:rgba(13,23,37,.68)}
+ nav{--frost:blur(19px)}}

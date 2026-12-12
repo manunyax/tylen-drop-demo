@@ -72,7 +72,8 @@ const caseList=[
  {title:'Богатый',image:'rich-v3.png',style:'rich',price:50},
  {title:'Ангел',image:'angel-v1.png',style:'angel',price:11},
  {title:'Демон',image:'demon-v2.png',style:'demon',price:66},
- {title:'Космический',image:'space-v1.png',style:'space',price:25}
+ {title:'Космический',image:'space-v1.png',style:'space',price:25},
+ {title:'Призрак',image:'ghost-v2.png',style:'ghost',price:20}
 ]
 const caseArt=c=>'<img class="case-art" src="'+c.image+'" alt="'+c.title+'">'
 function cases(){

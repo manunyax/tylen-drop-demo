@@ -48,7 +48,7 @@ header button,.tile,.panel,nav,dialog,.primary,#close,main button:not(.game,.cas
  background:var(--surface);box-shadow:var(--rim);
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
 header button::after,main button:not(.game,.case-card):not(.tile>button:first-child)::after,dialog button::after,
-nav::after,.panel::after,.tile::after{
+nav::after,.case-price::after,.panel::after,.tile::after{
  content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;
  background:linear-gradient(131deg,#fff1 1%,#f0fcffb0 10%,#ffffff04 30%,transparent 60%,#c4e6ff25 77%,#ffffff9e 94%,#fff1);
  -webkit-mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);
@@ -162,10 +162,17 @@ body button:enabled:not(:is(:active,:focus-visible,.on,.held,[aria-pressed=true]
 body button:not(.on):not(:active):not([aria-pressed=true]) .shine{display:none}
 body button:is(:active,.held) svg{opacity:1}
 
-button.case-card{background:none;padding:10px 10px 14px;border-radius:22px;font-weight:750}
+button.case-card{background:none;padding:12px 9px 9px;border:1px solid #c1e3ff47;border-radius:22px;font-weight:750}
 .case-art{display:block;width:100%;aspect-ratio:1;object-fit:contain;pointer-events:none}
 .holiday{--offset:3%}
-.case-card .case-art{transform:translateX(var(--offset,0%)) scale(.88);margin-bottom:7px}
+.case-card .case-art{width:74%;margin:0 auto 10px;transform:translateX(var(--offset,0%))}
 dialog .case-art{max-width:260px;margin:auto}
 
-.case-price{display:flex;align-items:center;justify-content:center;gap:5px;font-size:16px;font-weight:800}
+.case-price{
+ position:relative;display:flex;align-items:center;justify-content:center;gap:5px;
+ width:100%;min-height:34px;border-radius:60px;font-size:15px;font-weight:800;
+ -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
+ --frost:blur(7px) saturate(160%) brightness(.83);
+ background:linear-gradient(172deg,#f0f8ff18,transparent 49%,#d3efff09),#07101b30;
+ box-shadow:inset 0 1px 1px #fff4,inset 0 -1px 1px #fafcff38,inset 0 0 0 1px #d3ecff1c,
+   inset 0 0 12px #c6ecff13,0 6px 22px #0005}

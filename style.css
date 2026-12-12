@@ -65,8 +65,8 @@ dialog{background:var(--surface),#070f1cc9;border:none}
 #user{overflow-wrap:anywhere}
 #account.selected{box-shadow:var(--rim),0 0 0 1px #66d3ffa6}
 #fund{padding:0 14px;gap:7px;min-height:40px;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
-#fund,main button[data-act="fund"]{color:var(--ice);text-shadow:0 0 8px #e2f5ff66;background:var(--surface),#bce3ff10}
-#fund svg{color:white;filter:drop-shadow(0 0 4px #e2f5ff60)}
+#fund,main button[data-act="fund"]{background:var(--surface),#bce3ff10}
+#fund:active svg{color:var(--ice);filter:drop-shadow(0 0 4px #e2f5ff60)}
 main .primary,dialog .primary{background:linear-gradient(150deg,#66cbff5c,#008cff52,#467bff32);min-height:44px}
 main button.on{background:var(--surface),#e2f5ff1c;color:var(--ice)}
 .row button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px}
@@ -100,8 +100,8 @@ main .heart[aria-pressed=true]{background:var(--surface),#e2f5ff30}
 .wire{stroke:var(--ink);stroke-width:2.7}
 .carve{stroke:#0b1c2dcf;stroke-width:2.2}
 .hole{fill:#0b1c2dcf}
-:is(.on,[aria-pressed=true],.pick,:active):is(button){--ink:var(--ice)}
-button:is(.on,[aria-pressed=true],.pick,:active) .glass-fill{fill:var(--ice);stroke:white}
+:is(.on,[aria-pressed=true],.held,:active):is(button){--ink:var(--ice)}
+button:is(.on,[aria-pressed=true],.held,:active) .glass-fill{fill:var(--ice);stroke:white}
 .row .symbol{width:17px;height:17px}
 
 /* Floating dock and movable lens */
@@ -145,15 +145,19 @@ nav.pressed button:not(.held) .symbol{transition:none}
 @media(prefers-reduced-motion:reduce){nav::before,nav button.held .symbol,nav button .symbol{transition:none}}
 @media(prefers-reduced-transparency:reduce){nav,.panel,.tile,header button,main button:not(.game){background-color:rgba(13,23,37,.68)}
  nav{--frost:blur(19px)}}
-body button:enabled:is(:active,:focus-visible,.pick,.primary,.on,.held,[aria-pressed=true],[aria-current=page]),#fund:active,
+body button:enabled:is(:active,:focus-visible,.on,.held,[aria-pressed=true],[aria-current=page]),#fund:active,
 main button[data-act="fund"]:active{
  color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008
 }
 /* Game titles are part of the artwork. Tint their region on press. */
 button.game:active::after{background:var(--ice);mix-blend-mode:multiply;inset:77% 12% 4%}
 button.g2:active::after{inset:30% 58% 49% 3%}
-button:is(.on,.pick,[aria-pressed=true],:active) .symbol{filter:drop-shadow(0 0 4px #e2f5ff66)}
+button:is(.on,.held,[aria-pressed=true],:active) .symbol{filter:drop-shadow(0 0 4px #e2f5ff66)}
 .on .switch::before{background:#152331}
-@media (hover:hover){
- body button:enabled:hover{color:var(--ice);text-shadow:0 0 9px #e2f5ff99}
+/* Same resting state as inactive dock tabs. */
+body button:enabled:not(:is(:active,:focus-visible,.on,.held,[aria-pressed=true],[aria-current=page])){
+ color:#bdc6cf;--ink:#cfe7ff;text-shadow:0 1px 4px #000b
 }
+body button:enabled:not(:is(:active,:focus-visible,.on,.held,[aria-pressed=true],[aria-current=page])) svg{opacity:.79}
+body button:not(.on):not(:active):not([aria-pressed=true]) .shine{display:none}
+body button:is(:active,.held) svg{opacity:1}

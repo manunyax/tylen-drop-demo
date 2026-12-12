@@ -67,7 +67,7 @@ function render(){
 }
 const caseList=[
  {title:'Новогодний',image:'new-year-v5.png',style:'holiday'},
- {title:'Ледяной',image:'ice-v1.png',style:'ice'}
+ {title:'Ледяной',image:'ice-v2.png',style:'ice'}
 ]
 const caseArt=c=>'<img class="case-art" src="'+c.image+'" alt="">'
 function cases(){

@@ -68,18 +68,18 @@ dialog{background:var(--surface),#070f1cc9;border:none}
 #fund,main button[data-act="fund"]{color:var(--ice);text-shadow:0 0 8px #e2f5ff66;background:var(--surface),#bce3ff10}
 #fund svg{color:white;filter:drop-shadow(0 0 4px #e2f5ff60)}
 main .primary,dialog .primary{background:linear-gradient(150deg,#66cbff5c,#008cff52,#467bff32);min-height:44px}
-main button.on{background:var(--surface),#149bff2b;color:var(--ice)}
+main button.on{background:var(--surface),#e2f5ff1c;color:var(--ice)}
 .row button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px}
-main .pick{min-height:90px;border-radius:21px;color:#cdefff;background:var(--surface),#137ac71a}
-main .pick+.pick{color:#e1dbff;background:var(--surface),#8359eb16}
+main .pick{min-height:90px;border-radius:21px;background:var(--surface)}
+
 .pick .symbol{display:block;margin:0 auto 6px;width:28px;height:28px}
 main .tile>button:first-child{box-shadow:none;background:none;border:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 main .heart,#close{display:grid;place-items:center;width:36px;height:36px;padding:0}
-main .heart[aria-pressed=true]{background:var(--surface),#008aff3b}
+main .heart[aria-pressed=true]{background:var(--surface),#e2f5ff30}
 .heart[aria-pressed=false] .glass-fill{fill:transparent;stroke:#e8f4ff;stroke-width:2}
 .switch{width:26px;height:16px;border-radius:15px;box-shadow:var(--rim);padding:2px;background:#fff2}
 .switch::before{content:"";display:block;width:12px;height:12px;border-radius:100%;background:#fff}
-.on .switch{background:#0b8dff}
+.on .switch{background:#e2f5ffbb}
 .on .switch::before{transform:translateX(10px)}
 .dial{
  mix-blend-mode:screen;
@@ -100,8 +100,8 @@ main .heart[aria-pressed=true]{background:var(--surface),#008aff3b}
 .wire{stroke:var(--ink);stroke-width:2.7}
 .carve{stroke:#0b1c2dcf;stroke-width:2.2}
 .hole{fill:#0b1c2dcf}
-:is(.on,[aria-pressed=true],.pick:first-child){--ink:#72daff}
-:is(.on,[aria-pressed=true],.pick:first-child) .glass-fill{fill:url(#aqua)}
+:is(.on,[aria-pressed=true],.pick,:active):is(button){--ink:var(--ice)}
+button:is(.on,[aria-pressed=true],.pick,:active) .glass-fill{fill:var(--ice);stroke:white}
 .row .symbol{width:17px;height:17px}
 
 /* Floating dock and movable lens */
@@ -145,10 +145,15 @@ nav.pressed button:not(.held) .symbol{transition:none}
 @media(prefers-reduced-motion:reduce){nav::before,nav button.held .symbol,nav button .symbol{transition:none}}
 @media(prefers-reduced-transparency:reduce){nav,.panel,.tile,header button,main button:not(.game){background-color:rgba(13,23,37,.68)}
  nav{--frost:blur(19px)}}
-body button:enabled:is(:active,.on,.held,[aria-pressed=true],[aria-current=page]),#fund:active,
+body button:enabled:is(:active,:focus-visible,.pick,.primary,.on,.held,[aria-pressed=true],[aria-current=page]),#fund:active,
 main button[data-act="fund"]:active{
  color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008
 }
 /* Game titles are part of the artwork. Tint their region on press. */
 button.game:active::after{background:var(--ice);mix-blend-mode:multiply;inset:77% 12% 4%}
 button.g2:active::after{inset:30% 58% 49% 3%}
+button:is(.on,.pick,[aria-pressed=true],:active) .symbol{filter:drop-shadow(0 0 4px #e2f5ff66)}
+.on .switch::before{background:#152331}
+@media (hover:hover){
+ body button:enabled:hover{color:var(--ice);text-shadow:0 0 9px #e2f5ff99}
+}

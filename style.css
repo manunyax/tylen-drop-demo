@@ -161,3 +161,8 @@ body button:enabled:not(:is(:active,:focus-visible,.on,.held,[aria-pressed=true]
 body button:enabled:not(:is(:active,:focus-visible,.on,.held,[aria-pressed=true],[aria-current=page])) svg{opacity:.79}
 body button:not(.on):not(:active):not([aria-pressed=true]) .shine{display:none}
 body button:is(:active,.held) svg{opacity:1}
+
+.holiday{padding:10px 10px 14px;border-radius:22px;font-weight:750}
+.case-art{display:block;width:100%;aspect-ratio:1;object-fit:contain;pointer-events:none}
+.holiday .case-art{margin-bottom:7px;background:radial-gradient(closest-side,#409ff53d,transparent)}
+dialog .case-art{max-width:260px;margin:auto}

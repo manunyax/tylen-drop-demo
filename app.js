@@ -46,7 +46,7 @@ function render(){
  if(!bar.children.length)bar.innerHTML=tabs.map((name,i)=>btn('tab:'+i,icon(tabIcons[i])+'<span>'+name+'</span>')).join('')
  bar.querySelector('[aria-current]')?.removeAttribute('aria-current')
  bar.children[tab]?.setAttribute('aria-current','page')
- main.innerHTML=[home,()=>'',upgrade,inventory,profile][tab]()
+ main.innerHTML=[home,cases,upgrade,inventory,profile][tab]()
  const user=tg?.initDataUnsafe?.user
  const label=user?.username?'@'+user.username:user?.first_name||'@polar_guest'
  if(tab===4)$('#user').textContent=label
@@ -65,6 +65,10 @@ function render(){
  })
  backState()
 }
+const holidayArt='<img class="case-art" src="new-year-v5.png" alt="">'
+function cases(){
+ return '<h1>Кейсы</h1><div class="grid">'+btn('holiday',holidayArt+'<span>Новогодний</span>','holiday')+'</div>'+note
+}
 function home(){return '<h1>Соло-игры</h1><div class="grid">'+games.map((g,i)=>'<button aria-label="'+g+'" class="game g'+i+'" data-act="game:'+i+'"></button>').join('')+'</div>'+note}
 function tiles(ids,action){return '<div class="grid">'+ids.map(i=>'<div class="tile">'+btn(action+':'+i,art(i)+names[i])+(action==='item'?'<button aria-label="Избранное" aria-pressed="'+stars.has(i)+'" data-act="star:'+i+'" class="heart">'+icon('heart')+'</button>':'')+'</div>').join('')+'</div>'}
 function inventory(){
@@ -82,6 +86,7 @@ document.addEventListener('click',e=>{
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
  switch(a){
  case 'tab':return go(i)
+ case 'holiday':return popup('Новогодний',holidayArt+'<p>Открытие кейса скоро будет доступно.</p>')
  case 'game':return popup(games[i],'<div class="game g'+i+'"></div><p>Игровой режим ещё в разработке.</p>')
  case 'item':return popup(names[i],art(i)+btn('use:'+i,'Выбрать для апгрейда','primary'))
  case 'use':selected=[i,null];byBalance=false;return go(2)

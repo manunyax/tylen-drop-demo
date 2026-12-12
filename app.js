@@ -67,12 +67,13 @@ function render(){
 }
 const caseList=[
  {title:'Новогодний',image:'new-year-v5.png',style:'holiday',price:15},
- {title:'Ледяной',image:'ice-v2.png',style:'ice',price:10}
+ {title:'Ледяной',image:'ice-v2.png',style:'ice',price:10},
+ {title:'Бедный',image:'poor-v2.png',style:'poor',price:10,currency:'TON'}
 ]
 const caseArt=c=>'<img class="case-art" src="'+c.image+'" alt="'+c.title+'">'
 function cases(){
  const gram=$('#fund svg').outerHTML
- const cards=caseList.map((c,i)=>btn('case:'+i,caseArt(c)+'<span class="case-price">'+c.price+gram+'</span>','case-card '+c.style))
+ const cards=caseList.map((c,i)=>btn('case:'+i,caseArt(c)+'<span class="case-price">'+c.price+(c.currency?' '+c.currency:gram)+'</span>','case-card '+c.style))
  return '<h1>Кейсы</h1><div class="grid">'+cards.join('')+'</div>'+note
 }
 function home(){return '<h1>Соло-игры</h1><div class="grid">'+games.map((g,i)=>'<button aria-label="'+g+'" class="game g'+i+'" data-act="game:'+i+'"></button>').join('')+'</div>'+note}

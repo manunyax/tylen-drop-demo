@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{color-scheme:dark;--blue:#36b8ff;--floor:max(12px,env(safe-area-inset-bottom),var(--tg-content-safe-area-inset-bottom,0px));background:#090a10;color:#fafbff;font:15px system-ui,sans-serif}
+:root{color-scheme:dark;--ice:#e2f5ff;--floor:max(12px,env(safe-area-inset-bottom),var(--tg-content-safe-area-inset-bottom,0px));background:#090a10;color:#fafbff;font:15px system-ui,sans-serif}
 body{max-width:530px;margin:auto;padding:calc(14px + var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px)) 14px calc(96px + var(--floor))}
 button{font:inherit;color:inherit;cursor:pointer;background:#171922;border:0;border-radius:16px;padding:12px;font-weight:650;transition:transform .15s}
 button:active{transform:scale(.97)}button:disabled{opacity:.48;cursor:default}
@@ -43,7 +43,7 @@ html{background:#080a10}
 button{border-radius:26px;position:relative;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button:focus-visible{outline:2px solid #69dbff;outline-offset:2px}
 button:disabled{cursor:default}
-button:not(.game):active{transform:scale(.95);filter:brightness(1.18)}
+button:not(.game):active{transform:scale(.95)}
 header button,.tile,.panel,nav,dialog,.primary,#close,main button:not(.game){
  background:var(--surface);box-shadow:var(--rim);
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
@@ -65,10 +65,10 @@ dialog{background:var(--surface),#070f1cc9;border:none}
 #user{overflow-wrap:anywhere}
 #account.selected{box-shadow:var(--rim),0 0 0 1px #66d3ffa6}
 #fund{padding:0 14px;gap:7px;min-height:40px;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
-#fund,main button[data-act="fund"]{color:#f3fbff;text-shadow:0 0 8px #e2f5ff66;background:var(--surface),#bce3ff10}
+#fund,main button[data-act="fund"]{color:var(--ice);text-shadow:0 0 8px #e2f5ff66;background:var(--surface),#bce3ff10}
 #fund svg{color:white;filter:drop-shadow(0 0 4px #e2f5ff60)}
 main .primary,dialog .primary{background:linear-gradient(150deg,#66cbff5c,#008cff52,#467bff32);min-height:44px}
-main button.on{background:var(--surface),#149bff2b;color:#8ee0ff}
+main button.on{background:var(--surface),#149bff2b;color:var(--ice)}
 .row button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px}
 main .pick{min-height:90px;border-radius:21px;color:#cdefff;background:var(--surface),#137ac71a}
 main .pick+.pick{color:#e1dbff;background:var(--surface),#8359eb16}
@@ -120,7 +120,7 @@ nav button{
 nav button .symbol{width:27px;height:27px;transition:transform .16s ease-out}
 nav button:not([aria-current]){color:#bdc6cf}
 nav button:not([aria-current]) .symbol{opacity:.79}
-nav [aria-current=page]{color:#e2f5ff;--ink:#f4fcff;font-weight:680}
+nav [aria-current=page]{color:var(--ice);--ink:#f4fcff;font-weight:680}
 nav [aria-current=page] .glass-fill{fill:#e2f5ff;stroke:white}
 nav [aria-current=page] .symbol{filter:drop-shadow(0 0 3px #e2f5ff85) drop-shadow(0 1px 8px #cdeeff59)}
 nav::before{
@@ -145,3 +145,10 @@ nav.pressed button:not(.held) .symbol{transition:none}
 @media(prefers-reduced-motion:reduce){nav::before,nav button.held .symbol,nav button .symbol{transition:none}}
 @media(prefers-reduced-transparency:reduce){nav,.panel,.tile,header button,main button:not(.game){background-color:rgba(13,23,37,.68)}
  nav{--frost:blur(19px)}}
+body button:enabled:is(:active,.on,.held,[aria-pressed=true],[aria-current=page]),#fund:active,
+main button[data-act="fund"]:active{
+ color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008
+}
+/* Game titles are part of the artwork. Tint their region on press. */
+button.game:active::after{background:var(--ice);mix-blend-mode:multiply;inset:77% 12% 4%}
+button.g2:active::after{inset:30% 58% 49% 3%}

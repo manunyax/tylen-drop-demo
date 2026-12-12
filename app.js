@@ -1,6 +1,11 @@
 const $=q=>document.querySelector(q), main=$('main'), dialog=$('dialog')
 const tabs=['Игры','Кейсы','Апгрейд','Инвентарь']
-const icons=['M7 6H17Q21 6 22 17Q22 22 16 16H8Q2 22 2 17Q3 6 7 6M6 11H10M8 9V13M16 10h.2M18 12h.2','M3 8H21V21H3ZM2 5H22V9H2ZM12 5V21M12 5Q6 -2 6 5M12 5Q18 -2 18 5','M3 12L12 4L21 12M3 20L12 12L21 20','M4 20V10Q4 5 9 5H15Q20 5 20 10V20Q20 22 18 22H6Q4 22 4 20M9 5Q9 0 15 3V5M8 20V14H16V20','M17 7A5 5 0 1 1 7 7A5 5 0 1 1 17 7M3 21Q3 14 12 14T21 21Z']
+const icons=[
+ 'M7 5H17Q21 5 22 13L23 18Q22 23 16 17H8Q2 23 1 18L2 13Q3 5 7 5Z M6 9V11H4V13H6V15H8V13H10V11H8V9Z M15 10a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0 M17 14a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0',
+ 'M6 7C1 1 9 -2 12 5C15 -2 23 1 18 7H22V11H13V7H11V11H2V7Z M7 4Q6 6 10 6Q9 3 7 4 M17 4Q15 3 14 6Q18 6 17 4 M3 12.5H11V22H5Q3 22 3 20Z M13 12.5H21V20Q21 22 19 22H13Z',
+ 'M2 10L12 2L22 10L19 13L12 7.5L5 13Z M2 19L12 11L22 19L19 22L12 16.5L5 22Z',
+ 'M8 5Q8 0 12 0Q16 0 16 5Q21 6 21 12V20Q21 23 18 23H6Q3 23 3 20V12Q3 6 8 5 M10 5H14Q14 2 12 2Q10 2 10 5 M7 20H9V16H15V20H17V14H7Z M10 9H14V11H10Z'
+]
 const names=['Plush Pepe','Durov’s Cap','Heart Locket','Diamond Ring']
 const games=['Rocket','Mines','Рыбалка']
 let tab=0,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBalance=false,mult=0
@@ -13,8 +18,12 @@ function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||t
 function popup(title,body=''){dialog.querySelector('article').innerHTML='<h2>'+title+'</h2>'+body;dialog.showModal();backState()}
 function go(i){tab=i;dialog.close();render();scrollTo(0,0)}
 function render(){
- $('nav').innerHTML=tabs.map((name,i)=>btn('tab:'+i,'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'+name)).join('')
- $('nav').children[tab]?.setAttribute('aria-current','page')
+ const bar=$('nav')
+ bar.style.setProperty('--pos',Math.min(3,tab)*100+'%')
+ bar.classList.toggle('away',tab===4)
+ if(!bar.children.length)bar.innerHTML=tabs.map((name,i)=>btn('tab:'+i,'<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'+name)).join('')
+ bar.querySelector('[aria-current]')?.removeAttribute('aria-current')
+ bar.children[tab]?.setAttribute('aria-current','page')
  main.innerHTML=[home,()=>'',upgrade,inventory,profile][tab]()
  const user=tg?.initDataUnsafe?.user
  const label=user?.username?'@'+user.username:user?.first_name||'@polar_guest'
@@ -82,3 +91,17 @@ function connect(){
 }
 render()
 if(document.readyState==='complete')connect();else window.addEventListener('load',connect,{once:true})
+const dock=$('nav')
+dock.addEventListener('pointerdown',e=>{
+ const item=e.target.closest('button')
+ if(!item)return
+ dock.style.setProperty('--pos',Array.from(dock.children).indexOf(item)*100+'%')
+ dock.classList.add('pressed')
+})
+function release(){
+ dock.classList.remove('pressed')
+ requestAnimationFrame(()=>dock.style.setProperty('--pos',Math.min(tab,3)*100+'%'))
+}
+window.addEventListener('pointerup',release)
+window.addEventListener('pointercancel',release)
+

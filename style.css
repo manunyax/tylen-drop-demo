@@ -33,10 +33,11 @@ html{background:#080b13}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
  background:radial-gradient(ellipse 75% 38% at 2% 0%,#124f686b,transparent),
  radial-gradient(ellipse 75% 38% at 94% 7%,#243e8655,transparent),
- radial-gradient(ellipse 62% 35% at 15% 105%,#007c976e,transparent),
- radial-gradient(ellipse 68% 32% at 94% 101%,#483b9b66,transparent)}
-:root{--surface:linear-gradient(148deg,#eefaff20,#ffffff06 48%,#b4d7ff12),#15213180;
- --rim:inset 0 1px 1px #fff4,inset 0 -1px 1px #bdefff18,inset 1px 0 2px #dbffff16,0 6px 16px #01061342}
+ radial-gradient(ellipse 62% 35% at 15% 105%,#17587577,transparent),
+ radial-gradient(ellipse 68% 32% at 94% 101%,#60407172,transparent)}
+:root{
+ --surface:linear-gradient(165deg,#fff1,transparent 58%,#ffffff09),#2c2d3285;
+ --rim:inset 0 1px 1px #ffffff42,inset 0 -1px 1px #ffffff20,inset 1px 0 2px #ffffff12,0 5px 15px #0004}
 nav,header button,main button:not(.game),.panel,.tile,dialog,.primary,#close{
  background:var(--surface);border:1px solid #d5eeff24;box-shadow:var(--rim);
  -webkit-backdrop-filter:blur(22px) saturate(155%);backdrop-filter:blur(22px) saturate(155%)}
@@ -48,10 +49,34 @@ button{border-radius:26px;-webkit-tap-highlight-color:transparent}
 #account.selected{box-shadow:var(--rim),0 0 0 1px #57cfff}
 #fund{padding:6px 6px 6px 17px;gap:12px}
 #fund b,main .primary,dialog .primary{background:linear-gradient(155deg,#59caff,#0084ee 55%,#1764df);box-shadow:var(--rim)}
-nav{width:min(84%,360px);padding:4px;bottom:calc(var(--floor) + 4px);border-radius:50px;background:var(--surface),#08101b65}
-nav button{font-size:clamp(10px,2.7vw,12px);padding:7px 0;gap:3px;color:#c3cddc;min-width:0}
-nav [aria-current=page],main button.on{background:linear-gradient(145deg,#fff2,#fff1 60%,#9be5ff22);box-shadow:var(--rim);color:#34baff}
-nav [aria-current=page] svg{filter:drop-shadow(0 1px 6px #008cff66)}
+nav{
+ width:min(80%,336px);padding:4px;bottom:calc(var(--floor) + 4px);
+ border-radius:60px;background:linear-gradient(175deg,#ffffff10,transparent 56%),#212124a6;
+ box-shadow:inset 0 1px 2px #ffffff3d,inset 0 -1px 1px #ffffff17,0 8px 26px #0008;
+ -webkit-backdrop-filter:blur(19px) saturate(135%);backdrop-filter:blur(19px) saturate(135%);
+ isolation:isolate;touch-action:manipulation}
+nav button{font:600 clamp(10px,2.7vw,12px)/1.15 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+ padding:6px 0;gap:3px;color:#b9b9c1;min-width:0;position:relative;transition:color .18s,transform .24s}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=page]{background:none;color:#149cff}
+nav::before{
+ content:"";position:absolute;left:4px;top:4px;bottom:4px;width:calc(25% - 2px);border-radius:50px;
+ transform:translateX(var(--pos));pointer-events:none;
+ transition:transform .42s cubic-bezier(.24,1.42,.4,1),opacity .15s;
+ background:radial-gradient(ellipse at 48% -30%,#ffffff36,transparent 70%),linear-gradient(162deg,#ffffff12,#090a1022 60%,#ffffff19);
+ box-shadow:inset 0 0 0 1px #ffffff26,inset 1px 1px 2px #ffffff69,inset -1px -1px 2px #ffffff3b,inset 0 -4px 8px #0003,0 2px 6px #0005}
+nav.away::before{opacity:0}
+nav.pressed::before{transform:translateX(var(--pos)) scale(1.09,1.14);transition-duration:.13s;opacity:1}
+main button.on{background:linear-gradient(145deg,#fff2,#fff1);box-shadow:var(--rim);color:#34baff}
+nav::after,header button::after,main button:not(.game):not(.tile>button:first-child)::after,dialog button::after{
+ content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;
+ background:linear-gradient(132deg,#fff9,transparent 23%,#fff1 48%,transparent 72%,#ffffff66);
+ -webkit-mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);
+ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);
+ -webkit-mask-composite:xor;mask-composite:exclude}
+button:not(.heart):not(#close){position:relative}
+button:not(.game):active{transform:scale(.94);filter:brightness(1.25)}
+@media(prefers-reduced-motion:reduce){nav::before{transition:none}}
 .game{box-shadow:inset 0 1px 2px #fff6,inset 0 0 12px #fff1;position:relative;overflow:hidden}
 .game:after{content:"";position:absolute;inset:0;background:linear-gradient(155deg,#e0f6ff17,transparent 42%);pointer-events:none}
 main .tile>button:first-child{box-shadow:none;background:none;border:none;backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -62,4 +87,4 @@ dialog{background:var(--surface),#0b1120ed}
 #user{overflow-wrap:anywhere}
 .note{color:#aab8ca}
 @media(max-width:360px){nav{width:94%}.row button{font-size:12px}.panel{padding:12px}}
-
+.dial{mix-blend-mode:screen}

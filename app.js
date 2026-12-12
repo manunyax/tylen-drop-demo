@@ -27,7 +27,6 @@ const icons = {
 }
 const icon = name => '<svg class="symbol" aria-hidden="true" viewBox="0 0 28 28">'+icons[name]+'</svg>'
 const tabIcons = ['games','gift','up','bag']
-$('#fund b').innerHTML=icon('plus')
 $('#close').innerHTML=icon('close')
 const names=['Plush Pepe','Durov’s Cap','Heart Locket','Diamond Ring']
 const games=['Rocket','Mines','Рыбалка']
@@ -76,7 +75,7 @@ function inventory(){
 function upgrade(){
  return '<div class="dial" role="img" aria-label="Демонстрация, шанс не рассчитан"></div><div class="grid">'+selected.map((id,i)=>btn('pick:'+i,byBalance&&!i?'Баланс · 0.00':id===null?(i?icon('up')+'Выбери цель':icon('gift')+'Выбери подарок'):art(id)+names[id],'pick')).join('')+'</div><button class="primary" disabled>Улучшить</button><div class="row filters">'+btn('gifts',icon('gift')+'Подарки',byBalance?'':'on')+btn('balance',icon('wallet')+'Баланс',byBalance?'on':'')+'</div><div class="row">'+[1.5,2,3,4,5].map(x=>btn('multi:'+x,'×'+x,mult===x?'on':'')).join('')+'</div><div class="row filters"><button disabled>Демо-режим</button>'+btn('fast',icon('bolt')+'Быстро <span class="switch"></span>',fast?'on':'')+'</div>'+note+'<h2>Цель апгрейда</h2>'+tiles([0,1,2,3].filter(i=>byBalance||selected[0]!==i),'target')
 }
-function profile(){return '<h1>Профиль</h1><section class="panel center hero"><span class="portrait"></span><h2 id="user"></h2><div class="row"><div>0.00<br><small>Общий объём</small></div><div>0.00<br><small>Лучший выигрыш</small></div></div></section><div class="row">'+btn('fund','Пополнить','on')+'</div><h2>Реферальная программа</h2><div class="panel"><div class="row"><div><small>Заработано</small><br>0.00</div><div><small>Рефералы</small><br>0</div></div><p>Объём рефералов · 0.00</p>'+btn('invite','Пригласить друзей','primary')+'</div>'+note}
+function profile(){return '<h1>Профиль</h1><section class="panel center hero"><span class="portrait"></span><h2 id="user"></h2><div class="row"><div>0.00<br><small>Общий объём</small></div><div>0.00<br><small>Лучший выигрыш</small></div></div></section><div class="row">'+btn('fund','Пополнить')+'</div><h2>Реферальная программа</h2><div class="panel"><div class="row"><div><small>Заработано</small><br>0.00</div><div><small>Рефералы</small><br>0</div></div><p>Объём рефералов · 0.00</p>'+btn('invite','Пригласить друзей','primary')+'</div>'+note}
 function preview(title){popup(title,'<p>Этот раздел пока доступен только для просмотра.</p>'+note)}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return
@@ -101,7 +100,6 @@ document.addEventListener('click',e=>{
  render()
 })
 
-$('#fund').onclick=()=>preview('Баланс')
 $('#close').onclick=()=>dialog.close()
 dialog.onclose=backState
 function connect(){

@@ -64,9 +64,9 @@ dialog{background:var(--surface),#070f1cc9;border:none}
 .hero .portrait{width:80px;margin:auto;font-size:30px}
 #user{overflow-wrap:anywhere}
 #account.selected{box-shadow:var(--rim),0 0 0 1px #66d3ffa6}
-#fund{padding:6px 6px 6px 16px;gap:12px;min-height:44px;font-variant-numeric:tabular-nums}
-#fund b{background:linear-gradient(155deg,#78dbffbd,#007ff6ad 60%,#378cff66);box-shadow:var(--rim);border-radius:50%;display:grid;place-items:center;width:32px;height:32px;color:#fff}
-#fund .symbol{width:19px;height:19px;--ink:white}
+#fund{padding:0 14px;gap:7px;min-height:40px;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+#fund,main button[data-act="fund"]{color:#f3fbff;text-shadow:0 0 8px #e2f5ff66;background:var(--surface),#bce3ff10}
+#fund svg{color:white;filter:drop-shadow(0 0 4px #e2f5ff60)}
 main .primary,dialog .primary{background:linear-gradient(150deg,#66cbff5c,#008cff52,#467bff32);min-height:44px}
 main button.on{background:var(--surface),#149bff2b;color:#8ee0ff}
 .row button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px}

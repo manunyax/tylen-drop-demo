@@ -101,3 +101,33 @@ dialog{background:var(--surface),#0b1120ed}
 @media(max-width:360px){nav{width:94%}.row button{font-size:12px}.panel{padding:12px}}
 .dial{mix-blend-mode:screen}
 
+/* Голубые фоны */
+#sky .blue{position:absolute;inset:0;opacity:0;transition:opacity .55s}
+#sky[data-bg="Azure"] .azure,#sky[data-bg="Frost"] .frost,#sky[data-bg="Lagoon"] .lagoon{opacity:1}
+.azure{
+ background:radial-gradient(ellipse 96% 55% at 105% -10%,#57d6ffb0,transparent 83%),
+ radial-gradient(ellipse 105% 45% at 0% 110%,#36cbffcc,transparent 88%),
+ linear-gradient(155deg,#103e76,#071630 55%,#0a3f77)}
+.frost{
+ background:linear-gradient(152deg,#96eaff50,transparent 23%),
+ linear-gradient(40deg,#3ecaff42,transparent 30%),
+ linear-gradient(320deg,#8adfff38,transparent 36%),#0c2945}
+.frost::before,.frost::after{content:"";position:absolute;inset:0}
+.frost::before{background:url(frozen.webp) center/cover;mix-blend-mode:screen;filter:blur(4px);opacity:.48}
+.frost::after{background:
+ linear-gradient(146deg,transparent 74%,#b5efff32 74.1%,#87dcff0d 74.5%,transparent 86%),
+ linear-gradient(34deg,#88dbff1c 18%,#abebff33 18.1%,transparent 18.35%),
+ linear-gradient(155deg,#cff6ff0a 14%,#a8ecff30 14.1%,transparent 14.35%)}
+.lagoon{
+ background:radial-gradient(ellipse 76% 10% at 57% -3%,#76eaff95,transparent),
+ radial-gradient(ellipse 110% 46% at 65% -10%,#00a8d7,transparent),
+ radial-gradient(ellipse 90% 30% at 80% 109%,#06bed99c,transparent),
+ linear-gradient(180deg,#064974,#041931 53%,#053455)}
+.lagoon::before{content:"";position:absolute;inset:-10%;filter:blur(6px);
+ background:conic-gradient(from 147deg at 65% 0%,transparent 4deg,#66edff23 9deg,transparent 14deg 23deg,#76f3ff26 28deg,transparent 31deg 39deg,#72ddff42 42deg,transparent 49deg 56deg,#7edfff1f 59deg,transparent 63deg);
+ mask-image:linear-gradient(black,transparent 76%)}
+.lagoon::after{content:"";position:absolute;inset:0;
+ background:radial-gradient(ellipse 93% 16% at 78% 100%,transparent 95%,#56ebff20 99%,transparent 103%),
+ radial-gradient(ellipse 96% 17% at 14% 104%,transparent 95%,#66cfff35 100%,transparent 105%);
+ filter:blur(4px)}
+@media(prefers-reduced-motion:reduce){#sky .blue{transition:none}}

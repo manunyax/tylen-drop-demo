@@ -106,13 +106,13 @@ window.addEventListener('pointerup',release)
 window.addEventListener('pointercancel',release)
 
 const wall=$('#wallpaper'), sky=$('#sky')
-const backgrounds=['Aurora','Frozen','Midnight']
+const backgrounds=['Azure','Frost','Lagoon','Aurora','Frozen','Midnight']
 function showBackground(name){
  sky.dataset.bg=name
  wall.querySelector('span').textContent=name
  wall.setAttribute('aria-label','Сменить фон. Сейчас '+name)
 }
-let initial='Aurora'
+let initial='Azure'
 try{const saved=localStorage.getItem('tylenBackground');if(backgrounds.includes(saved))initial=saved}catch{}
 showBackground(initial)
 wall.onclick=()=>{
@@ -120,3 +120,4 @@ wall.onclick=()=>{
  showBackground(next)
  try{localStorage.setItem('tylenBackground',next)}catch{}
 }
+

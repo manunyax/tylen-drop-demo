@@ -65,9 +65,14 @@ function render(){
  })
  backState()
 }
-const holidayArt='<img class="case-art" src="new-year-v5.png" alt="">'
+const caseList=[
+ {title:'Новогодний',image:'new-year-v5.png',style:'holiday'},
+ {title:'Ледяной',image:'ice-v1.png',style:'ice'}
+]
+const caseArt=c=>'<img class="case-art" src="'+c.image+'" alt="">'
 function cases(){
- return '<h1>Кейсы</h1><div class="grid">'+btn('holiday',holidayArt+'<span>Новогодний</span>','holiday')+'</div>'+note
+ const cards=caseList.map((c,i)=>btn('case:'+i,caseArt(c)+'<span>'+c.title+'</span>','case-card '+c.style))
+ return '<h1>Кейсы</h1><div class="grid">'+cards.join('')+'</div>'+note
 }
 function home(){return '<h1>Соло-игры</h1><div class="grid">'+games.map((g,i)=>'<button aria-label="'+g+'" class="game g'+i+'" data-act="game:'+i+'"></button>').join('')+'</div>'+note}
 function tiles(ids,action){return '<div class="grid">'+ids.map(i=>'<div class="tile">'+btn(action+':'+i,art(i)+names[i])+(action==='item'?'<button aria-label="Избранное" aria-pressed="'+stars.has(i)+'" data-act="star:'+i+'" class="heart">'+icon('heart')+'</button>':'')+'</div>').join('')+'</div>'}
@@ -86,7 +91,7 @@ document.addEventListener('click',e=>{
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
  switch(a){
  case 'tab':return go(i)
- case 'holiday':return popup('Новогодний',holidayArt+'<p>Открытие кейса скоро будет доступно.</p>')
+ case 'case':return popup(caseList[i].title,caseArt(caseList[i])+'<p>Открытие кейса скоро будет доступно.</p>')
  case 'game':return popup(games[i],'<div class="game g'+i+'"></div><p>Игровой режим ещё в разработке.</p>')
  case 'item':return popup(names[i],art(i)+btn('use:'+i,'Выбрать для апгрейда','primary'))
  case 'use':selected=[i,null];byBalance=false;return go(2)

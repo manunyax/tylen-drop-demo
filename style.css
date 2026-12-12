@@ -162,7 +162,8 @@ body button:enabled:not(:is(:active,:focus-visible,.on,.held,[aria-pressed=true]
 body button:not(.on):not(:active):not([aria-pressed=true]) .shine{display:none}
 body button:is(:active,.held) svg{opacity:1}
 
-.holiday{padding:10px 10px 14px;border-radius:22px;font-weight:750}
+.case-card{padding:10px 10px 14px;border-radius:22px;font-weight:750}
 .case-art{display:block;width:100%;aspect-ratio:1;object-fit:contain;pointer-events:none}
-.holiday .case-art{transform:translateX(3%) scale(.88);margin-bottom:7px;background:radial-gradient(closest-side,#409ff53d,transparent)}
+.holiday{--offset:3%}
+.case-card .case-art{transform:translateX(var(--offset,0%)) scale(.88);margin-bottom:7px;background:radial-gradient(closest-side,#409ff53d,transparent)}
 dialog .case-art{max-width:260px;margin:auto}

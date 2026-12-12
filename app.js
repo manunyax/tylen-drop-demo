@@ -121,11 +121,15 @@ dock.addEventListener('click',e=>{
  if(ignoreClick&&e.detail>0)e.stopPropagation()
  ignoreClick=false
 })
+function pressedIcon(index){
+ Array.from(dock.children).forEach((el,i)=>el.classList.toggle('held',i===index))
+}
 function follow(e){
  const x=Math.max(0,Math.min(3,(e.clientX-drag.left)/drag.step))
  dock.style.setProperty('--pos',x*100+'%')
  dock.style.setProperty('--light',18+(x%1)*64+'%')
  drag.index=Math.round(x)
+ pressedIcon(drag.index)
 }
 dock.addEventListener('pointerdown',e=>{
  const item=e.target.closest('button')
@@ -134,6 +138,7 @@ dock.addEventListener('pointerdown',e=>{
  const bounds=dock.firstElementChild.getBoundingClientRect()
  drag={id:e.pointerId,x:e.clientX,left:bounds.left+bounds.width/2,step:bounds.width,index:Number(item.dataset.act.split(':')[1])}
  item.setPointerCapture(e.pointerId)
+ pressedIcon(drag.index)
  dock.style.setProperty('--pos',drag.index*100+'%')
  dock.classList.add('pressed')
 })
@@ -147,6 +152,7 @@ function finishDrag(e){
  const selected=drag.index
  const commit=drag.moved&&e.type==='pointerup'
  drag=null
+ pressedIcon(-1)
  dock.classList.remove('pressed')
  dock.style.removeProperty('--light')
  if(commit){ignoreClick=true; go(selected)}

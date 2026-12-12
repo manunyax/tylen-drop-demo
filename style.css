@@ -31,22 +31,8 @@ main{animation:appear .24s ease-out}@keyframes appear{from{opacity:.5;transform:
 /* Ледяные фоны */
 html{background:#080a10}
 #sky{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
-#sky span{position:absolute;inset:0;background-position:center;background-size:100% 100%;opacity:0;transition:opacity .45s}
-#sky .active{opacity:var(--light,.74)}
-#sky .frozen{background-image:url(frozen.webp);--light:.65}
-#sky .glass{background-image:url(glass.webp);--light:.68}
-#sky .blueglass{
- background-image:linear-gradient(#009bff,#136aff),url(glass.webp),linear-gradient(150deg,#004679,#031529 43%,#062040 67%,#005690);
- background-blend-mode:color,screen,normal;--light:.83}
-#sky .onyx{background-image:url(onyx.webp);--light:.92}
-#sky .rime{background-image:url(rime.webp)}
-#sky .glacier{background-image:url(glacier.webp);--light:.67}
-@media(min-aspect-ratio:3/4){#sky span{background-size:cover}}
-@media(prefers-reduced-motion:reduce){#sky span{transition:none}}
-@media(max-width:360px){header #wallpaper{padding:0 8px;gap:4px;font-size:12px}}
-
-#wallpaper{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 12px;font-size:13px}
-#wallpaper svg{width:16px;height:16px}
+#sky{background:url(glass.webp) center/100% 100%;opacity:.68}
+@media(min-aspect-ratio:3/4){#sky{background-size:cover}}
 .note{color:#c4cbd8;text-shadow:0 1px 4px #000}
 
 :root{

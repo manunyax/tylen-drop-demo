@@ -44,10 +44,10 @@ button{border-radius:26px;position:relative;-webkit-tap-highlight-color:transpar
 button:focus-visible{outline:2px solid #69dbff;outline-offset:2px}
 button:disabled{cursor:default}
 button:not(.game):active{transform:scale(.95)}
-header button,.tile,.panel,nav,dialog,.primary,#close,main button:not(.game){
+header button,.tile,.panel,nav,dialog,.primary,#close,main button:not(.game,.case-card){
  background:var(--surface);box-shadow:var(--rim);
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
-header button::after,main button:not(.game):not(.tile>button:first-child)::after,dialog button::after,
+header button::after,main button:not(.game,.case-card):not(.tile>button:first-child)::after,dialog button::after,
 nav::after,.panel::after,.tile::after{
  content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;
  background:linear-gradient(131deg,#fff1 1%,#f0fcffb0 10%,#ffffff04 30%,transparent 60%,#c4e6ff25 77%,#ffffff9e 94%,#fff1);
@@ -143,7 +143,7 @@ nav button.held .symbol{transform:translateY(-2px) scale(1.17);transition:transf
 nav.pressed button:not(.held) .symbol{transition:none}
 @media(max-width:360px){nav{width:94%}.row button{font-size:12px;gap:3px}.panel{padding:12px}.row .symbol{width:15px}}
 @media(prefers-reduced-motion:reduce){nav::before,nav button.held .symbol,nav button .symbol{transition:none}}
-@media(prefers-reduced-transparency:reduce){nav,.panel,.tile,header button,main button:not(.game){background-color:rgba(13,23,37,.68)}
+@media(prefers-reduced-transparency:reduce){nav,.panel,.tile,header button,main button:not(.game,.case-card){background-color:rgba(13,23,37,.68)}
  nav{--frost:blur(19px)}}
 body button:enabled:is(:active,:focus-visible,.on,.held,[aria-pressed=true],[aria-current=page]),#fund:active,
 main button[data-act="fund"]:active{
@@ -162,8 +162,10 @@ body button:enabled:not(:is(:active,:focus-visible,.on,.held,[aria-pressed=true]
 body button:not(.on):not(:active):not([aria-pressed=true]) .shine{display:none}
 body button:is(:active,.held) svg{opacity:1}
 
-.case-card{padding:10px 10px 14px;border-radius:22px;font-weight:750}
+button.case-card{background:none;padding:10px 10px 14px;border-radius:22px;font-weight:750}
 .case-art{display:block;width:100%;aspect-ratio:1;object-fit:contain;pointer-events:none}
 .holiday{--offset:3%}
-.case-card .case-art{transform:translateX(var(--offset,0%)) scale(.88);margin-bottom:7px;background:radial-gradient(closest-side,#409ff53d,transparent)}
+.case-card .case-art{transform:translateX(var(--offset,0%)) scale(.88);margin-bottom:7px}
 dialog .case-art{max-width:260px;margin:auto}
+
+.case-price{display:flex;align-items:center;justify-content:center;gap:5px;font-size:16px;font-weight:800}

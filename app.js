@@ -66,6 +66,7 @@ function render(){
  backState()
 }
 const caseList=[
+ {title:'Бесплатный',image:'free-v1.png',style:'free',price:0},
  {title:'Новогодний',image:'new-year-v5.png',style:'holiday',price:15},
  {title:'Ледяной',image:'ice-v3.png',style:'ice',price:10},
  {title:'Бедный',image:'poor-v2.png',style:'poor',price:10,currency:'TON'},
@@ -80,7 +81,7 @@ const caseList=[
 const caseArt=c=>'<img class="case-art" src="'+c.image+'" alt="'+c.title+'">'
 function cases(){
  const gram=$('#fund svg').outerHTML
- const cards=caseList.map((c,i)=>btn('case:'+i,caseArt(c)+'<span class="case-price">'+(c.price==null?c.title:c.price+gram)+'</span>','case-card '+c.style))
+ const cards=caseList.map((c,i)=>btn('case:'+i,caseArt(c)+(c.style==='free'?'<span class="free-title">'+c.title+'</span>':'')+'<span class="case-price">'+(c.price==null?c.title:c.price+gram)+'</span>','case-card '+c.style))
  return '<h1>Кейсы</h1><div class="grid">'+cards.join('')+'</div>'+note
 }
 function home(){return '<h1>Соло-игры</h1><div class="grid">'+games.map((g,i)=>'<button aria-label="'+g+'" class="game g'+i+'" data-act="game:'+i+'"></button>').join('')+'</div>'+note}

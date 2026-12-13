@@ -71,7 +71,7 @@ const caseList=[
  {title:'Бесплатный',image:'free-v1.png',style:'free',price:0},
  {title:'Новогодний',image:'new-year-duo.webp',style:'holiday',price:20.27},
  {title:'Ледяной',image:'ice-rev4.webp',style:'ice',price:10},
- {title:'Бедный',image:'poor-wide.webp',style:'poor',price:5,currency:'TON'},
+ {title:'Бедный',image:'poor-wide.webp',style:'poor',price:5,currency:'GRAM'},
  {title:'Богатый',image:'rich-bag.webp',style:'rich',price:100},
  {title:'Ангел',image:'angel-rev3.webp',style:'angel',price:11},
  {title:'Демон',image:'demon-gifts.webp',style:'demon',price:66},
@@ -87,15 +87,15 @@ let currentCase=null, rolling=null, prize=null, reelStart
 const demoValues=[10,5,3,2]
 const gifts=[]
 const money=n=>Math.round(n*10000)/10000
-for(const c of caseList){
- const plan=giftCatalog.find(g=>g.name===c.title)
- c.pool=[0,1,2,3]
- if(!plan)continue
+// Append new pools in catalog order to preserve saved inventory IDs.
+for(const plan of giftCatalog){
+ const c=caseList.find(c=>c.title===plan.name)
  const items=plan.items.slice()
- if(plan.cash)for(const x of [.25,.5,.75])items.push(['TON','На баланс',money(x*c.price),null])
+ if(plan.cash)for(const x of [.25,.5,.75])items.push(['GRAM','На баланс',money(x*c.price),null])
  c.pool=items.map(([group,model,value,file])=>{
+  model=model.replace(/\bTON\b/g,'GRAM')
   const id=names.length
-  names.push(file?group+' · '+model:value+' TON')
+  names.push(file?group+' · '+model:value+' GRAM')
   demoValues.push(value)
   gifts[id]={group,model,file}
   return id
@@ -104,25 +104,24 @@ for(const c of caseList){
 const isCash=id=>id>=4&&!gifts[id].file
 function rewardArt(id){
  const g=gifts[id]
- return g.file?'<img class="art nft" src="case-gifts/'+g.file+'" alt="">':'<span class="art nft ton-drop"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#0098ea"/><path d="M32 50 13 19Q12 16 16 16H48Q52 16 51 19L32 50V16" stroke="white" fill="none" stroke-width="4" stroke-linejoin="round"/></svg><b>'+demoValues[id]+'</b></span>'
+ return g.file?'<img class="art nft" src="case-gifts/'+g.file+'" alt="">':'<span class="art nft gram-drop">' + $('#fund svg').outerHTML + '<b>'+demoValues[id]+'</b></span>'
 }
 function contents(c){
- if(c.pool.length===4)return '<div class="grid" aria-hidden="true">'+'<div class="empty-gift"></div>'.repeat(6)+'</div>'
  return '<div class="gift-grid">'+c.pool.map(id=>{
   const g=gifts[id]
-  return '<div class="empty-gift pool-item">'+art(id)+'<small>'+g.group+'</small><strong>'+g.model+'</strong><b>'+demoValues[id]+' TON</b></div>'
+  return '<div class="empty-gift pool-item">'+art(id)+'<small>'+g.group+'</small><strong>'+g.model+'</strong><b>'+demoValues[id]+' GRAM</b></div>'
  }).join('')+'</div>'
 }
 let demo={kept:[],balance:0}
 try{demo=JSON.parse(sessionStorage.casePool1)||demo}catch{}
 function updateDemoBalance(){
  const fund=$('#fund')
- fund.lastChild.textContent=demo.balance+' TON'
- fund.setAttribute('aria-label','Демобаланс '+demo.balance+' TON, пополнить')
+ fund.lastChild.textContent=demo.balance+' GRAM'
+ fund.setAttribute('aria-label','Демобаланс '+demo.balance+' GRAM, пополнить')
 }
 function enterCase(i){
  currentCase=i
- main.innerHTML='<div class="case-head"><button data-act="tab:1" aria-label="К кейсам">‹</button><h1>'+caseList[i].title+'</h1></div>'+
+ main.innerHTML='<div class="case-head"><h1>'+caseList[i].title+'</h1></div>'+
  '<div id="reels"></div>'+
  '<div id="spin-actions" aria-live="polite"></div><div class="note">Демо · без списаний и реальных выплат</div>'+
  '<h2>Содержимое кейса</h2>'+contents(caseList[i])
@@ -224,7 +223,7 @@ function revealBatch(ids,reduced){
 }
 function refreshTotal(){
  const total=prize.reduce((sum,id)=>sum+(id===null?0:demoValues[id]),0)
- $('.bulk [data-act="sell"]').textContent='Продать все · '+money(total)+' TON'
+ $('.bulk [data-act="sell"]').textContent='Продать все · '+money(total)+' GRAM'
 }
 function revealGift(source,id,reduced){
  const start=source.getBoundingClientRect()
@@ -233,7 +232,7 @@ function revealGift(source,id,reduced){
  stage.setAttribute('aria-label','Выпавший подарок')
  stage.innerHTML='<div class="reward-box"><div class="reward-glow"></div><div class="reward-art">'+art(id)+'</div>'+
   '<div class="reward-info" inert><small>Ваш подарок</small><h2>'+names[id]+'</h2><div class="row">'+
-  (isCash(id)?btn('sell','На баланс','on'):btn('keep','Оставить','on')+btn('sell','Продать · '+demoValues[id]+' TON'))+'</div></div></div>'
+  (isCash(id)?btn('sell','На баланс','on'):btn('keep','Оставить','on')+btn('sell','Продать · '+demoValues[id]+' GRAM'))+'</div></div></div>'
  main.append(stage)
  stage.oncancel=e=>e.preventDefault()
  stage.showModal()
@@ -272,14 +271,14 @@ function resolvePrize(keep,index){
   else {sum=money(sum+demoValues[id]);demo.balance=money(demo.balance+demoValues[id])}
   count++
   list[n]=null
-  if(multiple)document.querySelectorAll('.drop-row')[n].querySelector('.row').textContent=keep&&!isCash(id)?'В инвентаре':'Начислено · +'+demoValues[id]+' TON'
+  if(multiple)document.querySelectorAll('.drop-row')[n].querySelector('.row').textContent=keep&&!isCash(id)?'В инвентаре':'Начислено · +'+demoValues[id]+' GRAM'
  }
  try{sessionStorage.casePool1=JSON.stringify(demo)}catch{}
  updateDemoBalance()
  if(list.some(id=>id!==null))return refreshTotal()
  $('.reward-stage').remove()
  $('.landed .art').style.visibility=''
- const msg=multiple&&keep?'Подарки распределены':multiple&&count<quantity?'Подарки распределены':keep?'В инвентаре · '+(multiple?count:names[prize]):'Начислено · +'+sum+' TON'
+ const msg=multiple&&keep?'Подарки распределены':multiple&&count<quantity?'Подарки распределены':keep?'В инвентаре · '+(multiple?count:names[prize]):'Начислено · +'+sum+' GRAM'
  prize=null
  spinReady(msg)
 }

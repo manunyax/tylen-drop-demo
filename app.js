@@ -319,7 +319,7 @@ function inventory(){
  const ids=demo.kept.filter(i=>!favorite||stars.has(i)).sort((a,b)=>(demoValues[a]-demoValues[b])*(reverse?-1:1))
  const label=(favorite?'Избранные':'Цена')+(reverse?' ↓':' ↑')
  return '<div class="row inventory-head"><h1>Инвентарь <small>'+ids.length+'</small></h1>'+btn('sort',label)+'</div>'+
-  (ids.length?tiles(ids,'item'):'<p>'+(favorite?'Нажми ♡ на подарке, чтобы добавить его сюда.':'Инвентарь пока пуст.')+'</p>')+note
+  (ids.length?tiles(ids,'item'):(favorite?'<p>':'<p class="inventory-empty">')+(favorite?'Нажми ♡ на подарке, чтобы добавить его сюда.':'Инвентарь пока пуст.')+'</p>')+note
 }
 function sortOptions(){
  popup('Сортировка','<div class="sort-options">'+btn('order:0','Сначала дешевле',reverse?'':'on')+

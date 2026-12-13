@@ -115,6 +115,11 @@ function spinReady(msg=''){
 function spin(){
  if(rolling||prize!==null||currentCase===null)return
  const ids=Array.from({length:31},(_,i)=>reelStart[i]??Math.floor(Math.random()*names.length))
+ // Vary the passing artwork without changing the selected prize.
+ for(let j=5;j<ids.length;j++){
+  if(j===28)continue
+  while(ids[j]===ids[j-1]||(j===27&&ids[j]===ids[28]))ids[j]=(ids[j]+1)%names.length
+ }
  const strip=fillStrip(ids,2)
  const action=$('#spin-actions button')
  action.disabled=true
@@ -148,12 +153,46 @@ function spin(){
   reel.classList.remove('spinning')
   strip.children[28].classList.add('landed')
   reelStart=ids.slice(26)
-  prize=ids[28]
-  $('#spin-actions').innerHTML='<h2 class="center">'+names[prize]+'</h2><div class="row">'+btn('keep','Оставить','on')+btn('sell','Продать · '+demoValues[prize]+' GRAM')+'</div>'
+  revealGift(strip.children[28].firstElementChild,ids[28],reduced)
+ }
+}
+function revealGift(source,id,reduced){
+ const start=source.getBoundingClientRect()
+ const stage=document.createElement('dialog')
+ stage.className='reward-stage'
+ stage.setAttribute('aria-label','Выпавший подарок')
+ stage.innerHTML='<div class="reward-box"><div class="reward-glow"></div><div class="reward-art">'+art(id)+'</div>'+
+  '<div class="reward-info" inert><small>Ваш подарок</small><h2>'+names[id]+'</h2><div class="row">'+
+  btn('keep','Оставить','on')+btn('sell','Продать · '+demoValues[id]+' GRAM')+'</div></div></div>'
+ main.append(stage)
+ stage.oncancel=e=>e.preventDefault()
+ stage.showModal()
+ const gift=stage.querySelector('.reward-art')
+ const target=gift.getBoundingClientRect()
+ const x=start.left+start.width/2-target.left-target.width/2
+ const y=start.top+start.height/2-target.top-target.height/2
+ source.style.visibility='hidden'
+ const from='translate('+x+'px,'+y+'px) scale('+start.width/target.width+')'
+ const flight=rolling=gift.animate(reduced?[{opacity:0},{opacity:1}]:[
+  {transform:from,offset:0,easing:'ease-out'},
+  {transform:'translateY(-42px) scale(1.12) rotate(-6deg)',offset:.48,easing:'ease-in'},
+  {transform:'translateY(7px) scale(1.05,.94)',offset:.73,easing:'ease-out'},
+  {transform:'translateY(-6px) scale(1.02)',offset:.87,easing:'ease-in-out'},
+  {transform:'none',offset:1}
+ ],{duration:reduced?220:920})
+ flight.onfinish=()=>{
+  if(rolling!==flight||!stage.isConnected)return
+  rolling=null
+  prize=id
+  stage.classList.add('settled')
+  stage.querySelector('.reward-info').removeAttribute('inert')
+  stage.querySelector('button').focus({preventScroll:true})
  }
 }
 function resolvePrize(keep){
  if(prize===null)return
+ $('.reward-stage').remove()
+ $('.landed .art').style.visibility=''
  const id=prize
  prize=null
  if(keep)demo.kept.unshift(id)
@@ -211,7 +250,7 @@ function connect(){
  tg=window.Telegram?.WebApp
  if(!tg)return
  tg.ready();tg.expand()
- if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(()=>dialog.open?dialog.close():go(currentCase===null?0:1))
+ if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(()=>{if(!$('.reward-stage'))dialog.open?dialog.close():go(currentCase===null?0:1)})
  if(tg.isVersionAtLeast('6.9')){tg.setHeaderColor('#090a10');tg.setBackgroundColor('#090a10')}
  render()
 }

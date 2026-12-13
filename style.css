@@ -293,3 +293,13 @@ dialog.batch[open]{overflow:auto;padding:16px 0}
  .multiple .reel:before,.multiple .reel.panel:after{width:9px;height:5px}
  .spin-options{margin:8px 0}
 }
+.gift-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.pool-item.empty-gift{display:flex;flex-direction:column;text-align:center;padding:6px 3px 10px;aspect-ratio:auto;font-size:12px;border-radius:17px;overflow-wrap:anywhere}
+.pool-item small{font-size:11px}
+.pool-item b{margin-top:auto;padding-top:6px;color:var(--ice)}
+body .art.nft,body .reward-art .art.nft,body .reel-slot .art.nft{background:none;object-fit:contain;aspect-ratio:1;mask-image:none;-webkit-mask-image:none}
+body .art.ton-drop{display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:12px;color:#dcf6ff}
+.ton-drop svg{width:55%;height:55%}
+.drop-row strong{font-size:12px}
+.reward-info h2{font-size:20px}
+@media(max-width:350px){.gift-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -322,11 +322,18 @@ body .art.gram-drop{display:flex;flex-direction:column;justify-content:center;al
 #fund svg{opacity:1;filter:drop-shadow(0 0 4px #e2f5ff99)}
 .inventory-head{margin:16px 0}
 .inventory-head h1{margin:0;font-size:clamp(18px,5vw,23px)}
-.inventory-head button{font-size:13px;padding:0 12px}
+.inventory-head button{flex:0 0 44px;height:44px;padding:0;border-radius:50%}
+.inventory-head button .symbol{width:22px;height:22px}
+dialog:has(.sort-options){width:min(82vw,294px);padding:16px}
+dialog:has(.sort-options) h2{margin:0 28px 14px;font-size:17px;line-height:24px}
+.sort-options button{padding:10px;font-size:14px;min-height:40px}
+dialog .sale-confirm,.sort-options button{background:var(--surface);box-shadow:var(--rim);backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost)}
+#close:focus{outline:none}
+#close:focus-visible{box-shadow:var(--rim),inset 0 0 9px #fff4}
 .sort-options,.owned{display:flex;flex-direction:column;gap:7px}
 .sort-options button{width:100%}
 .owned{padding:7px 8px 10px;text-align:center;min-width:0}
-main .owned>button:first-child{padding:0 0 2px;flex:1}
+main .owned-details{font-weight:650;font-size:14px;padding:0 0 2px;flex:1}
 .owned .art{width:80%;margin:6px auto}
 .owned span:not(.art){overflow-wrap:anywhere}
 .owned>b{color:var(--ice);font-size:14px;margin-bottom:3px}

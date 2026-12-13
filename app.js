@@ -21,7 +21,7 @@ const icons = {
   heart: `<path class="glass-fill" d="M14 25C10 22 2 17 2 10a6.7 6.7 0 0 1 12-4 6.7 6.7 0 0 1 12 4c0 7-8 12-12 15Z"/><path class="shine" d="M4 10Q4 5 9 5"/>`,
   plus: '<path class="wire" d="M5 14h18M14 5v18"/>',
   close: '<path class="wire" d="M6.5 6.5 21.5 21.5M21.5 6.5l-15 15"/>',
-  sort: '<path class="wire" d="M4 9l5-5 5 5M9 5v17m5-3 5 5 5-5M19 23V6"/>',
+  sort: '<path class="glass-fill" d="M8 2 1 10h5v13a2 2 0 0 0 4 0V10h5ZM20 26l7-8h-5V5a2 2 0 0 0-4 0v13h-5Z"/>',
   bolt: '<path class="glass-fill" d="M17 1.5 4 15q-1 1.8 1.2 1.8h7.3L10.7 26q.7 1 1.8 0l12-14q.7-1.6-1-1.6H16L18.6 2Z"/>',
   wallet: '<rect class="glass-fill" x="2.2" y="5" rx="4" width="23.6" height="18"/><path class="carve" d="M24.5 12h-5a2 2 0 0 0 0 4h5"/><path class="shine" d="M4 10q0-3.4 4-3.4h9"/>'
 }
@@ -309,7 +309,7 @@ function cases(){
 }
 function home(){return '<h1>Соло-игры</h1><div class="grid">'+games.map((g,i)=>'<button aria-label="'+g+'" class="game g'+i+'" data-act="game:'+i+'"></button>').join('')+'</div>'+note}
 function tile(i,action){
- const details=btn(action+':'+i,art(i)+'<span>'+names[i]+'</span>')
+ const details='<div class="owned-details">'+art(i)+'<span>'+names[i]+'</span></div>'
  if(action!=='item')return '<div class="tile">'+btn(action+':'+i,art(i)+names[i]+'<br>'+demoValues[i]+' GRAM')+'</div>'
  return '<div class="tile owned">'+details+
   '<button aria-label="Избранное" aria-pressed="'+stars.has(i)+'" data-act="star:'+i+'" class="heart">'+icon('heart')+'</button>'+
@@ -319,13 +319,13 @@ function tiles(ids,action){return '<div class="grid">'+ids.map(i=>tile(i,action)
 function inventory(){
  const ids=demo.kept.filter(i=>!favorite||stars.has(i)).sort((a,b)=>(demoValues[a]-demoValues[b])*(reverse?-1:1))
  const label=(favorite?'Избранные':'Цена')+(reverse?' ↓':' ↑')
- return '<div class="row inventory-head"><h1>Инвентарь <small>'+ids.length+'</small></h1>'+btn('sort',label)+'</div>'+
+ return '<div class="row inventory-head"><h1>Инвентарь <small>'+ids.length+'</small></h1><button data-act="sort" aria-label="Сортировка: '+label+'" aria-haspopup="dialog">'+icon('sort')+'</button></div>'+
   (ids.length?tiles(ids,'item'):(favorite&&demo.kept.length?'<p>':'<p class="inventory-empty">')+(favorite&&demo.kept.length?'Нажми ♡ на подарке, чтобы добавить его сюда.':'Инвентарь пока пуст.')+'</p>')+note
 }
 function sortOptions(){
  popup('Сортировка','<div class="sort-options">'+btn('order:0','Сначала дешевле',reverse?'':'on')+
   btn('order:1','Сначала дороже',reverse?'on':'')+
-  btn('fav',icon('heart')+(favorite?'Показать все':'Только избранные'),favorite?'on':'')+'</div>')
+  btn('fav',(favorite?'Показать все':'Только избранные'),favorite?'on':'')+'</div>')
 }
 function sellOwned(i){
  const index=demo.kept.indexOf(i)
@@ -357,7 +357,6 @@ document.addEventListener('click',e=>{
  case 'spin':return spin()
  case 'keep':case 'sell':return resolvePrize(a==='keep',i)
  case 'game':return popup(games[i],'<div class="game g'+i+'"></div><p>Игровой режим ещё в разработке.</p>')
- case 'item':return popup(names[i],art(i)+btn('use:'+i,'Выбрать для апгрейда','primary'))
  case 'use':selected=[i,null];byBalance=false;return go(2)
  case 'star':stars.has(i)?stars.delete(i):stars.add(i);try{localStorage.tylenStars=JSON.stringify([...stars])}catch{}break
  case 'sort':return sortOptions()
@@ -365,7 +364,7 @@ document.addEventListener('click',e=>{
  case 'fav':favorite=!favorite;dialog.close();break
  case 'resell':
   dialog.dataset.sale=String(i)
-  return popup('Продать подарок?',art(i)+'<p>'+names[i]+'</p>'+btn('confirmSale:'+i,'Продать · '+demoValues[i]+' GRAM','primary'))
+  return popup('Продать подарок?',art(i)+'<p>'+names[i]+'</p>'+btn('confirmSale:'+i,'Продать · '+demoValues[i]+' GRAM','primary sale-confirm'))
  case 'confirmSale':return sellOwned(i)
  case 'pick':if(!i&&byBalance)return preview('Баланс')
  if(!i&&!demo.kept.length)return popup('Мои подарки','<p>Инвентарь пока пуст.</p>')

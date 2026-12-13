@@ -303,3 +303,13 @@ body .art.ton-drop{display:flex;flex-direction:column;justify-content:center;ali
 .drop-row strong{font-size:12px}
 .reward-info h2{font-size:20px}
 @media(max-width:350px){.gift-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.case-pattern{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.case-pattern i{position:absolute;aspect-ratio:1;width:12%;background:linear-gradient(145deg,#fff8,#b1d5ed14 50%,#d7f0ff66);opacity:.69;-webkit-mask:var(--motif) center/contain no-repeat;mask:var(--motif) center/contain no-repeat}
+.case-pattern i:first-child{top:7%;right:7%;transform:rotate(22deg)}
+.case-pattern i:nth-child(2){left:3%;top:38%;width:10%;transform:rotate(16deg)}
+.case-pattern i:nth-child(3){left:7%;bottom:26%;width:13%;transform:rotate(-30deg)}
+.case-pattern i:last-child{right:11%;bottom:25%;width:9%;transform:rotate(-18deg)}
+.free .case-pattern{width:48%}
+.free .case-pattern i:first-child{right:0}
+.free .case-pattern i:last-child{bottom:8%;right:-10%}
+.free .case-pattern i:nth-child(3){bottom:6%;left:5%}

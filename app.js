@@ -69,16 +69,16 @@ function render(){
 }
 const caseList=[
  {title:'Бесплатный',image:'free-v1.png',style:'free',price:0},
- {title:'Новогодний',image:'new-year-v5.png',style:'holiday',price:20.27},
- {title:'Ледяной',image:'ice-v3.png',style:'ice',price:10},
- {title:'Бедный',image:'poor-v2.png',style:'poor',price:5,currency:'TON'},
- {title:'Богатый',image:'rich-v3.png',style:'rich',price:100},
- {title:'Ангел',image:'angel-v1.png',style:'angel',price:11},
- {title:'Демон',image:'demon-v3.png',style:'demon',price:66},
- {title:'Космический',image:'space-v1.png',style:'space',price:25},
- {title:'Призрак',image:'ghost-v2.png',style:'ghost',price:20},
- {title:'Рыбак',image:'fisher-v1.png',style:'fisher',price:10},
- {title:'Вор',image:'thief-v1.png',style:'thief',price:10},
+ {title:'Новогодний',image:'new-year-gifts.webp',style:'holiday',price:20.27},
+ {title:'Ледяной',image:'ice-gifts.webp',style:'ice',price:10},
+ {title:'Бедный',image:'poor-gifts.webp',style:'poor',price:5,currency:'TON'},
+ {title:'Богатый',image:'rich-gifts.webp',style:'rich',price:100},
+ {title:'Ангел',image:'angel-gifts.webp',style:'angel',price:11},
+ {title:'Демон',image:'demon-gifts.webp',style:'demon',price:66},
+ {title:'Космический',image:'space-gifts.webp',style:'space',price:25},
+ {title:'Призрак',image:'ghost-gifts.webp',style:'ghost',price:20},
+ {title:'Рыбак',image:'fisher-gifts.webp',style:'fisher',price:10},
+ {title:'Вор',image:'thief-gifts.webp',style:'thief',price:10},
  {title:'Фарм',image:'farm-v1.png',style:'farm',price:0.1},
  {title:'Телеграм',image:'telegram-v1.png',style:'telegram',price:200}
 ]
@@ -108,7 +108,7 @@ function rewardArt(id){
 }
 function contents(c){
  if(c.pool.length===4)return '<div class="grid" aria-hidden="true">'+'<div class="empty-gift"></div>'.repeat(6)+'</div>'
- return '<p class="note">Флоры see.tg · 12.12.2026 · TON</p><div class="gift-grid">'+c.pool.map(id=>{
+ return '<div class="gift-grid">'+c.pool.map(id=>{
   const g=gifts[id]
   return '<div class="empty-gift pool-item">'+art(id)+'<small>'+g.group+'</small><strong>'+g.model+'</strong><b>'+demoValues[id]+' TON</b></div>'
  }).join('')+'</div>'
@@ -285,7 +285,7 @@ function resolvePrize(keep,index){
 }
 function cases(){
  const gram=$('#fund svg').outerHTML
- const cards=caseList.map((c,i)=>btn('case:'+i,caseArt(c)+(c.style==='free'?'<span class="free-title">'+c.title+'</span>':'')+'<span class="case-price">'+(c.price==null?c.title:c.price+gram)+'</span>','case-card '+c.style))
+ const cards=caseList.map((c,i)=>btn('case:'+i,'<span class="case-pattern" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'+caseArt(c)+(c.style==='free'?'<span class="free-title">'+c.title+'</span>':'')+'<span class="case-price">'+(c.price==null?c.title:c.price+gram)+'</span>','case-card '+c.style))
  return '<h1>Кейсы</h1><div class="grid">'+cards.join('')+'</div>'+note
 }
 function home(){return '<h1>Соло-игры</h1><div class="grid">'+games.map((g,i)=>'<button aria-label="'+g+'" class="game g'+i+'" data-act="game:'+i+'"></button>').join('')+'</div>'+note}

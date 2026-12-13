@@ -315,3 +315,6 @@ body .art.gram-drop{display:flex;flex-direction:column;justify-content:center;al
 
 .case-card.poor .case-art{width:94%;aspect-ratio:94/74;filter:drop-shadow(0 4px 4px #0006)}
 .pool-item .gram-drop b,.pool-item .gram-drop + small{display:none}
+#fund{color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
+#fund svg{color:var(--ice);filter:drop-shadow(0 0 4px #e2f5ff60)}
+.bulk button[hidden]{display:none}

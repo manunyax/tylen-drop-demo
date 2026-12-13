@@ -68,7 +68,7 @@ function render(){
  backState()
 }
 const caseList=[
- {title:'Бесплатный',image:'free-v1.png',style:'free',price:0},
+ {title:'Бесплатный',image:'free-red.webp',style:'free',price:0},
  {title:'Новогодний',image:'new-year-duo.webp',style:'holiday',price:20.27},
  {title:'Ледяной',image:'ice-rev4.webp',style:'ice',price:10},
  {title:'Бедный',image:'poor-wide.webp',style:'poor',price:5,currency:'GRAM'},
@@ -101,14 +101,22 @@ for(const plan of giftCatalog){
   return id
  })
 }
-const isCash=id=>id>=4&&!gifts[id].file
+// Append after existing rewards so inventory IDs remain stable.
+const emptyId=names.length
+names.push('Ничего')
+demoValues.push(0)
+gifts[emptyId]={empty:true}
+caseList.find(c=>c.style==='farm').pool.push(emptyId)
+const isCash=id=>id!==emptyId&&id>=4&&!gifts[id].file
 function rewardArt(id){
  const g=gifts[id]
+ if(g.empty)return '<span class="art nft gram-drop"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><circle cx="24" cy="24" r="20" opacity=".45"/><path d="M14 24h20" stroke-linecap="round"/></svg></span>'
  return g.file?'<img class="art nft" src="case-gifts/'+g.file+'" alt="">':'<span class="art nft gram-drop">' + $('#fund svg').outerHTML + '<b>'+demoValues[id]+'</b></span>'
 }
 function contents(c){
  return '<div class="gift-grid">'+c.pool.map(id=>{
   const g=gifts[id]
+  if(g.empty)return '<div class="empty-gift pool-item">'+art(id)+'<strong>Ничего</strong></div>'
   return '<div class="empty-gift pool-item">'+art(id)+'<small>'+g.group+'</small><strong>'+g.model+'</strong><b>'+demoValues[id]+' GRAM</b></div>'
  }).join('')+'</div>'
 }
@@ -202,9 +210,9 @@ function revealBatch(ids,reduced){
  prize=ids
  const stage=document.createElement('dialog')
  stage.className='reward-stage batch'
- stage.innerHTML='<section><h2>Ваши подарки</h2>'+ids.map((id,i)=>
+ stage.innerHTML='<section><h2>Результаты открытия</h2>'+ids.map((id,i)=>
   '<div class="drop-row"><div class="reward-art">'+art(id)+'</div><div><strong>'+names[id]+'</strong><div class="row">'+
-  (isCash(id)?btn('sell:'+i,'На баланс'):btn('keep:'+i,'Оставить')+btn('sell:'+i,'Продать · '+demoValues[id]))+'</div></div></div>').join('')+
+  (id===emptyId?'<small>Без награды</small>':isCash(id)?btn('sell:'+i,'На баланс'):btn('keep:'+i,'Оставить')+btn('sell:'+i,'Продать · '+demoValues[id]))+'</div></div></div>').join('')+
   '<div class="row bulk">'+btn('keep','Оставить все','on')+btn('sell','')+'</div></section>'
  main.append(stage)
  stage.oncancel=e=>e.preventDefault()
@@ -222,6 +230,9 @@ function revealBatch(ids,reduced){
  })
 }
 function refreshTotal(){
+ const onlyEmpty=prize.every(id=>id===null||id===emptyId)
+ $('.bulk [data-act="keep"]').hidden=onlyEmpty
+ if(onlyEmpty){$('.bulk [data-act="sell"]').textContent='Закрыть';return}
  const total=prize.reduce((sum,id)=>sum+(id===null?0:demoValues[id]),0)
  $('.bulk [data-act="sell"]').textContent='Продать все · '+money(total)+' GRAM'
 }
@@ -231,8 +242,8 @@ function revealGift(source,id,reduced){
  stage.className='reward-stage'
  stage.setAttribute('aria-label','Выпавший подарок')
  stage.innerHTML='<div class="reward-box"><div class="reward-glow"></div><div class="reward-art">'+art(id)+'</div>'+
-  '<div class="reward-info" inert><small>Ваш подарок</small><h2>'+names[id]+'</h2><div class="row">'+
-  (isCash(id)?btn('sell','На баланс','on'):btn('keep','Оставить','on')+btn('sell','Продать · '+demoValues[id]+' GRAM'))+'</div></div></div>'
+  '<div class="reward-info" inert><small>'+(id===emptyId?'Результат':'Ваш подарок')+'</small><h2>'+names[id]+'</h2><div class="row">'+
+  (id===emptyId?btn('sell','Закрыть','on'):isCash(id)?btn('sell','На баланс','on'):btn('keep','Оставить','on')+btn('sell','Продать · '+demoValues[id]+' GRAM'))+'</div></div></div>'
  main.append(stage)
  stage.oncancel=e=>e.preventDefault()
  stage.showModal()
@@ -267,6 +278,7 @@ function resolvePrize(keep,index){
  for(const n of chosen){
   const id=list[n]
   if(id==null)continue
+  if(id===emptyId){list[n]=null;if(multiple)document.querySelectorAll('.drop-row')[n].querySelector('.row').textContent='Без награды';continue}
   if(keep&&!isCash(id))demo.kept.unshift(id)
   else {sum=money(sum+demoValues[id]);demo.balance=money(demo.balance+demoValues[id])}
   count++
@@ -275,10 +287,10 @@ function resolvePrize(keep,index){
  }
  try{sessionStorage.casePool1=JSON.stringify(demo)}catch{}
  updateDemoBalance()
- if(list.some(id=>id!==null))return refreshTotal()
+ if(list.some(id=>id!==null&&id!==emptyId))return refreshTotal()
  $('.reward-stage').remove()
  $('.landed .art').style.visibility=''
- const msg=multiple&&keep?'Подарки распределены':multiple&&count<quantity?'Подарки распределены':keep?'В инвентаре · '+(multiple?count:names[prize]):'Начислено · +'+sum+' GRAM'
+ const msg=!count?'Без награды':multiple&&keep?'Подарки распределены':multiple&&count<quantity?'Подарки распределены':keep?'В инвентаре · '+(multiple?count:names[prize]):'Начислено · +'+sum+' GRAM'
  prize=null
  spinReady(msg)
 }

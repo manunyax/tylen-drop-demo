@@ -84,7 +84,8 @@ const caseList=[
 ]
 const caseArt=c=>'<img class="case-art" src="'+c.image+'" alt="'+c.title+'">'
 let currentCase=null, rolling=null, prize=null, reelStart
-const demoValues=[10,5,3,2]
+// see.tg model floors, 2026-12-12: Bavaria, Bluebird, Valentine, Goldfinger
+const demoValues=[58000,509,2650,66]
 const gifts=[]
 const money=n=>Math.round(n*10000)/10000
 // Append new pools in catalog order to preserve saved inventory IDs.
@@ -120,12 +121,12 @@ function contents(c){
   return '<div class="empty-gift pool-item">'+art(id)+'<small>'+g.group+'</small><strong>'+g.model+'</strong><b>'+demoValues[id]+' GRAM</b></div>'
  }).join('')+'</div>'
 }
-let demo={kept:[0,1,2,3],balance:0}
+let demo={kept:[],balance:0}
 try{
  const saved=JSON.parse(sessionStorage.casePool1||'null')
- if(saved)demo=saved.inventoryReady?saved:{...saved,kept:[...saved.kept,0,1,2,3]}
+ if(saved)demo={balance:saved.balance,kept:saved.kept.filter(id=>id>=4)}
 }catch{}
-demo.inventoryReady=true
+
 function saveDemo(){
  try{sessionStorage.casePool1=JSON.stringify(demo)}catch{}
  updateDemoBalance()
@@ -309,7 +310,7 @@ function cases(){
 function home(){return '<h1>Соло-игры</h1><div class="grid">'+games.map((g,i)=>'<button aria-label="'+g+'" class="game g'+i+'" data-act="game:'+i+'"></button>').join('')+'</div>'+note}
 function tile(i,action){
  const details=btn(action+':'+i,art(i)+'<span>'+names[i]+'</span>')
- if(action!=='item')return '<div class="tile">'+details+'</div>'
+ if(action!=='item')return '<div class="tile">'+btn(action+':'+i,art(i)+names[i]+'<br>'+demoValues[i]+' GRAM')+'</div>'
  return '<div class="tile owned">'+details+
   '<button aria-label="Избранное" aria-pressed="'+stars.has(i)+'" data-act="star:'+i+'" class="heart">'+icon('heart')+'</button>'+
   '<b>'+demoValues[i]+' GRAM</b>'+btn('resell:'+i,'Продать')+btn('use:'+i,'Апгрейд')+'</div>'
@@ -319,7 +320,7 @@ function inventory(){
  const ids=demo.kept.filter(i=>!favorite||stars.has(i)).sort((a,b)=>(demoValues[a]-demoValues[b])*(reverse?-1:1))
  const label=(favorite?'Избранные':'Цена')+(reverse?' ↓':' ↑')
  return '<div class="row inventory-head"><h1>Инвентарь <small>'+ids.length+'</small></h1>'+btn('sort',label)+'</div>'+
-  (ids.length?tiles(ids,'item'):(favorite?'<p>':'<p class="inventory-empty">')+(favorite?'Нажми ♡ на подарке, чтобы добавить его сюда.':'Инвентарь пока пуст.')+'</p>')+note
+  (ids.length?tiles(ids,'item'):(favorite&&demo.kept.length?'<p>':'<p class="inventory-empty">')+(favorite&&demo.kept.length?'Нажми ♡ на подарке, чтобы добавить его сюда.':'Инвентарь пока пуст.')+'</p>')+note
 }
 function sortOptions(){
  popup('Сортировка','<div class="sort-options">'+btn('order:0','Сначала дешевле',reverse?'':'on')+
@@ -367,6 +368,7 @@ document.addEventListener('click',e=>{
   return popup('Продать подарок?',art(i)+'<p>'+names[i]+'</p>'+btn('confirmSale:'+i,'Продать · '+demoValues[i]+' GRAM','primary'))
  case 'confirmSale':return sellOwned(i)
  case 'pick':if(!i&&byBalance)return preview('Баланс')
+ if(!i&&!demo.kept.length)return popup('Мои подарки','<p>Инвентарь пока пуст.</p>')
  return popup(i?'Цель апгрейда':'Мои подарки',tiles((i?[0,1,2,3]:demo.kept).filter(j=>j!==selected[1-i]),i?'target':'source'))
  case 'source':case 'target':selected[+(a==='target')]=i;dialog.close();scrollTo(0,0);break
  case 'balance':case 'gifts':byBalance=a==='balance';selected[0]=null;break

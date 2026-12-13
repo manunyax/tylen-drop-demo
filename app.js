@@ -140,11 +140,7 @@ function spin(){
  ]
  const end=frames[frames.length-1].transform
  reel.classList.add('spinning')
- if(reduced)strip.style.transform=end
- const anim=rolling=strip.animate(reduced?[
-  {...frame(27.75,0),opacity:.35,easing:'ease-out'},frame(28,1)
- ]:frames,
-  {duration:reduced?400:4500,fill:'forwards'})
+ const anim=rolling=strip.animate(frames,{duration:5000,fill:'forwards'})
  anim.onfinish=()=>{
   if(rolling!==anim||!strip.isConnected)return
   rolling=null

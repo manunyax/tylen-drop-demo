@@ -83,7 +83,7 @@ const caseList=[
  {title:'Телеграм',image:'telegram-rev3.webp',style:'telegram',price:200}
 ]
 const caseArt=c=>c.style==='holiday'?
- '<span class="case-art snow-box"><img src="'+c.image+'" alt="'+c.title+'"><img class="snow-bear" src="case-gifts/0-14.webp" alt=""></span>':'<img class="case-art" src="'+c.image+'" alt="'+c.title+'">'
+ '<span class="case-art snow-box"><img src="'+c.image+'" alt="'+c.title+'"><img class="snow-hat" src="case-gifts/0-4.webp" alt=""></span>':'<img class="case-art" src="'+c.image+'" alt="'+c.title+'">'
 let currentCase=null, rolling=null, prize=null, reelStart
 const demoValues=[10,5,3,2]
 const gifts=[]

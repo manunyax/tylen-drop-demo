@@ -313,3 +313,5 @@ body .art.ton-drop{display:flex;flex-direction:column;justify-content:center;ali
 .free .case-pattern i:first-child{right:0}
 .free .case-pattern i:last-child{bottom:8%;right:-10%}
 .free .case-pattern i:nth-child(3){bottom:6%;left:5%}
+
+.case-card.poor .case-art{width:94%;aspect-ratio:94/74;filter:drop-shadow(0 4px 4px #0006)}

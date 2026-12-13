@@ -210,5 +210,6 @@ button.case-card{
 .case-card.free::before{width:9%;left:3%;top:9%}
 .case-card.free::after{width:8%;top:4%;right:2%}
 .free .case-art{grid-row:1/3;width:100%;aspect-ratio:1.2;max-height:162px;margin:0}
-.free-title{align-self:end;font-size:clamp(16px,5vw,23px);font-weight:800;letter-spacing:-.04em}
+.free-title{align-self:end;font-size:clamp(16px,5vw,23px);letter-spacing:-.015em}
 .free .case-price{align-self:start}
+.free .free-title,.free .case-price{font-weight:500;color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}

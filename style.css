@@ -176,3 +176,29 @@ dialog .case-art{max-width:260px;margin:auto}
  background:linear-gradient(172deg,#f0f8ff18,transparent 49%,#d3efff09),#07101b30;
  box-shadow:inset 0 1px 1px #fff4,inset 0 -1px 1px #fafcff38,inset 0 0 0 1px #d3ecff1c,
    inset 0 0 12px #c6ecff13,0 6px 22px #0005}
+
+/* Frosted case tiles */
+button.case-card{
+ overflow:hidden;
+ background:linear-gradient(145deg,#edf5ff20,transparent 48%,#b4c1ce0d),rgba(112,121,133,.18);
+ -webkit-backdrop-filter:blur(15px) saturate(.72);backdrop-filter:blur(15px) saturate(.72);
+ border-color:#deeeff38;box-shadow:inset 0 1px 1px #fff2,inset 0 -1px 8px #cceaff09
+}
+.case-card::before,.case-card::after{
+ content:"";position:absolute;pointer-events:none;
+ width:19%;aspect-ratio:1;left:4%;top:6%;transform:rotate(-22deg);
+ background:linear-gradient(145deg,#fff9,#bfdef521 45%,#def2ff65 85%,#fff9);
+ -webkit-mask:var(--motif) center/contain no-repeat;mask:var(--motif) center/contain no-repeat
+}
+.case-card::after{left:auto;right:4%;top:42%;width:15%;transform:rotate(24deg);opacity:.78;z-index:-1}
+@media(prefers-reduced-transparency:reduce){button.case-card{background:#202935}}
+.case-card.holiday{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 2 4 11h4l-6 7h20l-6-7h4Z M12 18v4'/%3E%3C/svg%3E")}
+.case-card.ice{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-1-1-4M17 19l-1-4 4-1M4 14l4 1-1 4M17 5l-1 4 4 1'/%3E%3C/svg%3E")}
+.case-card.poor{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M2 7l6 5-6 5ZM8 12h14l-3-4M19 12l3 4M11 8v8M15 9v6'/%3E%3C/svg%3E")}
+.case-card.rich{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M2 9l5-6h10l5 6-10 12ZM2 9h20M12 21 8 9l4-6 4 6Z'/%3E%3C/svg%3E")}
+.case-card.angel{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M3 16Q11 4 22 3Q20 11 13 12L19 11Q16 17 10 17L14 18Q6 24 3 16Z'/%3E%3C/svg%3E")}
+.case-card.demon{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 22C2 21 2 12 7 8Q7 12 10 12Q8 7 13 2C13 7 24 10 19 18Q17 22 12 22ZM12 22Q7 20 13 14Q18 20 12 22'/%3E%3C/svg%3E")}
+.case-card.space{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M5 11C-10 29 34-1 19 12'/%3E%3C/svg%3E")}
+.case-card.ghost{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M4 21V10a8 8 0 0 1 16 0v11l-4-3-4 3-4-3ZM9 10v2M15 10v2'/%3E%3C/svg%3E")}
+.case-card.fisher{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M2 12Q10 1 18 10L22 6V18L18 14Q10 23 2 12ZM8 11v1M17 10v4'/%3E%3C/svg%3E")}
+.case-card.thief{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M14 13a6 6 0 1 0-3-3L2 19v3h4v-3h4v-3ZM16 7h1'/%3E%3C/svg%3E")}

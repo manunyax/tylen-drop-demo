@@ -71,7 +71,7 @@ const caseList=[
  {title:'Бедный',image:'poor-v2.png',style:'poor',price:10,currency:'TON'},
  {title:'Богатый',image:'rich-v3.png',style:'rich',price:50},
  {title:'Ангел',image:'angel-v1.png',style:'angel',price:11},
- {title:'Демон',image:'demon-v2.png',style:'demon',price:66},
+ {title:'Демон',image:'demon-v3.png',style:'demon',price:66},
  {title:'Космический',image:'space-v1.png',style:'space',price:25},
  {title:'Призрак',image:'ghost-v2.png',style:'ghost',price:20},
  {title:'Рыбак',image:'fisher-v1.png',style:'fisher',price:5},

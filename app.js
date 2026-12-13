@@ -35,7 +35,37 @@ const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
 const art=i=>i>=4?rewardArt(i):'<span class="art" style="--x:'+(i%2?89:12)+'%;--y:'+(i<2?24:56.2)+'%"></span>'
 const note='<div class="note">Демоверсия · без реальных операций</div>'
 function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||tab?'show':'hide']()}
-function popup(title,body=''){dialog.querySelector('article').innerHTML='<h2>'+title+'</h2>'+body;dialog.showModal();backState()}
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function popup(title,body=''){
+ dialog.classList.toggle('inventory-popup',tab===3)
+ dialog.querySelector('article').innerHTML='<h2>'+title+'</h2>'+body
+ dialog.showModal()
+ backState()
+}
+// Keep the modal on the top layer until its exit finishes, including Escape and Telegram Back.
+function dismissModal(modal,after,delay=0){
+ if(!modal.open||modal.classList.contains('closing'))return
+ let exit
+ const finish=()=>{
+  modal.close()
+  exit?.cancel()
+  modal.classList.remove('closing')
+  after?.()
+ }
+ if(reduceMotion.matches||(modal===dialog&&!modal.classList.contains('inventory-popup')))return finish()
+ modal.classList.add('closing')
+ const panel=modal.querySelector('.reward-box')||modal
+ exit=panel.animate([{opacity:0,transform:'translateY(7px) scale(.978)'}],
+  {duration:160,delay,fill:'forwards',easing:'cubic-bezier(.4,0,.7,1)'})
+ exit.onfinish=finish
+}
+function inventoryPress(button){
+ if(reduceMotion.matches)return
+ button.animate([
+  {transform:'scale(.965)',opacity:.82},
+  {transform:'scale(1)',opacity:1}
+ ],{duration:190,easing:'cubic-bezier(.2,.7,.25,1)'})
+}
 function go(i){rolling?.cancel();rolling=null;prize=null;currentCase=null;tab=i;dialog.close();render();scrollTo(0,0)}
 function render(){
  updateDemoBalance()
@@ -183,7 +213,7 @@ function spin(){
  document.querySelectorAll('#spin-actions button').forEach(b=>b.disabled=true)
  $('.spin-btn').textContent='Крутим…'
  $('.receipt')?.remove()
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const reduced=reduceMotion.matches
  const animations=[]
  let hold
  const batch=rolling={cancel:()=>{
@@ -251,13 +281,11 @@ function selectReward(index){
 }
 function revealRewards(ids,reduced){
  const many=ids.length>1
- const sources=[...document.querySelectorAll('.landed .art')]
- const start=many?null:sources[0].getBoundingClientRect()
  const stage=document.createElement('dialog')
  stage.className='reward-stage'+(many?' batch':'')
  stage.setAttribute('aria-label','Результат открытия')
  const slots=ids.map((id,i)=>{
-  const content='<span class="reward-glow"></span><span class="reward-art">'+art(id)+'</span>'
+  const content='<span class="reward-art">'+art(id)+'</span>'
   return many?'<button class="reward-slot" aria-label="'+names[id]+'" data-act="reward:'+i+'">'+content+'</button>':'<div class="reward-slot">'+content+'</div>'
  }).join('')
  stage.innerHTML='<section class="reward-box" inert><div class="reward-line">'+slots+'</div><div class="reward-info" aria-live="polite"></div></section>'
@@ -266,37 +294,33 @@ function revealRewards(ids,reduced){
  prize=many?ids:ids[0]
  if(many)selectReward(Math.max(0,ids.findIndex(id=>id!==emptyId)))
  else stage.querySelector('.reward-info').innerHTML='<small>'+(prize===emptyId?'Результат':'Ваш подарок')+'</small><h2>'+names[prize]+'</h2><div class="row">'+rewardActions(prize)+'</div>'
- const duration=reduced?150:quick?350:850
- stage.style.setProperty('--delay',duration*.62+'ms')
- stage.style.setProperty('--pulse',duration*.82+'ms')
+ // The whole line shares one timeline. No viewport-dependent flight paths or layout reads.
+ const duration=quick?420:700
+ stage.style.setProperty('--reveal',duration+'ms')
  stage.showModal()
- // Move one composited layer for the entire row. Separate flights cross on narrow screens.
- const gift=stage.querySelector(many?'.reward-line':'.reward-art')
- const target=gift.getBoundingClientRect()
- const lift=many?Math.min(18,target.height*.18):Math.min(42,target.width*.25)
- let from='translate3d(0,32px,0) scale(.84)'
- if(!many){
-  const x=start.left+start.width/2-target.left-target.width/2
-  const y=start.top+start.height/2-target.top-target.height/2
-  from='translate('+x+'px,'+y+'px) scale('+start.width/target.width+')'
+ const settle=()=>{
+  stage.classList.add('settled')
+  stage.querySelector('section').removeAttribute('inert')
  }
- sources.forEach(el=>el.style.visibility='hidden')
- const motion=rolling=gift.animate(reduced?[{opacity:0},{opacity:1}]:[
-  {transform:from,opacity:many?0:1,offset:0,easing:'cubic-bezier(.15,.72,.26,1)'},
-  {transform:'translateY(-'+lift+'px) scale('+(many?1.025:1.12)+') rotate('+(many?0:-5)+'deg)',opacity:1,offset:.32,easing:'ease-in-out'},
-  {transform:'translateY(4px) scale(.99)',offset:.68,easing:'ease-out'},
-  {transform:'translateY(-2px) scale(1.01)',offset:.84,easing:'ease-in-out'},
-  {transform:'none',offset:1}
+ if(reduced){
+  rolling=null
+  return settle()
+ }
+ const line=stage.querySelector('.reward-line')
+ const motion=rolling=line.animate([
+  {opacity:0,transform:'translate3d(0,22px,0) scale(.82)',easing:'cubic-bezier(.22,.62,.34,1)'},
+  {opacity:1,transform:'translate3d(0,-3px,0) scale(1.018)',offset:.62,easing:'cubic-bezier(.35,0,.25,1)'},
+  {opacity:1,transform:'translate3d(0,0,0) scale(1)'}
  ],{duration})
  motion.onfinish=()=>{
   if(rolling!==motion||!stage.isConnected)return
   rolling=null
-  stage.classList.add('settled')
-  stage.querySelector('section').removeAttribute('inert')
+  settle()
  }
 }
 function resolvePrize(keep,index){
- if(prize===null||rolling)return
+ const stage=$('.reward-stage')
+ if(prize===null||rolling||!stage||stage.classList.contains('closing'))return
  const multiple=Array.isArray(prize)
  const id=multiple?prize[index]:prize
  if(id==null)return
@@ -317,10 +341,11 @@ function resolvePrize(keep,index){
   if(next>=0)return selectReward(next)
   if(id!==emptyId)msg='Подарки распределены'
  }
- $('.reward-stage').remove()
- document.querySelectorAll('.landed .art').forEach(el=>el.style.visibility='')
- prize=null
- spinReady(msg)
+ dismissModal(stage,()=>{
+  stage.remove()
+  prize=null
+  spinReady(msg)
+ })
 }
 function cases(){
  const gram=$('#fund svg').outerHTML
@@ -346,7 +371,14 @@ function inventory(){
  const label=(favorite?'Избранные':'Цена')+(reverse?' ↓':' ↑')
  return '<div class="row inventory-head"><h1>Инвентарь <small>'+ids.length+'</small></h1><button data-act="sort" aria-label="Сортировка: '+label+'" aria-haspopup="dialog">'+icon('sort')+'</button></div>'+
   (ids.length?btn('sellInventory','Продать все · '+inventoryTotal()+' GRAM','inventory-sale'):'')+
-  (ids.length?tiles(ids,'item'):'<p class="inventory-empty">'+(favorite?'Нажми ♡ на подарке, чтобы добавить его сюда.':'Инвентарь пока пуст.')+'</p>')+note
+  (ids.length?tiles(ids,'item'):'<p class="inventory-empty">'+(favorite?'Нажми на сердечко рядом с подарком, чтобы добавить его сюда.':'Инвентарь пока пуст.')+'</p>')+note
+}
+function showSortedInventory(){
+ render()
+ if(reduceMotion.matches)return
+ const items=main.querySelector('.grid,.inventory-empty')
+ items?.animate([{opacity:.55,transform:'translateY(4px)'},{opacity:1,transform:'none'}],
+  {duration:185,easing:'ease-out'})
 }
 function sortOptions(){
  popup('Сортировка','<div class="sort-options">'+btn('order:0','Сначала дешевле',reverse?'':'on')+
@@ -361,8 +393,7 @@ function sellOwned(index){
  if(!demo.kept.some(item=>item.id===i)&&selected[0]===i)selected[0]=null
  demo.balance=money(demo.balance+demoValues[i])
  saveDemo()
- dialog.close()
- render()
+ dismissModal(dialog,render)
 }
 function upgrade(){
  return '<div class="dial" role="img" aria-label="Демонстрация, шанс не рассчитан"></div><div class="grid">'+selected.map((id,i)=>btn('pick:'+i,byBalance&&!i?'Баланс · 0.00':id===null?(i?icon('up')+'Выбери цель':icon('gift')+'Выбери подарок'):art(id)+names[id],id!==null||(byBalance&&!i)?'pick on':'pick')).join('')+'</div><button class="primary" disabled>Улучшить</button><div class="row filters">'+btn('gifts',icon('gift')+'Подарки',byBalance?'':'on')+btn('balance',icon('wallet')+'Баланс',byBalance?'on':'')+'</div><div class="row">'+[1.5,2,3,4,5].map(x=>btn('multi:'+x,'×'+x,mult===x?'on':'')).join('')+'</div><div class="row filters"><button disabled>Демо-режим</button>'+btn('fast',icon('bolt')+'Быстро <span class="switch"></span>',fast?'on':'')+'</div>'+note+'<h2>Цель апгрейда</h2>'+tiles([0,1,2,3].filter(i=>byBalance||selected[0]!==i),'target')
@@ -390,7 +421,9 @@ function profile(){
 function preview(title){popup(title,'<p>Этот раздел пока доступен только для просмотра.</p>'+note)}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return
+ if(b.closest('dialog.closing'))return
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
+ if(a==='sort'||a==='sellInventory'||b.closest('.inventory-popup'))inventoryPress(b)
  switch(a){
  case 'tab':return go(i)
  case 'case':return enterCase(i)
@@ -409,8 +442,14 @@ document.addEventListener('click',e=>{
   saveDemo()
   break
  case 'sort':return sortOptions()
- case 'order':reverse=!!i;dialog.close();break
- case 'fav':favorite=!favorite;dialog.close();break
+ case 'order':
+  reverse=!!i
+  dialog.querySelectorAll('[data-act^="order:"]').forEach(el=>el.classList.toggle('on',el===b))
+  return dismissModal(dialog,showSortedInventory,75)
+ case 'fav':
+  favorite=!favorite
+  b.classList.toggle('on',favorite)
+  return dismissModal(dialog,showSortedInventory,75)
  case 'sellInventory':{
   if(!demo.kept.length)return
   const starred=demo.kept.filter(item=>item.starred).length
@@ -424,9 +463,7 @@ document.addEventListener('click',e=>{
   selected[0]=null
   favorite=false
   saveDemo()
-  dialog.close()
-  scrollTo(0,0)
-  break
+  return dismissModal(dialog,()=>{render();scrollTo(0,0)})
  case 'resell':{
   const id=demo.kept[i].id
   dialog.dataset.sale=String(i)
@@ -446,13 +483,14 @@ document.addEventListener('click',e=>{
  render()
 })
 
-$('#close').onclick=()=>dialog.close()
+$('#close').onclick=()=>dismissModal(dialog)
+dialog.oncancel=e=>{e.preventDefault();dismissModal(dialog)}
 dialog.onclose=backState
 function connect(){
  tg=window.Telegram?.WebApp
  if(!tg)return
  tg.ready();tg.expand()
- if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(()=>{if(!$('.reward-stage'))dialog.open?dialog.close():go(currentCase===null?0:1)})
+ if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(()=>{if(!$('.reward-stage'))dialog.open?dismissModal(dialog):go(currentCase===null?0:1)})
  if(tg.isVersionAtLeast('6.9')){tg.setHeaderColor('#090a10');tg.setBackgroundColor('#090a10')}
  render()
 }

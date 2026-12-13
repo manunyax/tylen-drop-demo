@@ -228,17 +228,16 @@ body main button:enabled:is([data-act="quick"],[data-act="fast"]){font-weight:80
 .reel-slot .art{width:100%;aspect-ratio:1;border-radius:20px;mask-image:radial-gradient(ellipse closest-side,#000 66%,transparent 98%)}
 .reel:before,.reel.panel:after{content:"";position:absolute;inset:0 auto auto 50%;transform:translateX(-50%);width:18px;height:12px;background:var(--ice);clip-path:polygon(0 0,100% 0,50% 100%);mask:none;border-radius:0;padding:0}
 .reel.panel:after{top:auto;bottom:0;transform:translateX(-50%) rotate(180deg)}
-.landed{filter:drop-shadow(0 0 9px #88deff99);animation:win .55s both}
-@keyframes win{0%{transform:scale(1)}45%{transform:scale(1.22)}100%{transform:scale(1.11)}}
+.landed{background:radial-gradient(ellipse,#8ddfff33,transparent 72%);animation:win .44s ease-in-out both}
+@keyframes win{0%{transform:scale(1)}55%{transform:scale(1.09)}100%{transform:scale(1.045)}}
 #spin-actions .spin-btn{margin:0;color:var(--ice);font-size:16px;background:var(--surface);text-shadow:0 0 9px #def6ff88}
 .receipt{text-align:center;margin-top:12px;color:var(--ice)}
 .reel .strip{position:relative}
-.reel-slot{transition:opacity .32s,filter .32s}
 .reel.spinning .strip{will-change:transform}
 .reel .reel-slot:not(:first-child){border-left:1px solid #d6f1ff19}
 .reel .reel-slot{box-shadow:inset 0 0 18px #9ddfff10;border-radius:16px}
 .reel.spinning:before,.reel.spinning.panel:after{animation:icePulse .55s ease-in-out infinite alternate}
-@keyframes icePulse{to{background:#75daff;width:23px;height:15px}}
+@keyframes icePulse{to{scale:1.14;opacity:.73}}
 
 
 body:has(.reward-stage[open]){overflow:hidden}
@@ -248,10 +247,16 @@ dialog.reward-stage{
  backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden auto;color:var(--ice)
 }
 .reward-stage[open]{display:grid;place-items:center}
-.reward-stage::backdrop{background:#030b18ed;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:veil .26s both}
+.reward-stage::backdrop{
+ background:radial-gradient(ellipse at 50% 43%,#102136f7,#030a15fa 72%);
+ -webkit-backdrop-filter:none;backdrop-filter:none;animation:veil .25s ease-out both
+}
+dialog.closing{pointer-events:none}
+dialog.closing::backdrop{animation:shadeOut .16s ease-in both}
+@keyframes shadeOut{from{opacity:1}to{opacity:0}}
 .reward-box{width:min(94vw,410px);margin:auto;padding:16px 0}
 .batch .reward-box{width:min(94vw,760px)}
-.reward-line{display:flex;align-items:center;justify-content:center;gap:clamp(4px,1vw,12px)}
+.reward-line{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:clamp(4px,1vw,12px)}
 .reward-slot{position:relative;isolation:isolate;width:min(60vw,250px,46vh);min-width:0}
 main .reward-stage button.reward-slot{
  flex:0 1 min(36vw,192px,32vh);padding:0;border:none;border-radius:16px;
@@ -266,13 +271,21 @@ main .reward-stage.batch button.reward-slot[aria-pressed=true]{
  border-color:var(--ice);box-shadow:inset 0 0 0 1px var(--ice),inset 0 0 16px #e2f5ff29,0 0 9px #ceeeff50
 }
 .reward-slot:disabled{opacity:.3}
-.reward-art{display:block;width:100%;aspect-ratio:1;filter:drop-shadow(0 6px 20px #56cfff55)}
+.reward-art{display:block;width:100%;aspect-ratio:1}
 .reward-art .art{width:100%;max-width:none;aspect-ratio:1}
-.reward-glow{position:absolute;z-index:-1;inset:-30%;pointer-events:none;background:radial-gradient(circle,#6ddaff55,transparent 65%);animation:veil .5s both}
-.reward-glow:after{content:"";position:absolute;inset:22%;border:1.5px solid #bcf5ff;border-radius:50%;opacity:0;animation:ripple var(--pulse) var(--delay) ease-out}
-.reward-info{opacity:0;max-width:440px;margin:auto}
+.reward-line::before{
+ content:"";position:absolute;inset:-38% -6%;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse,#84d9ff44 0%,#6cc6ff18 42%,transparent 69%);
+ animation:rewardLight var(--reveal) ease-out both
+}
+@keyframes rewardLight{
+ 0%{opacity:0;transform:scale(.75)}
+ 55%{opacity:1;transform:scale(1.04)}
+ 100%{opacity:.64;transform:scale(1)}
+}
+.reward-info{max-width:440px;margin:auto;animation:rewardDetails calc(var(--reveal)*.43) calc(var(--reveal)*.57) cubic-bezier(.22,.65,.3,1) backwards}
 .batch .reward-info{margin-top:22px}
-.settled .reward-info{opacity:1;animation:appear .26s ease-out}
+@keyframes rewardDetails{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
 .reward-info h2{margin:2px 0 20px;overflow-wrap:anywhere}
 .reward-info .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
 .reward-info .row button:only-child{grid-column:1/-1}
@@ -282,14 +295,16 @@ main .reward-stage .reward-info button{
 }
 main .reward-stage .reward-info button:focus-visible{outline-color:var(--ice)}
 main .reward-stage .reward-info button[data-act^="keep"]{border-color:var(--ice)}
-.batch .reward-art{filter:none}
 .batch .reward-info h2{min-height:2.4em;line-height:1.2;display:grid;align-items:center;margin-bottom:10px}
-.batch .reward-glow{inset:-14%}
-.batch .reward-glow:after{inset:16%}
-.batch .reward-line{transform-origin:center}
-.batch:not(.settled) .reward-line{will-change:transform,opacity}
 @keyframes veil{from{opacity:0}to{opacity:1}}
-@keyframes ripple{from{opacity:.7;transform:scale(.6)}to{opacity:0;transform:scale(1.65)}}
+@media(prefers-reduced-motion:no-preference){
+ .inventory-popup[open]{animation:popupIn .22s cubic-bezier(.22,.7,.24,1) both}
+ .inventory-popup[open]:not(.closing)::backdrop{animation:veil .19s ease-out both}
+}
+@keyframes popupIn{from{opacity:0;transform:translateY(9px) scale(.955)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+ dialog::backdrop,.reward-line::before,.reel.spinning::before,.reel.spinning.panel::after{animation:none}
+}
 .reward-art .art,.reel-slot .art{mask-image:radial-gradient(ellipse 50% 43% at 50% 48%,#000 73%,transparent 99%);-webkit-mask-image:radial-gradient(ellipse 50% 43% at 50% 48%,#000 73%,transparent 99%)}
 
 .spin-options{display:flex;gap:8px;margin:12px 0}

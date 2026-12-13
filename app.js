@@ -113,7 +113,8 @@ function rewardArt(id){
  return g.file?'<img class="art nft" src="case-gifts/'+g.file+'" alt="">':'<span class="art nft gram-drop">' + $('#fund svg').outerHTML + '<b>'+demoValues[id]+'</b></span>'
 }
 function contents(c){
- return '<div class="gift-grid">'+c.pool.map(id=>{
+ const sorted=c.pool.slice().sort((a,b)=>demoValues[b]-demoValues[a])
+ return '<div class="gift-grid">'+sorted.map(id=>{
   const g=gifts[id]
   if(g.empty)return '<div class="empty-gift pool-item">'+art(id)+'<strong>Ничего</strong></div>'
   return '<div class="empty-gift pool-item">'+art(id)+'<small>'+g.group+'</small><strong>'+g.model+'</strong><b>'+demoValues[id]+' GRAM</b></div>'

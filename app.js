@@ -347,7 +347,7 @@ function cases(){
  const cards=caseList.map((c,i)=>btn('case:'+i,'<span class="case-pattern" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'+caseArt(c)+(c.style==='free'?'<span class="free-title">'+c.title+'</span>':'')+'<span class="case-price">'+(c.price==null?c.title:c.price+gram)+'</span>','case-card '+c.style))
  return '<h1>Кейсы</h1><div class="grid">'+cards.join('')+'</div>'+note
 }
-function home(){return '<h1>Соло-игры</h1><div class="grid">'+games.map((g,i)=>'<button aria-label="'+g+'" class="game g'+i+'" data-act="game:'+i+'"></button>').join('')+'</div>'+note}
+function home(){return '<div class="grid games" role="group" aria-label="Соло-игры">'+games.map((g,i)=>'<button aria-label="'+g+'" class="game g'+i+'" data-act="game:'+i+'"></button>').join('')+'</div>'+note}
 function tile(value,action){
  const index=action==='item'?value:null
  const i=index===null?value:demo.kept[index].id
@@ -364,8 +364,9 @@ function inventoryTotal(){
 function inventory(){
  const ids=demo.kept.map((_,index)=>index).filter(index=>!favorite||demo.kept[index].starred).sort((a,b)=>(demoValues[demo.kept[a].id]-demoValues[demo.kept[b].id])*(reverse?-1:1))
  const label=(favorite?'Избранные':'Цена')+(reverse?' ↓':' ↑')
- return '<div class="row inventory-head"><h1>Инвентарь <small>'+ids.length+'</small></h1><button data-act="sort" aria-label="Сортировка: '+label+'" aria-haspopup="dialog">'+icon('sort')+'</button></div>'+
+ return '<div class="row inventory-head" role="group" aria-label="Инвентарь, подарков: '+ids.length+'">'+
   (ids.length?btn('sellInventory','Продать все · '+inventoryTotal()+' GRAM','inventory-sale'):'')+
+  '<button data-act="sort" aria-label="Сортировка: '+label+'" aria-haspopup="dialog">'+icon('sort')+'</button></div>'+
   (ids.length?tiles(ids,'item'):'<p class="inventory-empty">'+(favorite?'Нажми на сердечко рядом с подарком, чтобы добавить его сюда.':'Инвентарь пока пуст.')+'</p>')+note
 }
 function showSortedInventory(){
@@ -455,7 +456,7 @@ function profilePattern(kind){
   '<svg viewBox="0 0 24 24"><path d="'+marks[n]+'"/></svg>').join('')+'</div>'
 }
 function profile(){
- return '<h1>Профиль</h1><section class="panel center hero">'+profilePattern('hero')+
+ return '<section class="panel center hero" aria-label="Профиль">'+profilePattern('hero')+
   '<span class="portrait"></span><h2 id="user"></h2><div class="row">'+
   '<div><b>0</b><br><small>Общий объём</small></div><div><b>0</b><br><small>Лучший выигрыш</small></div></div></section>'+
   '<div class="row">'+btn('fund','Пополнить','profile-fund')+'</div><h2>Реферальная программа</h2>'+

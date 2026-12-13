@@ -220,7 +220,7 @@ body main button:enabled:is([data-act="quick"],[data-act="fast"]){font-weight:80
 .case-card.telegram{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 10L21 2Q23 1 22 5L19 20Q18.6 22 17 21L10 16Q9 15 10 14L18 6L7 13L2 12Q0 11 2 10Z'/%3E%3C/svg%3E")}
 
 .case-head{position:relative;display:grid;place-items:center;margin:20px 0 16px;min-height:40px}
-.case-head h1{margin:0;font-size:22px}
+.case-head h1{margin:0;font-size:22px;text-transform:uppercase}
 .empty-gift{aspect-ratio:1/1.16}
 .panel.reel{overflow:hidden;padding:18px 0;position:relative;background:radial-gradient(ellipse at center,#34698c66,transparent 65%),#0b1725a6}
 .strip{display:flex;width:31%;margin-left:50%}
@@ -352,11 +352,11 @@ body .art.gram-drop{display:flex;flex-direction:column;justify-content:center;al
 
 
 #fund svg{opacity:1;filter:drop-shadow(0 0 4px #e2f5ff99)}
-main .inventory-sale{width:100%;margin:0 0 14px;min-height:44px;font-size:15px;font-weight:700}
+.games,.panel.hero{margin-top:16px}
+main .inventory-sale{min-width:0;min-height:44px;font-size:clamp(13px,3.8vw,15px);font-weight:700}
 body main .inventory-sale:enabled{color:var(--ice);text-shadow:0 0 8px #e2f5ff66}
-.inventory-head{margin:16px 0;min-height:44px}
-.inventory-head h1{margin:0;font-size:clamp(18px,5vw,23px)}
-.inventory-head button{flex:0 0 48px;min-height:38px;height:38px;padding:0;border-radius:24px}
+.inventory-head{margin:16px 0;min-height:44px;justify-content:flex-end}
+.inventory-head [data-act="sort"]{flex:0 0 48px;min-height:38px;height:38px;padding:0;border-radius:24px}
 .inventory-head button .symbol{width:20px;height:20px}
 dialog:has(.sort-options){width:min(82vw,294px);padding:16px}
 dialog:has(.sort-options) h2{margin:0 28px 14px;font-size:17px;line-height:24px}

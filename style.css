@@ -313,3 +313,6 @@ body .art.ton-drop{display:flex;flex-direction:column;justify-content:center;ali
 .free .case-pattern i:first-child{right:0}
 .free .case-pattern i:last-child{bottom:8%;right:-10%}
 .free .case-pattern i:nth-child(3){bottom:6%;left:5%}
+.snow-box{position:relative}
+.snow-box img{display:block;width:100%;height:auto}
+.snow-box .snow-bear{position:absolute;left:52%;top:32%;width:37%;filter:drop-shadow(0 2px 2px #0e25577d)}

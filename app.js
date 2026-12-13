@@ -69,18 +69,18 @@ function render(){
 }
 const caseList=[
  {title:'Бесплатный',image:'free-v1.png',style:'free',price:0},
- {title:'Новогодний',image:'new-year-gifts.webp',style:'holiday',price:20.27},
- {title:'Ледяной',image:'ice-gifts.webp',style:'ice',price:10},
+ {title:'Новогодний',image:'new-year-rev2.webp',style:'holiday',price:20.27},
+ {title:'Ледяной',image:'ice-rev2.webp',style:'ice',price:10},
  {title:'Бедный',image:'poor-gifts.webp',style:'poor',price:5,currency:'TON'},
  {title:'Богатый',image:'rich-gifts.webp',style:'rich',price:100},
- {title:'Ангел',image:'angel-gifts.webp',style:'angel',price:11},
+ {title:'Ангел',image:'angel-rev2.webp',style:'angel',price:11},
  {title:'Демон',image:'demon-gifts.webp',style:'demon',price:66},
  {title:'Космический',image:'space-gifts.webp',style:'space',price:25},
- {title:'Призрак',image:'ghost-gifts.webp',style:'ghost',price:20},
+ {title:'Призрак',image:'ghost-rev2.webp',style:'ghost',price:20},
  {title:'Рыбак',image:'fisher-gifts.webp',style:'fisher',price:10},
  {title:'Вор',image:'thief-gifts.webp',style:'thief',price:10},
  {title:'Фарм',image:'farm-v1.png',style:'farm',price:0.1},
- {title:'Телеграм',image:'telegram-v1.png',style:'telegram',price:200}
+ {title:'Телеграм',image:'telegram-rev2.webp',style:'telegram',price:200}
 ]
 const caseArt=c=>'<img class="case-art" src="'+c.image+'" alt="'+c.title+'">'
 let currentCase=null, rolling=null, prize=null, reelStart

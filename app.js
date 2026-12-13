@@ -95,62 +95,106 @@ function updateDemoBalance(){
 function enterCase(i){
  currentCase=i
  main.innerHTML='<div class="case-head"><button data-act="tab:1" aria-label="К кейсам">‹</button><h1>'+caseList[i].title+'</h1></div>'+
- '<section class="reel panel" aria-label="Лента подарков"><div class="strip" aria-hidden="true"></div></section>'+
+ '<div id="reels"></div>'+
  '<div id="spin-actions" aria-live="polite"></div><div class="note">Демо · без списаний и реальных выплат</div>'+
  '<h2>Содержимое кейса</h2><div class="grid" aria-hidden="true">'+'<div class="empty-gift"></div>'.repeat(6)+'</div>'
- reelStart=[2,3,0,1,2]
- fillStrip(reelStart,2)
- spinReady()
+ prepareRows()
  scrollTo(0,0)
 }
-function fillStrip(ids,index){
- const strip=$('.strip')
+function fillStrip(strip,ids,index){
  strip.innerHTML=ids.map(id=>'<div class="reel-slot">'+art(id)+'</div>').join('')
  strip.style.transform='translateX(-'+(index*100+50)+'%)'
  return strip
 }
+let quantity=1, quick=false
+function prepareRows(){
+ const area=$('#reels')
+ area.className=quantity>1?'multiple':''
+ area.style.setProperty('--size',[0,31,26,22,20,20][quantity]+'%')
+ area.innerHTML='<section class="reel panel"><div class="strip" aria-hidden="true"></div></section>'.repeat(quantity)
+ reelStart=Array.from(area.children,(el,n)=>{
+  const ids=[2,3,0,1,2].map(id=>(id+n)%names.length)
+  fillStrip(el.firstChild,ids,2)
+  return ids
+ })
+ spinReady()
+}
 function spinReady(msg=''){
- $('#spin-actions').innerHTML=btn('spin','Крутить','primary spin-btn')+(msg?'<div class="receipt">'+msg+'</div>':'')
+ const modes=[1,2,3,4,5].map(n=>btn('count:'+n,'×'+n,n===quantity?'on':'')).join('')
+ const toggle=btn('quick','Быстро <span class="switch"></span>',quick?'on':'')
+ const label='Крутить'+(quantity>1?' ×'+quantity:'')
+ $('#spin-actions').innerHTML='<div class="spin-options"><div class="row">'+modes+'</div>'+toggle+'</div>'+
+ btn('spin',label,'primary spin-btn')+(msg?'<div class="receipt">'+msg+'</div>':'')
+ document.querySelectorAll('.spin-options button').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('on')))
 }
 function spin(){
  if(rolling||prize!==null||currentCase===null)return
- const ids=Array.from({length:31},(_,i)=>reelStart[i]??Math.floor(Math.random()*names.length))
- // Vary the passing artwork without changing the selected prize.
- for(let j=5;j<ids.length;j++){
-  if(j===28)continue
-  while(ids[j]===ids[j-1]||(j===27&&ids[j]===ids[28]))ids[j]=(ids[j]+1)%names.length
- }
- const strip=fillStrip(ids,2)
- const action=$('#spin-actions button')
- action.disabled=true
- action.textContent='Крутим…'
+ document.querySelectorAll('#spin-actions button').forEach(b=>b.disabled=true)
+ $('.spin-btn').textContent='Крутим…'
  $('.receipt')?.remove()
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- const reel=strip.parentElement
- const frame=(index,offset,easing='linear')=>({
-  transform:'translateX('+(-100*index-50)+'%)',offset,easing
+ const animations=[]
+ const batch=rolling={cancel:()=>animations.forEach(a=>a.cancel())}
+ const winners=[]
+ let remaining=quantity
+ document.querySelectorAll('#reels .strip').forEach((strip,n)=>{
+  const last=quick?10:28
+  const ids=Array.from({length:last+3},(_,i)=>reelStart[n][i]??Math.floor(Math.random()*names.length))
+  for(let j=5;j<ids.length;j++){
+   if(j===last)continue
+   while(ids[j]===ids[j-1]||(j===last-1&&ids[j]===ids[last]))ids[j]=(ids[j]+1)%names.length
+  }
+  fillStrip(strip,ids,2)
+  const frame=(index,offset,easing='linear')=>({transform:'translateX('+(-100*index-50)+'%)',offset,easing})
+  const frames=[
+   frame(2,0,'cubic-bezier(.42,0,.7,.42)'),frame(quick?3:5,.10),
+   frame(quick?6:15,.27,'cubic-bezier(.25,.78,.55,1)'),
+   frame(last+.08,.96,'ease-out'),frame(last,1)
+  ]
+  strip.parentElement.classList.add('spinning')
+  const anim=strip.animate(frames,{duration:quick?850:5000,delay:n*(quick?45:110),fill:'forwards'})
+  animations.push(anim)
+  anim.onfinish=()=>{
+   if(rolling!==batch||!strip.isConnected)return
+   strip.style.transform=frames[4].transform
+   anim.cancel()
+   strip.parentElement.classList.remove('spinning')
+   strip.children[last].classList.add('landed')
+   reelStart[n]=ids.slice(last-2)
+   winners[n]=ids[last]
+   if(--remaining)return
+   rolling=null
+   if(quantity===1)revealGift(strip.children[last].firstElementChild,winners[0],reduced)
+   else revealBatch(winners,reduced)
+  }
  })
- // Slot offsets keep the pointer aligned even when the viewport changes.
- const frames=[
-  frame(2,0,'cubic-bezier(.42,0,.7,.42)'),
-  frame(5,.10),
-  frame(15,.27,'cubic-bezier(.25,.78,.55,1)'),
-  frame(28.08,.96,'ease-out'),
-  frame(28,1)
- ]
- const end=frames[frames.length-1].transform
- reel.classList.add('spinning')
- const anim=rolling=strip.animate(frames,{duration:5000,fill:'forwards'})
- anim.onfinish=()=>{
-  if(rolling!==anim||!strip.isConnected)return
-  rolling=null
-  strip.style.transform=end
-  anim.cancel()
-  reel.classList.remove('spinning')
-  strip.children[28].classList.add('landed')
-  reelStart=ids.slice(26)
-  revealGift(strip.children[28].firstElementChild,ids[28],reduced)
- }
+}
+function revealBatch(ids,reduced){
+ prize=ids
+ const stage=document.createElement('dialog')
+ stage.className='reward-stage batch'
+ stage.innerHTML='<section><h2>Ваши подарки</h2>'+ids.map((id,i)=>
+  '<div class="drop-row"><div class="reward-art">'+art(id)+'</div><div><strong>'+names[id]+'</strong><div class="row">'+
+  btn('keep:'+i,'Оставить')+btn('sell:'+i,'Продать · '+demoValues[id])+'</div></div></div>').join('')+
+  '<div class="row bulk">'+btn('keep','Оставить все','on')+btn('sell','')+'</div></section>'
+ main.append(stage)
+ stage.oncancel=e=>e.preventDefault()
+ stage.showModal()
+ refreshTotal()
+ stage.querySelectorAll('.drop-row').forEach((row,i)=>{
+  const source=document.querySelectorAll('.landed .art')[i].getBoundingClientRect()
+  const gift=row.firstChild
+  const target=gift.getBoundingClientRect()
+  const x=source.x-target.x+(source.width-target.width)/2
+  const y=source.y-target.y+(source.height-target.height)/2
+  const timing={duration:quick?240:530,delay:i*(quick?45:100),fill:'backwards'}
+  if(!reduced)gift.animate([{transform:'translate('+x+'px,'+y+'px)'},{transform:'scale(1.14)',offset:.8},{transform:'none'}],timing)
+  row.lastChild.animate([{opacity:0},{opacity:1}],timing)
+ })
+}
+function refreshTotal(){
+ const total=prize.reduce((sum,id)=>sum+(id===null?0:demoValues[id]),0)
+ $('.bulk [data-act="sell"]').textContent='Продать все · '+total+' GRAM'
 }
 function revealGift(source,id,reduced){
  const start=source.getBoundingClientRect()
@@ -175,7 +219,7 @@ function revealGift(source,id,reduced){
   {transform:'translateY(7px) scale(1.05,.94)',offset:.73,easing:'ease-out'},
   {transform:'translateY(-6px) scale(1.02)',offset:.87,easing:'ease-in-out'},
   {transform:'none',offset:1}
- ],{duration:reduced?220:920})
+ ],{duration:reduced?220:quick?350:920})
  flight.onfinish=()=>{
   if(rolling!==flight||!stage.isConnected)return
   rolling=null
@@ -185,17 +229,29 @@ function revealGift(source,id,reduced){
   stage.querySelector('button').focus({preventScroll:true})
  }
 }
-function resolvePrize(keep){
+function resolvePrize(keep,index){
  if(prize===null)return
- $('.reward-stage').remove()
- $('.landed .art').style.visibility=''
- const id=prize
- prize=null
- if(keep)demo.kept.unshift(id)
- else demo.balance+=demoValues[id]
+ const multiple=Array.isArray(prize)
+ const list=multiple?prize:[prize]
+ const chosen=Number.isInteger(index)?[index]:list.map((_,i)=>i)
+ let sum=0,count=0
+ for(const n of chosen){
+  const id=list[n]
+  if(id==null)continue
+  if(keep)demo.kept.unshift(id)
+  else {sum+=demoValues[id];demo.balance+=demoValues[id]}
+  count++
+  list[n]=null
+  if(multiple)document.querySelectorAll('.drop-row')[n].querySelector('.row').textContent=keep?'В инвентаре':'Продано · +'+demoValues[id]+' GRAM'
+ }
  try{sessionStorage.caseDemo=JSON.stringify(demo)}catch{}
  updateDemoBalance()
- spinReady(keep?'В инвентаре · '+names[id]:'Продано · +'+demoValues[id]+' GRAM')
+ if(list.some(id=>id!==null))return refreshTotal()
+ $('.reward-stage').remove()
+ $('.landed .art').style.visibility=''
+ const msg=multiple&&count<quantity?'Подарки распределены':keep?'В инвентаре · '+(multiple?count:names[prize]):'Продано · +'+sum+' GRAM'
+ prize=null
+ spinReady(msg)
 }
 function cases(){
  const gram=$('#fund svg').outerHTML
@@ -220,8 +276,13 @@ document.addEventListener('click',e=>{
  switch(a){
  case 'tab':return go(i)
  case 'case':return enterCase(i)
+ case 'count':if(!rolling&&prize===null){quantity=i;prepareRows()
+  const overlap=$('.spin-btn').getBoundingClientRect().bottom+14-$('nav').getBoundingClientRect().top
+  if(overlap>0)scrollBy(0,overlap)
+ }return
+ case 'quick':if(!rolling&&prize===null){quick=!quick;spinReady()}return
  case 'spin':return spin()
- case 'keep':case 'sell':return resolvePrize(a==='keep')
+ case 'keep':case 'sell':return resolvePrize(a==='keep',i)
  case 'game':return popup(games[i],'<div class="game g'+i+'"></div><p>Игровой режим ещё в разработке.</p>')
  case 'item':return popup(names[i],art(i)+btn('use:'+i,'Выбрать для апгрейда','primary'))
  case 'use':selected=[i,null];byBalance=false;return go(2)

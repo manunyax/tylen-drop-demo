@@ -262,3 +262,34 @@ dialog.reward-stage{
 @keyframes veil{from{opacity:0}to{opacity:1}}
 @keyframes ripple{from{opacity:.7;transform:scale(.6)}to{opacity:0;transform:scale(1.65)}}
 .reward-art .art,.reel-slot .art{mask-image:radial-gradient(ellipse 50% 43% at 50% 48%,#000 73%,transparent 99%);-webkit-mask-image:radial-gradient(ellipse 50% 43% at 50% 48%,#000 73%,transparent 99%)}
+
+.spin-options{display:flex;gap:8px;margin:12px 0}
+.spin-options .row{flex:1;gap:4px}
+.spin-options button,.spin-options .row button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 7px;font-size:13px;border-radius:20px}
+.spin-options .row button{padding:0}
+.spin-options button.on{box-shadow:inset 0 0 0 1px #effaff88,inset 0 5px 15px #addefe36}
+.multiple{display:grid;gap:5px}
+.multiple .panel.reel{margin:0;padding:4px 0;border-radius:16px}
+.multiple .strip{width:var(--size)}
+.multiple .reel-slot .art{max-width:clamp(48px,9vh,104px)}
+.multiple .reel:before,.multiple .reel.panel:after{width:12px;height:7px;animation:none}
+dialog.batch[open]{overflow:auto;padding:16px 0}
+.batch section{width:min(94vw,410px);margin:auto}
+.batch h2{margin:0 0 14px}
+.drop-row{display:grid;grid-template-columns:24% 1fr;gap:6px;align-items:center;border:1px solid #d2eaff33;border-radius:20px;background:linear-gradient(130deg,#99cff528,#adc8ff0b);padding:5px 10px 5px 2px;text-align:left;margin-bottom:7px}
+.drop-row .reward-art{width:100%;max-width:86px}
+.drop-row strong{display:block;margin:0 0 5px 4px;font-size:14px}
+.drop-row .row{min-height:36px;font-size:13px;color:var(--ice)}
+.drop-row button{min-height:36px;padding:5px 2px;font-size:12px}
+.batch .bulk{position:sticky;bottom:0;padding:9px 0;background:#050e1cf5;border-radius:22px}
+.batch .bulk button{border:1px solid #c1e3ff47}
+.batch .bulk button.on{background:#35648a}
+@media(max-height:700px){.drop-row .reward-art{max-width:62px}.batch h2{margin-bottom:6px}.drop-row{margin-bottom:4px}}
+@media(max-height:700px){
+ .case-head{margin:8px 0}
+ .multiple .panel.reel{padding:1px 0}
+ .multiple .reel-slot .art{max-width:clamp(38px,7.5vh,52px)}
+ .multiple .reel-slot{padding:2px}
+ .multiple .reel:before,.multiple .reel.panel:after{width:9px;height:5px}
+ .spin-options{margin:8px 0}
+}

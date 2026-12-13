@@ -322,7 +322,7 @@ body .art.gram-drop{display:flex;flex-direction:column;justify-content:center;al
 #fund svg{opacity:1;filter:drop-shadow(0 0 4px #e2f5ff99)}
 .inventory-head{margin:16px 0}
 .inventory-head h1{margin:0;font-size:clamp(18px,5vw,23px)}
-.inventory-head button{flex:0 0 44px;height:44px;padding:0;border-radius:50%}
+.inventory-head button{flex:0 0 54px;height:44px;padding:0;border-radius:24px}
 .inventory-head button .symbol{width:22px;height:22px}
 dialog:has(.sort-options){width:min(82vw,294px);padding:16px}
 dialog:has(.sort-options) h2{margin:0 28px 14px;font-size:17px;line-height:24px}
@@ -339,4 +339,4 @@ main .owned-details{font-weight:650;font-size:14px;padding:0 0 2px;flex:1}
 .owned>b{color:var(--ice);font-size:14px;margin-bottom:3px}
 main .owned button:not(:first-child,.heart){font-size:13px;padding:6px;min-height:36px}
 main .owned .heart{width:32px;height:32px;top:6px;right:6px}
-main .inventory-empty{display:grid;place-items:center;text-align:center;margin:0;min-height:max(100px,calc(100dvh - 274px - env(safe-area-inset-bottom)));color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
+main .inventory-empty{text-wrap:balance;padding-inline:12px;display:grid;place-items:center;text-align:center;margin:0;min-height:max(100px,calc(100dvh - 274px - env(safe-area-inset-bottom)));color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}

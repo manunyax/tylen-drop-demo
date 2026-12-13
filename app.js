@@ -38,8 +38,10 @@ const art=i=>'<span class="art" style="--x:'+(i%2?89:12)+'%;--y:'+(i<2?24:56.2)+
 const note='<div class="note">Демоверсия · без реальных операций</div>'
 function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||tab?'show':'hide']()}
 function popup(title,body=''){dialog.querySelector('article').innerHTML='<h2>'+title+'</h2>'+body;dialog.showModal();backState()}
-function go(i){tab=i;dialog.close();render();scrollTo(0,0)}
+function go(i){rolling?.cancel();rolling=null;prize=null;currentCase=null;tab=i;dialog.close();render();scrollTo(0,0)}
 function render(){
+ updateDemoBalance()
+ if(currentCase!==null)return
  const bar=$('nav')
  bar.style.setProperty('--pos',Math.min(3,tab)*100+'%')
  bar.classList.toggle('away',tab===4)
@@ -81,6 +83,68 @@ const caseList=[
  {title:'Телеграм',image:'telegram-v1.png',style:'telegram',price:1000}
 ]
 const caseArt=c=>'<img class="case-art" src="'+c.image+'" alt="'+c.title+'">'
+let currentCase=null, rolling=null, prize=null, reelStart
+const demoValues=[10,5,3,2]
+let demo={kept:[],balance:0}
+try{demo=JSON.parse(sessionStorage.caseDemo)||demo}catch{}
+function updateDemoBalance(){
+ const fund=$('#fund')
+ fund.lastChild.textContent=demo.balance+' GRAM'
+ fund.setAttribute('aria-label','Демобаланс '+demo.balance+' GRAM, пополнить')
+}
+function enterCase(i){
+ currentCase=i
+ main.innerHTML='<div class="case-head"><button data-act="tab:1" aria-label="К кейсам">‹</button><h1>'+caseList[i].title+'</h1></div>'+
+ '<section class="reel panel" aria-label="Лента подарков"><div class="strip" aria-hidden="true"></div></section>'+
+ '<div id="spin-actions" aria-live="polite"></div><div class="note">Демо · без списаний и реальных выплат</div>'+
+ '<h2>Содержимое кейса</h2><div class="grid" aria-hidden="true">'+'<div class="empty-gift"></div>'.repeat(6)+'</div>'
+ reelStart=[2,3,0,1,2]
+ fillStrip(reelStart,2)
+ spinReady()
+ scrollTo(0,0)
+}
+function fillStrip(ids,index){
+ const strip=$('.strip')
+ strip.innerHTML=ids.map(id=>'<div class="reel-slot">'+art(id)+'</div>').join('')
+ strip.style.transform='translateX(-'+(index*100+50)+'%)'
+ return strip
+}
+function spinReady(msg=''){
+ $('#spin-actions').innerHTML=btn('spin','Крутить','primary spin-btn')+(msg?'<div class="receipt">'+msg+'</div>':'')
+}
+function spin(){
+ if(rolling||prize!==null||currentCase===null)return
+ const ids=Array.from({length:31},(_,i)=>reelStart[i]??Math.floor(Math.random()*names.length))
+ const strip=fillStrip(ids,2)
+ const action=$('#spin-actions button')
+ action.disabled=true
+ action.textContent='Крутим…'
+ $('.receipt')?.remove()
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const end='translateX(-2850%)'
+ const anim=rolling=strip.animate(reduced?[{opacity:.5},{opacity:1}]:[
+  {transform:strip.style.transform},{transform:end}
+ ],{duration:reduced?150:3600,easing:'cubic-bezier(.12,.58,.14,1)'})
+ anim.onfinish=()=>{
+  if(rolling!==anim||!strip.isConnected)return
+  rolling=null
+  strip.style.transform=end
+  strip.children[28].classList.add('landed')
+  reelStart=ids.slice(26)
+  prize=ids[28]
+  $('#spin-actions').innerHTML='<h2 class="center">'+names[prize]+'</h2><div class="row">'+btn('keep','Оставить','on')+btn('sell','Продать · '+demoValues[prize]+' GRAM')+'</div>'
+ }
+}
+function resolvePrize(keep){
+ if(prize===null)return
+ const id=prize
+ prize=null
+ if(keep)demo.kept.unshift(id)
+ else demo.balance+=demoValues[id]
+ try{sessionStorage.caseDemo=JSON.stringify(demo)}catch{}
+ updateDemoBalance()
+ spinReady(keep?'В инвентаре · '+names[id]:'Продано · +'+demoValues[id]+' GRAM')
+}
 function cases(){
  const gram=$('#fund svg').outerHTML
  const cards=caseList.map((c,i)=>btn('case:'+i,caseArt(c)+(c.style==='free'?'<span class="free-title">'+c.title+'</span>':'')+'<span class="case-price">'+(c.price==null?c.title:c.price+gram)+'</span>','case-card '+c.style))
@@ -89,7 +153,7 @@ function cases(){
 function home(){return '<h1>Соло-игры</h1><div class="grid">'+games.map((g,i)=>'<button aria-label="'+g+'" class="game g'+i+'" data-act="game:'+i+'"></button>').join('')+'</div>'+note}
 function tiles(ids,action){return '<div class="grid">'+ids.map(i=>'<div class="tile">'+btn(action+':'+i,art(i)+names[i])+(action==='item'?'<button aria-label="Избранное" aria-pressed="'+stars.has(i)+'" data-act="star:'+i+'" class="heart">'+icon('heart')+'</button>':'')+'</div>').join('')+'</div>'}
 function inventory(){
- let ids=[0,1,2,3].filter(i=>!favorite||stars.has(i))
+ let ids=[...demo.kept,0,1,2,3].filter(i=>!favorite||stars.has(i))
  if(reverse)ids.reverse()
  return '<h1>Инвентарь <small>'+ids.length+'</small></h1><div class="row filters">'+btn('all','Все',favorite?'':'on')+btn('fav',icon('heart')+'Избранное',favorite?'on':'')+btn('sort',icon('sort')+(reverse?'Старые':'Новые'))+'</div>'+(ids.length?tiles(ids,'item'):'<p>Нажми ♡ на подарке, чтобы добавить его сюда.</p>')+note
 }
@@ -103,7 +167,9 @@ document.addEventListener('click',e=>{
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
  switch(a){
  case 'tab':return go(i)
- case 'case':return popup(caseList[i].title,caseArt(caseList[i])+'<p>Открытие кейса скоро будет доступно.</p>')
+ case 'case':return enterCase(i)
+ case 'spin':return spin()
+ case 'keep':case 'sell':return resolvePrize(a==='keep')
  case 'game':return popup(games[i],'<div class="game g'+i+'"></div><p>Игровой режим ещё в разработке.</p>')
  case 'item':return popup(names[i],art(i)+btn('use:'+i,'Выбрать для апгрейда','primary'))
  case 'use':selected=[i,null];byBalance=false;return go(2)
@@ -128,7 +194,7 @@ function connect(){
  tg=window.Telegram?.WebApp
  if(!tg)return
  tg.ready();tg.expand()
- if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(()=>dialog.open?dialog.close():go(0))
+ if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(()=>dialog.open?dialog.close():go(currentCase===null?0:1))
  if(tg.isVersionAtLeast('6.9')){tg.setHeaderColor('#090a10');tg.setBackgroundColor('#090a10')}
  render()
 }

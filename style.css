@@ -178,8 +178,8 @@ dialog .case-art{max-width:260px;margin:auto}
    inset 0 0 12px #c6ecff13,0 6px 22px #0005}
 
 /* Frosted case tiles */
-button.case-card{
- overflow:hidden;
+button.case-card,.empty-gift{
+ border:1px solid transparent;border-radius:22px;overflow:hidden;
  background:linear-gradient(145deg,#edf5ff20,transparent 48%,#b4c1ce0d),rgba(112,121,133,.18);
  -webkit-backdrop-filter:blur(15px) saturate(.72);backdrop-filter:blur(15px) saturate(.72);
  border-color:#deeeff38;box-shadow:inset 0 1px 1px #fff2,inset 0 -1px 8px #cceaff09
@@ -217,3 +217,18 @@ button.case-card{
 .case-card.farm{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round' d='M10 2h4l1 3 3-1 2 2-1 3 3 1v4l-3 1 1 3-2 2-3-1-1 3h-4l-1-3-3 1-2-2 1-3-3-1v-4l3-1-1-3 2-2 3 1ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0'/%3E%3C/svg%3E")}
 
 .case-card.telegram{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 10L21 2Q23 1 22 5L19 20Q18.6 22 17 21L10 16Q9 15 10 14L18 6L7 13L2 12Q0 11 2 10Z'/%3E%3C/svg%3E")}
+
+.case-head{position:relative;display:grid;place-items:center;margin:20px 0 16px;min-height:40px}
+.case-head h1{margin:0;font-size:22px}
+.case-head button{position:absolute;left:0;padding:0;width:40px;height:40px;font:30px/36px Arial}
+.empty-gift{aspect-ratio:1/1.16}
+.panel.reel{overflow:hidden;padding:18px 0;position:relative;background:radial-gradient(ellipse at center,#34698c66,transparent 65%),#0b1725a6}
+.strip{display:flex;width:31%;margin-left:50%}
+.reel-slot{flex:none;width:100%;padding:4px}
+.reel-slot .art{width:100%;aspect-ratio:1;border-radius:20px;mask-image:radial-gradient(ellipse closest-side,#000 66%,transparent 98%)}
+.reel:before,.reel.panel:after{content:"";position:absolute;inset:0 auto auto 50%;transform:translateX(-50%);width:18px;height:12px;background:var(--ice);clip-path:polygon(0 0,100% 0,50% 100%);mask:none;border-radius:0;padding:0}
+.reel.panel:after{top:auto;bottom:0;transform:translateX(-50%) rotate(180deg)}
+.landed{filter:drop-shadow(0 0 9px #88deff99);animation:win .55s both}
+@keyframes win{0%{transform:scale(1)}45%{transform:scale(1.22)}100%{transform:scale(1.11)}}
+#spin-actions .spin-btn{margin:0;color:var(--ice);font-size:16px;background:linear-gradient(160deg,#659acd66,#26466777);text-shadow:0 0 9px #def6ff88}
+.receipt{text-align:center;margin-top:12px;color:var(--ice)}

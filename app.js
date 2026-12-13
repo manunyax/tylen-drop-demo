@@ -72,7 +72,7 @@ const caseList=[
  {title:'Новогодний',image:'new-year-duo.webp',style:'holiday',price:20.27},
  {title:'Ледяной',image:'ice-rev4.webp',style:'ice',price:10},
  {title:'Бедный',image:'poor-gifts.webp',style:'poor',price:5,currency:'TON'},
- {title:'Богатый',image:'rich-gifts.webp',style:'rich',price:100},
+ {title:'Богатый',image:'rich-bag.webp',style:'rich',price:100},
  {title:'Ангел',image:'angel-rev3.webp',style:'angel',price:11},
  {title:'Демон',image:'demon-gifts.webp',style:'demon',price:66},
  {title:'Космический',image:'space-rev3.webp',style:'space',price:25},

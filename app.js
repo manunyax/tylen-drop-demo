@@ -214,73 +214,78 @@ function spin(){
    reelStart[n]=ids.slice(last-2)
    winners[n]=ids[last]
    if(--remaining)return
-   rolling=null
-   if(quantity===1)revealGift(strip.children[last].firstElementChild,winners[0],reduced)
-   else revealBatch(winners,reduced)
+   revealRewards(winners,reduced)
   }
  })
 }
-function revealBatch(ids,reduced){
- prize=ids
- const stage=document.createElement('dialog')
- stage.className='reward-stage batch'
- stage.innerHTML='<section><h2>Результаты открытия</h2>'+ids.map((id,i)=>
-  '<div class="drop-row"><div class="reward-art">'+art(id)+'</div><div><strong>'+names[id]+'</strong><div class="row">'+
-  (id===emptyId?'<small>Без награды</small>':isCash(id)?btn('sell:'+i,'На баланс'):btn('keep:'+i,'Оставить')+btn('sell:'+i,'Продать · '+demoValues[id]))+'</div></div></div>').join('')+
-  '<div class="row bulk">'+btn('keep','Оставить все','on')+btn('sell','')+'</div></section>'
- main.append(stage)
- stage.oncancel=e=>e.preventDefault()
- stage.showModal()
- refreshTotal()
- stage.querySelectorAll('.drop-row').forEach((row,i)=>{
-  const source=document.querySelectorAll('.landed .art')[i].getBoundingClientRect()
-  const gift=row.firstChild
-  const target=gift.getBoundingClientRect()
-  const x=source.x-target.x+(source.width-target.width)/2
-  const y=source.y-target.y+(source.height-target.height)/2
-  const timing={duration:quick?240:530,delay:i*(quick?45:100),fill:'backwards'}
-  if(!reduced)gift.animate([{transform:'translate('+x+'px,'+y+'px)'},{transform:'scale(1.14)',offset:.8},{transform:'none'}],timing)
-  row.lastChild.animate([{opacity:0},{opacity:1}],timing)
+function rewardActions(id,index){
+ const key=index===undefined?'':':'+index
+ if(id===emptyId)return btn('sell'+key,'Закрыть')
+ if(isCash(id))return btn('sell'+key,'На баланс')
+ return btn('keep'+key,'Оставить')+btn('sell'+key,'Продать · '+demoValues[id]+' GRAM')
+}
+function selectReward(index){
+ const id=prize[index]
+ if(id==null)return
+ const stage=$('.reward-stage')
+ stage.querySelectorAll('.reward-slot').forEach((el,i)=>{
+  el.setAttribute('aria-pressed',i===index)
+  el.disabled=prize[i]===null
  })
+ const pending=prize.filter(v=>v!==null&&v!==emptyId)
+ const total=money(pending.reduce((sum,v)=>sum+demoValues[v],0))
+ const hasGifts=pending.some(v=>!isCash(v))
+ const bulk=pending.length<2?'':(hasGifts?btn('keep','Оставить все'):'')+
+  btn('sell',(hasGifts?'Продать все':'На баланс')+' · '+total+' GRAM')
+ stage.querySelector('.reward-info').innerHTML='<small>Подарок '+(index+1)+' из '+prize.length+'</small><h2>'+names[id]+
+  '</h2><div class="row">'+rewardActions(id,index)+'</div>'+(bulk?'<div class="row bulk">'+bulk+'</div>':'')
 }
-function refreshTotal(){
- const onlyEmpty=prize.every(id=>id===null||id===emptyId)
- $('.bulk [data-act="keep"]').hidden=onlyEmpty
- if(onlyEmpty){$('.bulk [data-act="sell"]').textContent='Закрыть';return}
- const total=prize.reduce((sum,id)=>sum+(id===null?0:demoValues[id]),0)
- $('.bulk [data-act="sell"]').textContent='Продать все · '+money(total)+' GRAM'
-}
-function revealGift(source,id,reduced){
- const start=source.getBoundingClientRect()
+function revealRewards(ids,reduced){
+ const many=ids.length>1
+ const sources=[...document.querySelectorAll('.landed .art')]
+ const starts=sources.map(el=>el.getBoundingClientRect())
  const stage=document.createElement('dialog')
- stage.className='reward-stage'
- stage.setAttribute('aria-label','Выпавший подарок')
- stage.innerHTML='<div class="reward-box"><div class="reward-glow"></div><div class="reward-art">'+art(id)+'</div>'+
-  '<div class="reward-info" inert><small>'+(id===emptyId?'Результат':'Ваш подарок')+'</small><h2>'+names[id]+'</h2><div class="row">'+
-  (id===emptyId?btn('sell','Закрыть','on'):isCash(id)?btn('sell','На баланс','on'):btn('keep','Оставить','on')+btn('sell','Продать · '+demoValues[id]+' GRAM'))+'</div></div></div>'
+ stage.className='reward-stage'+(many?' batch':'')
+ stage.setAttribute('aria-label','Результат открытия')
+ const slots=ids.map((id,i)=>{
+  const content='<span class="reward-glow"></span><span class="reward-art">'+art(id)+'</span>'
+  return many?'<button class="reward-slot" aria-label="'+names[id]+'" data-act="reward:'+i+'">'+content+'</button>':'<div class="reward-slot">'+content+'</div>'
+ }).join('')
+ stage.innerHTML='<section class="reward-box" inert><div class="reward-line">'+slots+'</div><div class="reward-info" aria-live="polite"></div></section>'
  main.append(stage)
  stage.oncancel=e=>e.preventDefault()
+ prize=many?ids:ids[0]
+ if(many)selectReward(Math.max(0,ids.findIndex(id=>id!==emptyId)))
+ else stage.querySelector('.reward-info').innerHTML='<small>'+(prize===emptyId?'Результат':'Ваш подарок')+'</small><h2>'+names[prize]+'</h2><div class="row">'+rewardActions(prize)+'</div>'
  stage.showModal()
- const gift=stage.querySelector('.reward-art')
- const target=gift.getBoundingClientRect()
- const x=start.left+start.width/2-target.left-target.width/2
- const y=start.top+start.height/2-target.top-target.height/2
- source.style.visibility='hidden'
- const from='translate('+x+'px,'+y+'px) scale('+start.width/target.width+')'
- const flight=rolling=gift.animate(reduced?[{opacity:0},{opacity:1}]:[
-  {transform:from,offset:0,easing:'ease-out'},
-  {transform:'translateY(-42px) scale(1.12) rotate(-6deg)',offset:.48,easing:'ease-in'},
-  {transform:'translateY(7px) scale(1.05,.94)',offset:.73,easing:'ease-out'},
-  {transform:'translateY(-6px) scale(1.02)',offset:.87,easing:'ease-in-out'},
-  {transform:'none',offset:1}
- ],{duration:reduced?220:quick?350:920})
- flight.onfinish=()=>{
-  if(rolling!==flight||!stage.isConnected)return
+ const duration=reduced?150:quick?350:850
+ const gifts=[...stage.querySelectorAll('.reward-art')]
+ const targets=gifts.map(el=>el.getBoundingClientRect())
+ const flights=gifts.map((gift,i)=>{
+  const start=starts[i],target=targets[i]
+  const x=start.left+start.width/2-target.left-target.width/2
+  const y=start.top+start.height/2-target.top-target.height/2
+  const from='translate('+x+'px,'+y+'px) scale('+start.width/target.width+')'
+  const delay=reduced?0:i*(quick?36:78)
+  const lift=Math.min(42,target.width*.25)
+  sources[i].style.visibility='hidden'
+  const slot=gift.parentElement
+  slot.style.setProperty('--delay',(delay+duration*.62)+'ms')
+  slot.style.setProperty('--pulse',duration*.82+'ms')
+  return gift.animate(reduced?[{opacity:0},{opacity:1}]:[
+   {transform:from,offset:0,easing:'cubic-bezier(.15,.72,.26,1)'},
+   {transform:'translateY(-'+lift+'px) scale(1.12) rotate(-5deg)',offset:.32,easing:'ease-in-out'},
+   {transform:'translateY(4px) scale(.99)',offset:.68,easing:'ease-out'},
+   {transform:'translateY(-2px) scale(1.01)',offset:.84,easing:'ease-in-out'},
+   {transform:'none',offset:1}
+  ],{duration,delay,fill:'backwards'})
+ })
+ const motion=rolling={cancel:()=>flights.forEach(f=>f.cancel())}
+ flights[flights.length-1].onfinish=()=>{
+  if(rolling!==motion||!stage.isConnected)return
   rolling=null
-  prize=id
   stage.classList.add('settled')
-  stage.querySelector('.reward-info').removeAttribute('inert')
-  stage.querySelector('button').focus({preventScroll:true})
+  stage.querySelector('section').removeAttribute('inert')
  }
 }
 function resolvePrize(keep,index){
@@ -292,17 +297,17 @@ function resolvePrize(keep,index){
  for(const n of chosen){
   const id=list[n]
   if(id==null)continue
-  if(id===emptyId){list[n]=null;if(multiple)document.querySelectorAll('.drop-row')[n].querySelector('.row').textContent='Без награды';continue}
+  if(id===emptyId){list[n]=null;continue}
   if(keep&&!isCash(id))demo.kept.unshift({id,starred:false})
   else {sum=money(sum+demoValues[id]);demo.balance=money(demo.balance+demoValues[id])}
   count++
   list[n]=null
-  if(multiple)document.querySelectorAll('.drop-row')[n].querySelector('.row').textContent=keep&&!isCash(id)?'В инвентаре':'Начислено · +'+demoValues[id]+' GRAM'
  }
  saveDemo()
- if(list.some(id=>id!==null&&id!==emptyId))return refreshTotal()
+ const next=list.findIndex(id=>id!==null&&id!==emptyId)
+ if(next>=0)return selectReward(next)
  $('.reward-stage').remove()
- $('.landed .art').style.visibility=''
+ document.querySelectorAll('.landed .art').forEach(el=>el.style.visibility='')
  const msg=!count?'Без награды':multiple&&keep?'Подарки распределены':multiple&&count<quantity?'Подарки распределены':keep?'В инвентаре · '+(multiple?count:names[prize]):'Начислено · +'+sum+' GRAM'
  prize=null
  spinReady(msg)
@@ -362,6 +367,7 @@ document.addEventListener('click',e=>{
  }return
  case 'quick':if(!rolling&&prize===null){quick=!quick;spinReady()}return
  case 'spin':return spin()
+ case 'reward':return selectReward(i)
  case 'keep':case 'sell':return resolvePrize(a==='keep',i)
  case 'game':return popup(games[i],'<div class="game g'+i+'"></div><p>Игровой режим ещё в разработке.</p>')
  case 'use':selected=[i,null];byBalance=false;return go(2)

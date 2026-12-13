@@ -244,21 +244,39 @@ body main button:enabled:is([data-act="quick"],[data-act="fast"]){font-weight:80
 body:has(.reward-stage[open]){overflow:hidden}
 dialog.reward-stage{
  width:100%;height:100%;max-width:none;max-height:none;inset:0;padding:0;
- background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
- overflow:hidden;color:var(--ice)
+ background:transparent;border:0;border-radius:0;outline:none;box-shadow:none;
+ backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden auto;color:var(--ice)
 }
 .reward-stage[open]{display:grid;place-items:center}
-.reward-stage::backdrop{background:#030b18ed;backdrop-filter:blur(8px);animation:veil .4s both}
-.reward-box{position:relative;width:min(92vw,390px);isolation:isolate}
-.reward-art{width:min(60vw,250px,46vh);margin:auto;filter:drop-shadow(0 6px 20px #56cfff55)}
+.reward-stage::backdrop{background:#030b18ed;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:veil .26s both}
+.reward-box{width:min(94vw,410px);margin:auto;padding:16px 0}
+.batch .reward-box{width:min(94vw,760px)}
+.reward-line{display:flex;align-items:center;justify-content:center;gap:clamp(4px,1vw,12px)}
+.reward-slot{position:relative;isolation:isolate;width:min(60vw,250px,46vh);min-width:0}
+main .reward-stage button.reward-slot{
+ flex:0 1 min(36vw,192px,32vh);padding:0;border:none;border-radius:16px;
+ background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none
+}
+main dialog.reward-stage .reward-line button.reward-slot::after{content:none}
+main .settled .reward-slot[aria-pressed=true]{box-shadow:inset 0 0 0 1px #e2f5ff99,inset 0 0 18px #e2f5ff14}
+.reward-slot:disabled{opacity:.3}
+.reward-art{display:block;width:100%;aspect-ratio:1;filter:drop-shadow(0 6px 20px #56cfff55)}
 .reward-art .art{width:100%;max-width:none;aspect-ratio:1}
-.reward-glow{position:absolute;z-index:-1;left:50%;top:min(30vw,125px,23vh);width:min(96vw,420px);aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(circle,#6ddaff55,transparent 65%);animation:veil .7s both}
-.reward-glow:after{content:"";position:absolute;inset:22%;border:2px solid #bcf5ff;border-radius:50%;opacity:0;animation:ripple .65s .62s ease-out}
-.reward-info{opacity:0}
-.settled .reward-info{opacity:1;animation:appear .32s ease-out}
-.reward-info h2{margin:2px 0 20px;font-size:25px}
-.reward-info button{border:1px solid #eefaff32;background:#b8dfff19;font-size:14px}
-.reward-info button.on{background:linear-gradient(145deg,#548db2aa,#25517390)}
+.reward-glow{position:absolute;z-index:-1;inset:-30%;pointer-events:none;background:radial-gradient(circle,#6ddaff55,transparent 65%);animation:veil .5s both}
+.reward-glow:after{content:"";position:absolute;inset:22%;border:1.5px solid #bcf5ff;border-radius:50%;opacity:0;animation:ripple var(--pulse) var(--delay) ease-out}
+.reward-info{opacity:0;max-width:440px;margin:auto}
+.batch .reward-info{margin-top:22px}
+.settled .reward-info{opacity:1;animation:appear .26s ease-out}
+.reward-info h2{margin:2px 0 20px;overflow-wrap:anywhere}
+.reward-info .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.reward-info .row button:only-child{grid-column:1/-1}
+main .reward-stage .reward-info button{
+ width:100%;min-height:46px;padding:8px 4px;font-size:clamp(12px,3.55vw,14px);
+ border:1px solid #eefaff32;background:var(--surface);box-shadow:var(--rim)
+}
+main .reward-stage .reward-info button:focus-visible{outline-color:var(--ice)}
+main .reward-stage .reward-info button[data-act^="keep"]{border-color:var(--ice)}
+.reward-info .bulk{margin-top:12px;padding-top:12px;border-top:1px solid #e2f5ff26}
 @keyframes veil{from{opacity:0}to{opacity:1}}
 @keyframes ripple{from{opacity:.7;transform:scale(.6)}to{opacity:0;transform:scale(1.65)}}
 .reward-art .art,.reel-slot .art{mask-image:radial-gradient(ellipse 50% 43% at 50% 48%,#000 73%,transparent 99%);-webkit-mask-image:radial-gradient(ellipse 50% 43% at 50% 48%,#000 73%,transparent 99%)}
@@ -273,18 +291,6 @@ dialog.reward-stage{
 .multiple .strip{width:var(--size)}
 .multiple .reel-slot .art{max-width:clamp(48px,9vh,104px)}
 .multiple .reel:before,.multiple .reel.panel:after{width:12px;height:7px;animation:none}
-dialog.batch[open]{overflow:auto;padding:16px 0}
-.batch section{width:min(94vw,410px);margin:auto}
-.batch h2{margin:0 0 14px}
-.drop-row{display:grid;grid-template-columns:24% 1fr;gap:6px;align-items:center;border:1px solid #d2eaff33;border-radius:20px;background:linear-gradient(130deg,#99cff528,#adc8ff0b);padding:5px 10px 5px 2px;text-align:left;margin-bottom:7px}
-.drop-row .reward-art{width:100%;max-width:86px}
-.drop-row strong{display:block;margin:0 0 5px 4px;font-size:14px}
-.drop-row .row{min-height:36px;font-size:13px;color:var(--ice)}
-.drop-row button{min-height:36px;padding:5px 2px;font-size:12px}
-.batch .bulk{position:sticky;bottom:0;padding:9px 0;background:#050e1cf5;border-radius:22px}
-.batch .bulk button{border:1px solid #c1e3ff47}
-.batch .bulk button.on{background:#35648a}
-@media(max-height:700px){.drop-row .reward-art{max-width:62px}.batch h2{margin-bottom:6px}.drop-row{margin-bottom:4px}}
 @media(max-height:700px){
  .case-head{margin:8px 0}
  .multiple .panel.reel{padding:1px 0}
@@ -300,7 +306,7 @@ dialog.batch[open]{overflow:auto;padding:16px 0}
 body .art.nft,body .reward-art .art.nft,body .reel-slot .art.nft{background:none;object-fit:contain;aspect-ratio:1;mask-image:none;-webkit-mask-image:none}
 body .art.gram-drop{display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:12px;color:#dcf6ff}
 .gram-drop svg{width:55%;height:55%}
-.drop-row strong{font-size:12px}
+
 .reward-info h2{font-size:20px}
 @media(max-width:350px){.gift-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .case-pattern{position:absolute;inset:0;pointer-events:none;z-index:-1}
@@ -318,7 +324,7 @@ body .art.gram-drop{display:flex;flex-direction:column;justify-content:center;al
 .pool-item .gram-drop b,.pool-item .gram-drop + small{display:none}
 #fund{color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
 #fund svg{color:var(--ice);filter:drop-shadow(0 0 4px #e2f5ff60)}
-.bulk button[hidden]{display:none}
+
 
 #fund svg{opacity:1;filter:drop-shadow(0 0 4px #e2f5ff99)}
 .inventory-head{margin:16px 0;min-height:44px}

@@ -68,9 +68,9 @@ function render(){
  backState()
 }
 const caseList=[
- {title:'Бесплатный',image:'free-square.webp',style:'free',price:0},
+ {title:'Бесплатный',image:'free-heart.webp',style:'free',price:0},
  {title:'Новогодний',image:'new-year-duo.webp',style:'holiday',price:20.27},
- {title:'Ледяной',image:'ice-rev4.webp',style:'ice',price:10},
+ {title:'Ледяной',image:'ice-short.webp',style:'ice',price:10},
  {title:'Бедный',image:'poor-compact.webp',style:'poor',price:5,currency:'GRAM'},
  {title:'Богатый',image:'rich-bag.webp',style:'rich',price:100},
  {title:'Ангел',image:'angel-rev3.webp',style:'angel',price:11},
@@ -80,7 +80,7 @@ const caseList=[
  {title:'Рыбак',image:'fisher-gifts.webp',style:'fisher',price:10},
  {title:'Вор',image:'thief-gifts.webp',style:'thief',price:10},
  {title:'Фарм',image:'farm-v1.png',style:'farm',price:0.1},
- {title:'Телеграм',image:'telegram-rev3.webp',style:'telegram',price:200}
+ {title:'Телеграм',image:'telegram-space.webp',style:'telegram',price:200}
 ]
 const caseArt=c=>'<img class="case-art" src="'+c.image+'" alt="'+c.title+'">'
 let currentCase=null, rolling=null, prize=null, reelStart

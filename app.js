@@ -120,8 +120,16 @@ function contents(c){
   return '<div class="empty-gift pool-item">'+art(id)+'<small>'+g.group+'</small><strong>'+g.model+'</strong><b>'+demoValues[id]+' GRAM</b></div>'
  }).join('')+'</div>'
 }
-let demo={kept:[],balance:0}
-try{demo=JSON.parse(sessionStorage.casePool1)||demo}catch{}
+let demo={kept:[0,1,2,3],balance:0}
+try{
+ const saved=JSON.parse(sessionStorage.casePool1||'null')
+ if(saved)demo=saved.inventoryReady?saved:{...saved,kept:[...saved.kept,0,1,2,3]}
+}catch{}
+demo.inventoryReady=true
+function saveDemo(){
+ try{sessionStorage.casePool1=JSON.stringify(demo)}catch{}
+ updateDemoBalance()
+}
 function updateDemoBalance(){
  const fund=$('#fund')
  fund.lastChild.textContent=demo.balance+' GRAM'
@@ -158,7 +166,7 @@ function prepareRows(){
 function spinReady(msg=''){
  const modes=[1,2,3,4,5].map(n=>btn('count:'+n,'×'+n,n===quantity?'on':'')).join('')
  const toggle=btn('quick','Быстро <span class="switch"></span>',quick?'on':'')
- const label='Крутить'+(quantity>1?' ×'+quantity:'')
+ const label='Крутить'+(quantity>1?' ×'+quantity:'')+' · '+money(caseList[currentCase].price*quantity)+' GRAM'
  $('#spin-actions').innerHTML='<div class="spin-options"><div class="row">'+modes+'</div>'+toggle+'</div>'+
  btn('spin',label,'primary spin-btn')+(msg?'<div class="receipt">'+msg+'</div>':'')
  document.querySelectorAll('.spin-options button').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('on')))
@@ -285,8 +293,7 @@ function resolvePrize(keep,index){
   list[n]=null
   if(multiple)document.querySelectorAll('.drop-row')[n].querySelector('.row').textContent=keep&&!isCash(id)?'В инвентаре':'Начислено · +'+demoValues[id]+' GRAM'
  }
- try{sessionStorage.casePool1=JSON.stringify(demo)}catch{}
- updateDemoBalance()
+ saveDemo()
  if(list.some(id=>id!==null&&id!==emptyId))return refreshTotal()
  $('.reward-stage').remove()
  $('.landed .art').style.visibility=''
@@ -300,11 +307,35 @@ function cases(){
  return '<h1>Кейсы</h1><div class="grid">'+cards.join('')+'</div>'+note
 }
 function home(){return '<h1>Соло-игры</h1><div class="grid">'+games.map((g,i)=>'<button aria-label="'+g+'" class="game g'+i+'" data-act="game:'+i+'"></button>').join('')+'</div>'+note}
-function tiles(ids,action){return '<div class="grid">'+ids.map(i=>'<div class="tile">'+btn(action+':'+i,art(i)+names[i])+(action==='item'?'<button aria-label="Избранное" aria-pressed="'+stars.has(i)+'" data-act="star:'+i+'" class="heart">'+icon('heart')+'</button>':'')+'</div>').join('')+'</div>'}
+function tile(i,action){
+ const details=btn(action+':'+i,art(i)+'<span>'+names[i]+'</span>')
+ if(action!=='item')return '<div class="tile">'+details+'</div>'
+ return '<div class="tile owned">'+details+
+  '<button aria-label="Избранное" aria-pressed="'+stars.has(i)+'" data-act="star:'+i+'" class="heart">'+icon('heart')+'</button>'+
+  '<b>'+demoValues[i]+' GRAM</b>'+btn('resell:'+i,'Продать')+btn('use:'+i,'Апгрейд')+'</div>'
+}
+function tiles(ids,action){return '<div class="grid">'+ids.map(i=>tile(i,action)).join('')+'</div>'}
 function inventory(){
- let ids=[...demo.kept,0,1,2,3].filter(i=>!favorite||stars.has(i))
- if(reverse)ids.reverse()
- return '<h1>Инвентарь <small>'+ids.length+'</small></h1><div class="row filters">'+btn('all','Все',favorite?'':'on')+btn('fav',icon('heart')+'Избранное',favorite?'on':'')+btn('sort',icon('sort')+(reverse?'Старые':'Новые'))+'</div>'+(ids.length?tiles(ids,'item'):'<p>Нажми ♡ на подарке, чтобы добавить его сюда.</p>')+note
+ const ids=demo.kept.filter(i=>!favorite||stars.has(i)).sort((a,b)=>(demoValues[a]-demoValues[b])*(reverse?-1:1))
+ const label=(favorite?'Избранные':'Цена')+(reverse?' ↓':' ↑')
+ return '<div class="row inventory-head"><h1>Инвентарь <small>'+ids.length+'</small></h1>'+btn('sort',label)+'</div>'+
+  (ids.length?tiles(ids,'item'):'<p>'+(favorite?'Нажми ♡ на подарке, чтобы добавить его сюда.':'Инвентарь пока пуст.')+'</p>')+note
+}
+function sortOptions(){
+ popup('Сортировка','<div class="sort-options">'+btn('order:0','Сначала дешевле',reverse?'':'on')+
+  btn('order:1','Сначала дороже',reverse?'on':'')+
+  btn('fav',icon('heart')+(favorite?'Показать все':'Только избранные'),favorite?'on':'')+'</div>')
+}
+function sellOwned(i){
+ const index=demo.kept.indexOf(i)
+ if(index<0||!dialog.open||dialog.dataset.sale!==String(i))return
+ delete dialog.dataset.sale
+ demo.kept.splice(index,1)
+ if(!demo.kept.includes(i)&&selected[0]===i)selected[0]=null
+ demo.balance=money(demo.balance+demoValues[i])
+ saveDemo()
+ dialog.close()
+ render()
 }
 function upgrade(){
  return '<div class="dial" role="img" aria-label="Демонстрация, шанс не рассчитан"></div><div class="grid">'+selected.map((id,i)=>btn('pick:'+i,byBalance&&!i?'Баланс · 0.00':id===null?(i?icon('up')+'Выбери цель':icon('gift')+'Выбери подарок'):art(id)+names[id],id!==null||(byBalance&&!i)?'pick on':'pick')).join('')+'</div><button class="primary" disabled>Улучшить</button><div class="row filters">'+btn('gifts',icon('gift')+'Подарки',byBalance?'':'on')+btn('balance',icon('wallet')+'Баланс',byBalance?'on':'')+'</div><div class="row">'+[1.5,2,3,4,5].map(x=>btn('multi:'+x,'×'+x,mult===x?'on':'')).join('')+'</div><div class="row filters"><button disabled>Демо-режим</button>'+btn('fast',icon('bolt')+'Быстро <span class="switch"></span>',fast?'on':'')+'</div>'+note+'<h2>Цель апгрейда</h2>'+tiles([0,1,2,3].filter(i=>byBalance||selected[0]!==i),'target')
@@ -328,10 +359,15 @@ document.addEventListener('click',e=>{
  case 'item':return popup(names[i],art(i)+btn('use:'+i,'Выбрать для апгрейда','primary'))
  case 'use':selected=[i,null];byBalance=false;return go(2)
  case 'star':stars.has(i)?stars.delete(i):stars.add(i);try{localStorage.tylenStars=JSON.stringify([...stars])}catch{}break
- case 'all':case 'fav':favorite=a==='fav';break
- case 'sort':reverse=!reverse;break
+ case 'sort':return sortOptions()
+ case 'order':reverse=!!i;dialog.close();break
+ case 'fav':favorite=!favorite;dialog.close();break
+ case 'resell':
+  dialog.dataset.sale=String(i)
+  return popup('Продать подарок?',art(i)+'<p>'+names[i]+'</p>'+btn('confirmSale:'+i,'Продать · '+demoValues[i]+' GRAM','primary'))
+ case 'confirmSale':return sellOwned(i)
  case 'pick':if(!i&&byBalance)return preview('Баланс')
- return popup(i?'Цель апгрейда':'Мои подарки',tiles([0,1,2,3].filter(j=>j!==selected[1-i]),i?'target':'source'))
+ return popup(i?'Цель апгрейда':'Мои подарки',tiles((i?[0,1,2,3]:demo.kept).filter(j=>j!==selected[1-i]),i?'target':'source'))
  case 'source':case 'target':selected[+(a==='target')]=i;dialog.close();scrollTo(0,0);break
  case 'balance':case 'gifts':byBalance=a==='balance';selected[0]=null;break
  case 'multi':mult=mult===i?0:i;break

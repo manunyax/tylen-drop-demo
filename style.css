@@ -234,11 +234,11 @@ button.case-card,.empty-gift{
 .reel .strip{position:relative}
 .reel-slot{transition:opacity .32s,filter .32s}
 .reel.spinning .strip{will-change:transform}
-.reel.spinning .reel-slot:not(:first-child){border-left:1px solid #d6f1ff19}
-.reel.spinning .reel-slot{box-shadow:inset 0 0 18px #9ddfff10;border-radius:16px}
+.reel .reel-slot:not(:first-child){border-left:1px solid #d6f1ff19}
+.reel .reel-slot{box-shadow:inset 0 0 18px #9ddfff10;border-radius:16px}
 .reel.spinning:before,.reel.spinning.panel:after{animation:icePulse .55s ease-in-out infinite alternate}
 @keyframes icePulse{to{background:#75daff;width:23px;height:15px}}
-.strip:has(.landed) .reel-slot:not(.landed){opacity:.42}
+
 
 body:has(.reward-stage[open]){overflow:hidden}
 dialog.reward-stage{
@@ -318,3 +318,17 @@ body .art.gram-drop{display:flex;flex-direction:column;justify-content:center;al
 #fund{color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
 #fund svg{color:var(--ice);filter:drop-shadow(0 0 4px #e2f5ff60)}
 .bulk button[hidden]{display:none}
+
+#fund svg{opacity:1;filter:drop-shadow(0 0 4px #e2f5ff99)}
+.inventory-head{margin:16px 0}
+.inventory-head h1{margin:0;font-size:clamp(18px,5vw,23px)}
+.inventory-head button{font-size:13px;padding:0 12px}
+.sort-options,.owned{display:flex;flex-direction:column;gap:7px}
+.sort-options button{width:100%}
+.owned{padding:7px 8px 10px;text-align:center;min-width:0}
+main .owned>button:first-child{padding:0 0 2px;flex:1}
+.owned .art{width:80%;margin:6px auto}
+.owned span:not(.art){overflow-wrap:anywhere}
+.owned>b{color:var(--ice);font-size:14px;margin-bottom:3px}
+main .owned button:not(:first-child,.heart){font-size:13px;padding:6px;min-height:36px}
+main .owned .heart{width:32px;height:32px;top:6px;right:6px}

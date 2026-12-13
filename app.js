@@ -31,8 +31,6 @@ $('#close').innerHTML=icon('close')
 const names=['Plush Pepe','Durov’s Cap','Heart Locket','Diamond Ring']
 const games=['Rocket','Mines','Рыбалка']
 let tab=0,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBalance=false,mult=0
-let stars=new Set()
-try{stars=new Set(JSON.parse(localStorage.tylenStars||'[]'))}catch{}
 const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
 const art=i=>i>=4?rewardArt(i):'<span class="art" style="--x:'+(i%2?89:12)+'%;--y:'+(i<2?24:56.2)+'%"></span>'
 const note='<div class="note">Демоверсия · без реальных операций</div>'
@@ -124,7 +122,14 @@ function contents(c){
 let demo={kept:[],balance:0}
 try{
  const saved=JSON.parse(sessionStorage.casePool1||'null')
- if(saved)demo={balance:saved.balance,kept:saved.kept.filter(id=>id>=4)}
+ if(saved){
+  // Old favorites were model-wide. Preserve one mark per previously starred model.
+  const legacy=new Set()
+  try{for(const id of JSON.parse(localStorage.tylenStars||'[]'))legacy.add(id)}catch{}
+  demo={balance:saved.balance,kept:saved.kept.map(item=>
+   typeof item==='number'?{id:item,starred:legacy.delete(item)}:item
+  ).filter(item=>item.id>=4)}
+ }
 }catch{}
 
 function saveDemo(){
@@ -288,7 +293,7 @@ function resolvePrize(keep,index){
   const id=list[n]
   if(id==null)continue
   if(id===emptyId){list[n]=null;if(multiple)document.querySelectorAll('.drop-row')[n].querySelector('.row').textContent='Без награды';continue}
-  if(keep&&!isCash(id))demo.kept.unshift(id)
+  if(keep&&!isCash(id))demo.kept.unshift({id,starred:false})
   else {sum=money(sum+demoValues[id]);demo.balance=money(demo.balance+demoValues[id])}
   count++
   list[n]=null
@@ -308,16 +313,18 @@ function cases(){
  return '<h1>Кейсы</h1><div class="grid">'+cards.join('')+'</div>'+note
 }
 function home(){return '<h1>Соло-игры</h1><div class="grid">'+games.map((g,i)=>'<button aria-label="'+g+'" class="game g'+i+'" data-act="game:'+i+'"></button>').join('')+'</div>'+note}
-function tile(i,action){
+function tile(value,action){
+ const index=action==='item'?value:null
+ const i=index===null?value:demo.kept[index].id
  const details='<div class="owned-details">'+art(i)+'<span>'+names[i]+'</span></div>'
  if(action!=='item')return '<div class="tile">'+btn(action+':'+i,art(i)+names[i]+'<br>'+demoValues[i]+' GRAM')+'</div>'
  return '<div class="tile owned">'+details+
-  '<button aria-label="Избранное" aria-pressed="'+stars.has(i)+'" data-act="star:'+i+'" class="heart">'+icon('heart')+'</button>'+
-  '<b>'+demoValues[i]+' GRAM</b>'+btn('resell:'+i,'Продать')+btn('use:'+i,'Апгрейд')+'</div>'
+  '<button aria-label="Избранное" aria-pressed="'+demo.kept[index].starred+'" data-act="star:'+index+'" class="heart">'+icon('heart')+'</button>'+
+  '<b>'+demoValues[i]+' GRAM</b>'+btn('resell:'+index,'Продать')+btn('use:'+i,'Апгрейд')+'</div>'
 }
 function tiles(ids,action){return '<div class="grid">'+ids.map(i=>tile(i,action)).join('')+'</div>'}
 function inventory(){
- const ids=demo.kept.filter(i=>!favorite||stars.has(i)).sort((a,b)=>(demoValues[a]-demoValues[b])*(reverse?-1:1))
+ const ids=demo.kept.map((_,index)=>index).filter(index=>!favorite||demo.kept[index].starred).sort((a,b)=>(demoValues[demo.kept[a].id]-demoValues[demo.kept[b].id])*(reverse?-1:1))
  const label=(favorite?'Избранные':'Цена')+(reverse?' ↓':' ↑')
  return '<div class="row inventory-head"><h1>Инвентарь <small>'+ids.length+'</small></h1><button data-act="sort" aria-label="Сортировка: '+label+'" aria-haspopup="dialog">'+icon('sort')+'</button></div>'+
   (ids.length?tiles(ids,'item'):'<p class="inventory-empty">'+(favorite?'Нажми ♡ на подарке, чтобы добавить его сюда.':'Инвентарь пока пуст.')+'</p>')+note
@@ -327,12 +334,12 @@ function sortOptions(){
   btn('order:1','Сначала дороже',reverse?'on':'')+
   btn('fav',(favorite?'Показать все':'Только избранные'),favorite?'on':'')+'</div>')
 }
-function sellOwned(i){
- const index=demo.kept.indexOf(i)
- if(index<0||!dialog.open||dialog.dataset.sale!==String(i))return
+function sellOwned(index){
+ if(!demo.kept[index]||!dialog.open||dialog.dataset.sale!==String(index))return
+ const i=demo.kept[index].id
  delete dialog.dataset.sale
  demo.kept.splice(index,1)
- if(!demo.kept.includes(i)&&selected[0]===i)selected[0]=null
+ if(!demo.kept.some(item=>item.id===i)&&selected[0]===i)selected[0]=null
  demo.balance=money(demo.balance+demoValues[i])
  saveDemo()
  dialog.close()
@@ -358,17 +365,22 @@ document.addEventListener('click',e=>{
  case 'keep':case 'sell':return resolvePrize(a==='keep',i)
  case 'game':return popup(games[i],'<div class="game g'+i+'"></div><p>Игровой режим ещё в разработке.</p>')
  case 'use':selected=[i,null];byBalance=false;return go(2)
- case 'star':stars.has(i)?stars.delete(i):stars.add(i);try{localStorage.tylenStars=JSON.stringify([...stars])}catch{}break
+ case 'star':
+  demo.kept[i].starred=!demo.kept[i].starred
+  saveDemo()
+  break
  case 'sort':return sortOptions()
  case 'order':reverse=!!i;dialog.close();break
  case 'fav':favorite=!favorite;dialog.close();break
- case 'resell':
+ case 'resell':{
+  const id=demo.kept[i].id
   dialog.dataset.sale=String(i)
-  return popup('Продать подарок?',art(i)+'<p>'+names[i]+'</p>'+btn('confirmSale:'+i,'Продать · '+demoValues[i]+' GRAM','primary sale-confirm'))
+  return popup('Продать подарок?',art(id)+'<p>'+names[id]+'</p>'+btn('confirmSale:'+i,'Продать · '+demoValues[id]+' GRAM','primary sale-confirm'))
+ }
  case 'confirmSale':return sellOwned(i)
  case 'pick':if(!i&&byBalance)return preview('Баланс')
  if(!i&&!demo.kept.length)return popup('Мои подарки','<p>Инвентарь пока пуст.</p>')
- return popup(i?'Цель апгрейда':'Мои подарки',tiles((i?[0,1,2,3]:demo.kept).filter(j=>j!==selected[1-i]),i?'target':'source'))
+ return popup(i?'Цель апгрейда':'Мои подарки',tiles((i?[0,1,2,3]:demo.kept.map(item=>item.id)).filter(j=>j!==selected[1-i]),i?'target':'source'))
  case 'source':case 'target':selected[+(a==='target')]=i;dialog.close();scrollTo(0,0);break
  case 'balance':case 'gifts':byBalance=a==='balance';selected[0]=null;break
  case 'multi':mult=mult===i?0:i;break

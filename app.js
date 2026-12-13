@@ -67,7 +67,7 @@ function render(){
 }
 const caseList=[
  {title:'Новогодний',image:'new-year-v5.png',style:'holiday',price:15},
- {title:'Ледяной',image:'ice-v2.png',style:'ice',price:10},
+ {title:'Ледяной',image:'ice-v3.png',style:'ice',price:10},
  {title:'Бедный',image:'poor-v2.png',style:'poor',price:10,currency:'TON'},
  {title:'Богатый',image:'rich-v3.png',style:'rich',price:50},
  {title:'Ангел',image:'angel-v1.png',style:'angel',price:11},

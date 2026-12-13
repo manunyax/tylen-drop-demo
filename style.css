@@ -231,7 +231,6 @@ body main button:enabled:is([data-act="quick"],[data-act="fast"]){font-weight:80
 .landed{background:radial-gradient(ellipse,#8ddfff33,transparent 72%);animation:win .44s ease-in-out both}
 @keyframes win{0%{transform:scale(1)}55%{transform:scale(1.09)}100%{transform:scale(1.045)}}
 #spin-actions .spin-btn{margin:0;color:var(--ice);font-size:16px;background:var(--surface);text-shadow:0 0 9px #def6ff88}
-.receipt{text-align:center;margin-top:12px;color:var(--ice)}
 .reel .strip{position:relative}
 .reel.spinning .strip{will-change:transform}
 .reel .reel-slot:not(:first-child){border-left:1px solid #d6f1ff19}

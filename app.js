@@ -184,7 +184,11 @@ function spin(){
  $('.receipt')?.remove()
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const animations=[]
- const batch=rolling={cancel:()=>animations.forEach(a=>a.cancel())}
+ let hold
+ const batch=rolling={cancel:()=>{
+  clearTimeout(hold)
+  animations.forEach(a=>a.cancel())
+ }}
  const pool=caseList[currentCase].pool
  const winners=[]
  let remaining=quantity
@@ -210,11 +214,20 @@ function spin(){
    strip.style.transform=frames[4].transform
    anim.cancel()
    strip.parentElement.classList.remove('spinning')
-   strip.children[last].classList.add('landed')
+   const winner=strip.children[last]
+   if(quick)winner.style.animationDuration='160ms'
+   winner.classList.add('landed')
    reelStart[n]=ids.slice(last-2)
    winners[n]=ids[last]
    if(--remaining)return
-   revealRewards(winners,reduced)
+   // Let the last highlighted tile finish settling before covering the reels.
+   const landings=[...document.querySelectorAll('#reels .landed')].flatMap(tile=>tile.getAnimations()).filter(anim=>anim.animationName==='win')
+   Promise.allSettled(landings.map(a=>a.finished)).then(()=>{
+    if(rolling!==batch)return
+    hold=setTimeout(()=>{
+     if(rolling===batch&&strip.isConnected)revealRewards(winners,reduced)
+    },quick?100:220)
+   })
   }
  })
 }
@@ -232,18 +245,13 @@ function selectReward(index){
   el.setAttribute('aria-pressed',i===index)
   el.disabled=prize[i]===null
  })
- const pending=prize.filter(v=>v!==null&&v!==emptyId)
- const total=money(pending.reduce((sum,v)=>sum+demoValues[v],0))
- const hasGifts=pending.some(v=>!isCash(v))
- const bulk=pending.length<2?'':(hasGifts?btn('keep','Оставить все'):'')+
-  btn('sell',(hasGifts?'Продать все':'На баланс')+' · '+total+' GRAM')
  stage.querySelector('.reward-info').innerHTML='<small>Подарок '+(index+1)+' из '+prize.length+'</small><h2>'+names[id]+
-  '</h2><div class="row">'+rewardActions(id,index)+'</div>'+(bulk?'<div class="row bulk">'+bulk+'</div>':'')
+  '</h2><div class="row">'+rewardActions(id,index)+'</div>'
 }
 function revealRewards(ids,reduced){
  const many=ids.length>1
  const sources=[...document.querySelectorAll('.landed .art')]
- const starts=sources.map(el=>el.getBoundingClientRect())
+ const start=many?null:sources[0].getBoundingClientRect()
  const stage=document.createElement('dialog')
  stage.className='reward-stage'+(many?' batch':'')
  stage.setAttribute('aria-label','Результат открытия')
@@ -257,31 +265,29 @@ function revealRewards(ids,reduced){
  prize=many?ids:ids[0]
  if(many)selectReward(Math.max(0,ids.findIndex(id=>id!==emptyId)))
  else stage.querySelector('.reward-info').innerHTML='<small>'+(prize===emptyId?'Результат':'Ваш подарок')+'</small><h2>'+names[prize]+'</h2><div class="row">'+rewardActions(prize)+'</div>'
- stage.showModal()
  const duration=reduced?150:quick?350:850
- const gifts=[...stage.querySelectorAll('.reward-art')]
- const targets=gifts.map(el=>el.getBoundingClientRect())
- const flights=gifts.map((gift,i)=>{
-  const start=starts[i],target=targets[i]
+ stage.style.setProperty('--delay',duration*.62+'ms')
+ stage.style.setProperty('--pulse',duration*.82+'ms')
+ stage.showModal()
+ // Move one composited layer for the entire row. Separate flights cross on narrow screens.
+ const gift=stage.querySelector(many?'.reward-line':'.reward-art')
+ const target=gift.getBoundingClientRect()
+ const lift=many?Math.min(18,target.height*.18):Math.min(42,target.width*.25)
+ let from='translate3d(0,32px,0) scale(.84)'
+ if(!many){
   const x=start.left+start.width/2-target.left-target.width/2
   const y=start.top+start.height/2-target.top-target.height/2
-  const from='translate('+x+'px,'+y+'px) scale('+start.width/target.width+')'
-  const delay=reduced?0:i*(quick?36:78)
-  const lift=Math.min(42,target.width*.25)
-  sources[i].style.visibility='hidden'
-  const slot=gift.parentElement
-  slot.style.setProperty('--delay',(delay+duration*.62)+'ms')
-  slot.style.setProperty('--pulse',duration*.82+'ms')
-  return gift.animate(reduced?[{opacity:0},{opacity:1}]:[
-   {transform:from,offset:0,easing:'cubic-bezier(.15,.72,.26,1)'},
-   {transform:'translateY(-'+lift+'px) scale(1.12) rotate(-5deg)',offset:.32,easing:'ease-in-out'},
-   {transform:'translateY(4px) scale(.99)',offset:.68,easing:'ease-out'},
-   {transform:'translateY(-2px) scale(1.01)',offset:.84,easing:'ease-in-out'},
-   {transform:'none',offset:1}
-  ],{duration,delay,fill:'backwards'})
- })
- const motion=rolling={cancel:()=>flights.forEach(f=>f.cancel())}
- flights[flights.length-1].onfinish=()=>{
+  from='translate('+x+'px,'+y+'px) scale('+start.width/target.width+')'
+ }
+ sources.forEach(el=>el.style.visibility='hidden')
+ const motion=rolling=gift.animate(reduced?[{opacity:0},{opacity:1}]:[
+  {transform:from,opacity:many?0:1,offset:0,easing:'cubic-bezier(.15,.72,.26,1)'},
+  {transform:'translateY(-'+lift+'px) scale('+(many?1.025:1.12)+') rotate('+(many?0:-5)+'deg)',opacity:1,offset:.32,easing:'ease-in-out'},
+  {transform:'translateY(4px) scale(.99)',offset:.68,easing:'ease-out'},
+  {transform:'translateY(-2px) scale(1.01)',offset:.84,easing:'ease-in-out'},
+  {transform:'none',offset:1}
+ ],{duration})
+ motion.onfinish=()=>{
   if(rolling!==motion||!stage.isConnected)return
   rolling=null
   stage.classList.add('settled')
@@ -289,26 +295,29 @@ function revealRewards(ids,reduced){
  }
 }
 function resolvePrize(keep,index){
- if(prize===null)return
+ if(prize===null||rolling)return
  const multiple=Array.isArray(prize)
- const list=multiple?prize:[prize]
- const chosen=Number.isInteger(index)?[index]:list.map((_,i)=>i)
- let sum=0,count=0
- for(const n of chosen){
-  const id=list[n]
-  if(id==null)continue
-  if(id===emptyId){list[n]=null;continue}
-  if(keep&&!isCash(id))demo.kept.unshift({id,starred:false})
-  else {sum=money(sum+demoValues[id]);demo.balance=money(demo.balance+demoValues[id])}
-  count++
-  list[n]=null
+ const id=multiple?prize[index]:prize
+ if(id==null)return
+ let msg='Без награды'
+ if(id!==emptyId){
+  if(keep&&!isCash(id)){
+   demo.kept.unshift({id,starred:false})
+   msg='В инвентаре · '+names[id]
+  }else{
+   demo.balance=money(demo.balance+demoValues[id])
+   msg='Начислено · +'+demoValues[id]+' GRAM'
+  }
+  saveDemo()
  }
- saveDemo()
- const next=list.findIndex(id=>id!==null&&id!==emptyId)
- if(next>=0)return selectReward(next)
+ if(multiple){
+  prize[index]=null
+  const next=prize.findIndex(v=>v!==null&&v!==emptyId)
+  if(next>=0)return selectReward(next)
+  if(id!==emptyId)msg='Подарки распределены'
+ }
  $('.reward-stage').remove()
  document.querySelectorAll('.landed .art').forEach(el=>el.style.visibility='')
- const msg=!count?'Без награды':multiple&&keep?'Подарки распределены':multiple&&count<quantity?'Подарки распределены':keep?'В инвентаре · '+(multiple?count:names[prize]):'Начислено · +'+sum+' GRAM'
  prize=null
  spinReady(msg)
 }
@@ -353,7 +362,26 @@ function sellOwned(index){
 function upgrade(){
  return '<div class="dial" role="img" aria-label="Демонстрация, шанс не рассчитан"></div><div class="grid">'+selected.map((id,i)=>btn('pick:'+i,byBalance&&!i?'Баланс · 0.00':id===null?(i?icon('up')+'Выбери цель':icon('gift')+'Выбери подарок'):art(id)+names[id],id!==null||(byBalance&&!i)?'pick on':'pick')).join('')+'</div><button class="primary" disabled>Улучшить</button><div class="row filters">'+btn('gifts',icon('gift')+'Подарки',byBalance?'':'on')+btn('balance',icon('wallet')+'Баланс',byBalance?'on':'')+'</div><div class="row">'+[1.5,2,3,4,5].map(x=>btn('multi:'+x,'×'+x,mult===x?'on':'')).join('')+'</div><div class="row filters"><button disabled>Демо-режим</button>'+btn('fast',icon('bolt')+'Быстро <span class="switch"></span>',fast?'on':'')+'</div>'+note+'<h2>Цель апгрейда</h2>'+tiles([0,1,2,3].filter(i=>byBalance||selected[0]!==i),'target')
 }
-function profile(){return '<h1>Профиль</h1><section class="panel center hero"><span class="portrait"></span><h2 id="user"></h2><div class="row"><div>0.00<br><small>Общий объём</small></div><div>0.00<br><small>Лучший выигрыш</small></div></div></section><div class="row">'+btn('fund','Пополнить')+'</div><h2>Реферальная программа</h2><div class="panel"><div class="row"><div><small>Заработано</small><br>0.00</div><div><small>Рефералы</small><br>0</div></div><p>Объём рефералов · 0.00</p>'+btn('invite','Пригласить друзей','primary')+'</div>'+note}
+function profilePattern(kind){
+ const marks=kind==='hero'?[
+  'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4M18 19l-1-4 4-1M6 19l1-4-4-1M21 10l-4-1 1-4',
+  'M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3q0 7 5 7m9-7h4q0 7-5 7m-4 2v5m-4 2h8'
+ ]:[
+  'M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 21v-2q0-5 8-5t8 5v2M20 5v6m-3-3h6',
+  'M2 10 22 2l-5 20-6-7-5 3 1-6-5-2ZM7 12l9-5-5 8'
+ ]
+ return '<div class="profile-pattern" aria-hidden="true">'+[0,1,1,0].map(n=>
+  '<svg viewBox="0 0 24 24"><path d="'+marks[n]+'"/></svg>').join('')+'</div>'
+}
+function profile(){
+ return '<h1>Профиль</h1><section class="panel center hero">'+profilePattern('hero')+
+  '<span class="portrait"></span><h2 id="user"></h2><div class="row">'+
+  '<div><b>0</b><br><small>Общий объём</small></div><div><b>0</b><br><small>Лучший выигрыш</small></div></div></section>'+
+  '<div class="row">'+btn('fund','Пополнить','profile-fund')+'</div><h2>Реферальная программа</h2>'+
+  '<div class="panel referrals">'+profilePattern('referrals')+
+  '<div class="row"><div><small>Заработано</small><br><b>0</b></div><div><small>Рефералы</small><br><b>0</b></div></div>'+
+  '<p>Объём рефералов · <b>0</b></p>'+btn('invite','Пригласить друзей','primary')+'</div>'+note
+}
 function preview(title){popup(title,'<p>Этот раздел пока доступен только для просмотра.</p>'+note)}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return

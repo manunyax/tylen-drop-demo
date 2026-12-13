@@ -69,7 +69,7 @@ function render(){
 }
 const caseList=[
  {title:'Бесплатный',image:'free-v1.png',style:'free',price:0},
- {title:'Новогодний',image:'new-year-rev4.webp',style:'holiday',price:20.27},
+ {title:'Новогодний',image:'new-year-duo.webp',style:'holiday',price:20.27},
  {title:'Ледяной',image:'ice-rev4.webp',style:'ice',price:10},
  {title:'Бедный',image:'poor-gifts.webp',style:'poor',price:5,currency:'TON'},
  {title:'Богатый',image:'rich-gifts.webp',style:'rich',price:100},
@@ -82,8 +82,7 @@ const caseList=[
  {title:'Фарм',image:'farm-v1.png',style:'farm',price:0.1},
  {title:'Телеграм',image:'telegram-rev3.webp',style:'telegram',price:200}
 ]
-const caseArt=c=>c.style==='holiday'?
- '<span class="case-art snow-box"><img src="'+c.image+'" alt="'+c.title+'"><img class="snow-hat" src="case-gifts/0-4.webp" alt=""></span>':'<img class="case-art" src="'+c.image+'" alt="'+c.title+'">'
+const caseArt=c=>'<img class="case-art" src="'+c.image+'" alt="'+c.title+'">'
 let currentCase=null, rolling=null, prize=null, reelStart
 const demoValues=[10,5,3,2]
 const gifts=[]

@@ -68,7 +68,7 @@ function render(){
  backState()
 }
 const caseList=[
- {title:'Бесплатный',image:'free-heart.webp',style:'free',price:0},
+ {title:'Бесплатный',image:'free-kiss.webp',style:'free',price:0},
  {title:'Новогодний',image:'new-year-duo.webp',style:'holiday',price:20.27},
  {title:'Ледяной',image:'ice-short.webp',style:'ice',price:10},
  {title:'Бедный',image:'poor-compact.webp',style:'poor',price:5,currency:'GRAM'},

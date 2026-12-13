@@ -313,7 +313,7 @@ body .art.gram-drop{display:flex;flex-direction:column;justify-content:center;al
 .free .case-pattern i:last-child{bottom:8%;right:-10%}
 .free .case-pattern i:nth-child(3){bottom:6%;left:5%}
 
-.case-card.poor .case-art{width:94%;aspect-ratio:94/74;filter:drop-shadow(0 4px 4px #0006)}
+.case-card.poor .case-art{width:94%;aspect-ratio:94/74;transform:scale(1.11);filter:drop-shadow(0 4px 4px #0006)}
 .pool-item .gram-drop b,.pool-item .gram-drop + small{display:none}
 #fund{color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
 #fund svg{color:var(--ice);filter:drop-shadow(0 0 4px #e2f5ff60)}

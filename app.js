@@ -68,10 +68,10 @@ function render(){
  backState()
 }
 const caseList=[
- {title:'Бесплатный',image:'free-red.webp',style:'free',price:0},
+ {title:'Бесплатный',image:'free-square.webp',style:'free',price:0},
  {title:'Новогодний',image:'new-year-duo.webp',style:'holiday',price:20.27},
  {title:'Ледяной',image:'ice-rev4.webp',style:'ice',price:10},
- {title:'Бедный',image:'poor-wide.webp',style:'poor',price:5,currency:'GRAM'},
+ {title:'Бедный',image:'poor-compact.webp',style:'poor',price:5,currency:'GRAM'},
  {title:'Богатый',image:'rich-bag.webp',style:'rich',price:100},
  {title:'Ангел',image:'angel-rev3.webp',style:'angel',price:11},
  {title:'Демон',image:'demon-gifts.webp',style:'demon',price:66},

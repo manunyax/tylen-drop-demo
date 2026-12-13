@@ -337,10 +337,14 @@ function tile(value,action){
   '<b>'+demoValues[i]+' GRAM</b>'+btn('resell:'+index,'Продать')+btn('use:'+i,'Апгрейд')+'</div>'
 }
 function tiles(ids,action){return '<div class="grid">'+ids.map(i=>tile(i,action)).join('')+'</div>'}
+function inventoryTotal(){
+ return money(demo.kept.reduce((sum,item)=>sum+demoValues[item.id],0))
+}
 function inventory(){
  const ids=demo.kept.map((_,index)=>index).filter(index=>!favorite||demo.kept[index].starred).sort((a,b)=>(demoValues[demo.kept[a].id]-demoValues[demo.kept[b].id])*(reverse?-1:1))
  const label=(favorite?'Избранные':'Цена')+(reverse?' ↓':' ↑')
  return '<div class="row inventory-head"><h1>Инвентарь <small>'+ids.length+'</small></h1><button data-act="sort" aria-label="Сортировка: '+label+'" aria-haspopup="dialog">'+icon('sort')+'</button></div>'+
+  (ids.length?btn('sellInventory','Продать все · '+inventoryTotal()+' GRAM','inventory-sale'):'')+
   (ids.length?tiles(ids,'item'):'<p class="inventory-empty">'+(favorite?'Нажми ♡ на подарке, чтобы добавить его сюда.':'Инвентарь пока пуст.')+'</p>')+note
 }
 function sortOptions(){
@@ -406,6 +410,22 @@ document.addEventListener('click',e=>{
  case 'sort':return sortOptions()
  case 'order':reverse=!!i;dialog.close();break
  case 'fav':favorite=!favorite;dialog.close();break
+ case 'sellInventory':{
+  if(!demo.kept.length)return
+  const starred=demo.kept.filter(item=>item.starred).length
+  const summary='Подарков в инвентаре — '+demo.kept.length+(starred?', включая избранные ('+starred+')':'')+'.'
+  return popup('Продать весь инвентарь?','<p>'+summary+'</p>'+btn('confirmInventory','Продать все · '+inventoryTotal()+' GRAM','primary sale-confirm'))
+ }
+ case 'confirmInventory':
+  if(!dialog.open||!dialog.contains(b)||!demo.kept.length)return
+  demo.balance=money(demo.balance+inventoryTotal())
+  demo.kept=[]
+  selected[0]=null
+  favorite=false
+  saveDemo()
+  dialog.close()
+  scrollTo(0,0)
+  break
  case 'resell':{
   const id=demo.kept[i].id
   dialog.dataset.sale=String(i)

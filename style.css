@@ -210,7 +210,7 @@ button.case-card,.empty-gift{
 .case-card.free::before{width:9%;left:3%;top:9%}
 .case-card.free::after{width:8%;top:4%;right:2%}
 .free .case-art{grid-row:1/3;width:100%;aspect-ratio:1.2;max-height:162px;margin:0}
-.free-title{align-self:end;font-size:clamp(16px,5vw,23px)}
+.free-title{align-self:end;text-transform:uppercase;font-size:clamp(14px,4.6vw,23px)}
 .free .case-price{align-self:start}
 .free .free-title,main h1,main>h2,
 body main button:enabled:is([data-act="quick"],[data-act="fast"]){font-weight:800;letter-spacing:-.015em;color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
@@ -258,7 +258,13 @@ main .reward-stage button.reward-slot{
  background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none
 }
 main dialog.reward-stage .reward-line button.reward-slot::after{content:none}
-main .settled .reward-slot[aria-pressed=true]{box-shadow:inset 0 0 0 1px #e2f5ff99,inset 0 0 18px #e2f5ff14}
+main .reward-stage.batch button.reward-slot{
+ padding:clamp(3px,1vw,8px);border:1px solid #d5eaff45;background:var(--surface);
+ box-shadow:var(--rim);transition:border-color .15s,box-shadow .15s,opacity .15s
+}
+main .reward-stage.batch button.reward-slot[aria-pressed=true]{
+ border-color:var(--ice);box-shadow:inset 0 0 0 1px var(--ice),inset 0 0 16px #e2f5ff29,0 0 9px #ceeeff50
+}
 .reward-slot:disabled{opacity:.3}
 .reward-art{display:block;width:100%;aspect-ratio:1;filter:drop-shadow(0 6px 20px #56cfff55)}
 .reward-art .art{width:100%;max-width:none;aspect-ratio:1}
@@ -332,6 +338,8 @@ body .art.gram-drop{display:flex;flex-direction:column;justify-content:center;al
 
 
 #fund svg{opacity:1;filter:drop-shadow(0 0 4px #e2f5ff99)}
+main .inventory-sale{width:100%;margin:0 0 14px;min-height:44px;font-size:15px;font-weight:700}
+body main .inventory-sale:enabled{color:var(--ice);text-shadow:0 0 8px #e2f5ff66}
 .inventory-head{margin:16px 0;min-height:44px}
 .inventory-head h1{margin:0;font-size:clamp(18px,5vw,23px)}
 .inventory-head button{flex:0 0 48px;min-height:38px;height:38px;padding:0;border-radius:24px}
@@ -355,8 +363,8 @@ main .inventory-empty{text-wrap:balance;padding-inline:12px;display:grid;place-i
 
 .hero,.referrals{isolation:isolate;overflow:hidden}
 .hero b,.referrals b{font-size:15px;font-weight:800;color:#bdc6cf;font-variant-numeric:tabular-nums}
-.hero small,main .row .profile-fund,.referrals [data-act="invite"]{font-size:clamp(13px,4.1vw,15px);font-weight:650}
-.hero small{color:#bdc6cf}
+.hero small,.referrals small,.referrals p,main .row .profile-fund,.referrals [data-act="invite"]{font-size:clamp(13px,4.1vw,15px);font-weight:650}
+.hero small,.referrals small,.referrals p{color:#bdc6cf}
 .hero .row{align-items:flex-start}
 .profile-pattern{position:absolute;inset:0;pointer-events:none;z-index:-1}
 .profile-pattern svg{position:absolute;width:clamp(23px,8vw,36px);fill:none;stroke:#cff0ff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.19;filter:drop-shadow(0 1px 2px #cceeff33)}

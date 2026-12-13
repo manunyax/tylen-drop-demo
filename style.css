@@ -232,3 +232,11 @@ button.case-card,.empty-gift{
 @keyframes win{0%{transform:scale(1)}45%{transform:scale(1.22)}100%{transform:scale(1.11)}}
 #spin-actions .spin-btn{margin:0;color:var(--ice);font-size:16px;background:linear-gradient(160deg,#659acd66,#26466777);text-shadow:0 0 9px #def6ff88}
 .receipt{text-align:center;margin-top:12px;color:var(--ice)}
+.reel .strip{position:relative}
+.reel-slot{transition:opacity .32s,filter .32s}
+.reel.spinning .strip{will-change:transform}
+.reel.spinning .reel-slot:not(:first-child){border-left:1px solid #d6f1ff19}
+.reel.spinning .reel-slot{box-shadow:inset 0 0 18px #9ddfff10;border-radius:16px}
+.reel.spinning:before,.reel.spinning.panel:after{animation:icePulse .55s ease-in-out infinite alternate}
+@keyframes icePulse{to{background:#75daff;width:23px;height:15px}}
+.strip:has(.landed) .reel-slot:not(.landed){opacity:.42}

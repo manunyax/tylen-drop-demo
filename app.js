@@ -121,14 +121,31 @@ function spin(){
  action.textContent='Крутим…'
  $('.receipt')?.remove()
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- const end='translateX(-2850%)'
- const anim=rolling=strip.animate(reduced?[{opacity:.5},{opacity:1}]:[
-  {transform:strip.style.transform},{transform:end}
- ],{duration:reduced?150:3600,easing:'cubic-bezier(.12,.58,.14,1)'})
+ const reel=strip.parentElement
+ const frame=(index,offset,easing='linear')=>({
+  transform:'translateX('+(-100*index-50)+'%)',offset,easing
+ })
+ // Slot offsets keep the pointer aligned even when the viewport changes.
+ const frames=[
+  frame(2,0,'cubic-bezier(.42,0,.7,.42)'),
+  frame(5,.10),
+  frame(15,.27,'cubic-bezier(.25,.78,.55,1)'),
+  frame(28.08,.96,'ease-out'),
+  frame(28,1)
+ ]
+ const end=frames[frames.length-1].transform
+ reel.classList.add('spinning')
+ if(reduced)strip.style.transform=end
+ const anim=rolling=strip.animate(reduced?[
+  {...frame(27.75,0),opacity:.35,easing:'ease-out'},frame(28,1)
+ ]:frames,
+  {duration:reduced?400:4500,fill:'forwards'})
  anim.onfinish=()=>{
   if(rolling!==anim||!strip.isConnected)return
   rolling=null
   strip.style.transform=end
+  anim.cancel()
+  reel.classList.remove('spinning')
   strip.children[28].classList.add('landed')
   reelStart=ids.slice(26)
   prize=ids[28]

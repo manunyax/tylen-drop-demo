@@ -278,14 +278,16 @@ caseList.find(c=>c.style==='farm').pool.push(emptyId)
 const isCash=id=>id!==emptyId&&id>=4&&!gifts[id].file
 function rewardArt(id){
  const g=gifts[id]
- if(g.empty)return '<span class="art nft gram-drop"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><circle cx="24" cy="24" r="20" opacity=".45"/><path d="M14 24h20" stroke-linecap="round"/></svg></span>'
- return g.file?'<img class="art nft" src="case-gifts/'+g.file+'" alt="">':'<span class="art nft gram-drop">' + $('#fund svg').outerHTML + '<b>'+demoValues[id]+'</b></span>'
+ if(g.file)return '<img class="art nft" src="case-gifts/'+g.file+'" alt="">'
+ if(g.empty)return '<span class="art nft blank-drop" role="img" aria-label="Ничего"></span>'
+ return '<span class="art nft gram-drop"><b>'+demoValues[id]+'</b></span>'
 }
 function contents(c){
  const sorted=c.pool.slice().sort((a,b)=>demoValues[b]-demoValues[a])
  return '<div class="gift-grid">'+sorted.map(id=>{
   const g=gifts[id]
-  if(g.empty)return '<div class="empty-gift pool-item">'+art(id)+'<strong>Ничего</strong></div>'
+  if(g.empty)return '<div class="empty-gift pool-item special-drop">'+art(id)+'<strong>Ничего</strong></div>'
+  if(isCash(id))return '<div class="empty-gift pool-item special-drop">'+art(id)+'<strong>'+demoValues[id]+' GRAM</strong><small>На баланс</small></div>'
   return '<div class="empty-gift pool-item">'+art(id)+'<small>'+g.group+'</small><strong>'+g.model+'</strong><b>'+demoValues[id]+' GRAM</b></div>'
  }).join('')+'</div>'
 }
@@ -326,16 +328,20 @@ function fillStrip(strip,ids){
  strip.style.removeProperty('transform')
 }
 let quantity=1, quick=false
+const reelSlots=5, middleSlot=Math.floor(reelSlots/2)
 function prepareRows(){
  const area=$('#reels')
  area.className=quantity>1?'multiple':''
+ area.style.setProperty('--slots',reelSlots)
  area.style.setProperty('--rows',quantity)
- area.innerHTML='<section class="reel panel"><div class="strip" aria-hidden="true"></div></section>'.repeat(quantity)
+ area.innerHTML='<section class="reel panel" aria-hidden="true"><div class="strip"></div><div class="reel-focus"></div></section>'.repeat(quantity)
+ // Alternate balance drops and gifts in the idle preview only.
+ const pool=caseList[currentCase].pool
+ const cash=pool.filter(isCash),items=pool.filter(id=>!isCash(id))
+ const preview=cash.length?items.flatMap((id,i)=>i<cash.length?[id,cash[i]]:[id]):pool
  reelStart=Array.from(area.children,(el,n)=>{
-  const pool=caseList[currentCase].pool
-  // Four visible slots per row, plus a fifth waiting outside the right edge.
-  const stride=pool.length<20?3:4
-  return Array.from({length:5},(_,k)=>pool[(k+stride*n)%pool.length])
+  const stride=preview.length<20?3:4
+  return Array.from({length:reelSlots},(_,k)=>preview[(k+stride*n)%preview.length])
  })
  spinReady()
 }
@@ -364,7 +370,7 @@ function spinReady(){
  controls.querySelector('.spin-count').style.setProperty('--pos',(quantity-1)*100+'%')
  controls.querySelectorAll('.spin-options button').forEach(b=>updateOption(b,b.dataset.act==='quick'?quick:b.dataset.act==='count:'+quantity))
  const total=money(caseList[currentCase].price*quantity)
- $('.spin-btn').innerHTML='<span>Крутить'+(quantity>1?' ×'+quantity:'')+'</span><span class="spin-total">'+$('#fund svg').outerHTML+total+' GRAM</span>'
+ $('.spin-btn').innerHTML='<span>Крутить</span><span class="spin-total">'+$('#fund svg').outerHTML+total+' GRAM</span>'
  trackGlass()
 }
 function spin(){
@@ -382,18 +388,18 @@ function spin(){
  let remaining=quantity
  document.querySelectorAll('#reels .strip').forEach((strip,n)=>{
   const last=quick?10:28
-  const ids=Array.from({length:last+3},(_,i)=>reelStart[n][i]??pool[Math.floor(Math.random()*pool.length)])
-  for(let j=5;j<ids.length;j++){
+  const ids=Array.from({length:last+middleSlot+1},(_,i)=>reelStart[n][i]??pool[Math.floor(Math.random()*pool.length)])
+  for(let j=reelSlots;j<ids.length;j++){
    if(j===last)continue
    while(ids[j]===ids[j-1]||(j===last-1&&ids[j]===ids[last]))ids[j]=pool[(pool.indexOf(ids[j])+1)%pool.length]
   }
   winners[n]=ids[last]
-  reelStart[n]=ids.slice(last-2)
+  reelStart[n]=ids.slice(last-middleSlot)
   fillStrip(strip,ids)
-  // Four full cards at rest. Align the winning card's midpoint with the pointer.
-  const frame=(index,offset,easing='linear')=>({transform:'translateX('+((1.5-index)*25)+'%)',offset,easing})
+  // Keep the landing centered even when the result dialog closes.
+  const frame=(index,offset,easing='linear')=>({transform:'translateX('+((middleSlot-index)*100/reelSlots)+'%)',offset,easing})
   const frames=[
-   frame(1.5,0,'cubic-bezier(.42,0,.7,.42)'),frame(quick?3:5,.10),
+   frame(middleSlot,0,'cubic-bezier(.42,0,.7,.42)'),frame(quick?3:5,.10),
    frame(quick?6:15,.27,'cubic-bezier(.25,.78,.55,1)'),
    frame(last+.08,.96,'ease-out'),frame(last,1)
   ]
@@ -455,7 +461,7 @@ function selectReward(index){
  })
  stage.querySelector('.reward-info').innerHTML='<small>Подарок '+(index+1)+' из '+prize.length+'</small><h2>'+names[id]+
   '</h2><div class="row">'+rewardActions(id,index)+'</div>'+batchActions()
- if(stage.classList.contains('settled'))rewardMotion?.play(index,preview.firstElementChild)
+ if(!motionOff&&stage.classList.contains('settled'))rewardMotion?.play(index,preview.firstElementChild)
 }
 function revealRewards(ids){
  const many=ids.length>1
@@ -481,6 +487,7 @@ function revealRewards(ids){
  const settle=()=>{
   stage.classList.add('settled')
   stage.querySelector('section').removeAttribute('inert')
+  if(motionOff)return
   const index=many?Array.from(stage.querySelectorAll('.reward-slot')).findIndex(b=>b.getAttribute('aria-pressed')==='true'):0
   rewardMotion?.play(index,stage.querySelector('.reward-art'))
  }

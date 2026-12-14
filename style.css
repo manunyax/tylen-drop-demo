@@ -282,31 +282,39 @@ body main button:enabled:is([data-act="quick"],[data-act="fast"]){font-weight:80
 .case-head{position:relative;display:grid;place-items:center;margin:20px 0 16px;min-height:40px}
 .case-head h1{margin:0;font-size:22px;text-transform:uppercase}
 .empty-gift{aspect-ratio:1/1.16}
-/* One frosted window for the whole reel. Moving tiles only need inexpensive highlights. */
+/* One moving strip behind a fixed glass lens. */
 .panel.reel{
- overflow:hidden;padding:18px 0;position:relative;
- --frost:blur(15px) saturate(.86);
- background:linear-gradient(150deg,#ffffff22,transparent 43%,#ffffff0d),#7f879728;
- box-shadow:inset 0 1px 1px #fff6,inset 0 -1px 1px #fff3,inset 0 0 0 1px #ffffff36,
-  inset 0 0 16px #ffffff12,0 6px 16px #0002
+ overflow:hidden;padding:23px 0;position:relative;border-radius:25px;
+ --frost:blur(15px) saturate(115%);
+ background:radial-gradient(ellipse 42% 100% at 50% 42%,#c1eaff24,transparent),
+  linear-gradient(180deg,#f3faff1a,transparent 35%,transparent 65%,#c4e7ff0e),#08163359;
+ box-shadow:var(--rim),inset 0 1px 1px #f4fbff5c,inset 0 -1px 1px #ddeeff40
 }
-#reels{margin-inline:-8px}
-.strip{display:flex;width:100%}
-.reel-slot{flex:none;width:25%;padding:4px;display:grid;place-items:center}
-.reel-slot .art{width:100%;aspect-ratio:1;border-radius:20px;mask-image:radial-gradient(ellipse closest-side,#000 66%,transparent 98%)}
-.reel:before,.reel.panel:after{content:"";position:absolute;z-index:2;inset:0 auto auto 50%;transform:translateX(-50%);width:18px;height:12px;background:var(--ice);clip-path:polygon(0 0,100% 0,50% 100%);mask:none;border-radius:0;padding:0;pointer-events:none}
-.reel.panel:after{top:auto;bottom:0;transform:translateX(-50%) rotate(180deg)}
-.landed{animation:win .44s ease-in-out both}
-@keyframes win{0%{transform:scale(1)}55%{transform:scale(1.09)}100%{transform:scale(1.045)}}
-.reel .strip{position:relative}
+#reels{margin-inline:-6px}
+.reel .strip{position:relative;display:flex;width:100%}
 .reel.spinning .strip{will-change:transform}
-.reel .reel-slot{
- border-radius:16px;background:linear-gradient(155deg,#ffffff16,transparent 60%,#ffffff0b);
- box-shadow:inset 0 1px 1px #ffffff45,inset 0 0 0 1px #e1efff1f,inset 0 0 12px #fff1
+.reel-slot{flex:0 0 calc(100% / var(--slots));min-width:0;padding:3px;display:grid;place-items:center}
+.reel-slot .art{width:100%;aspect-ratio:1}
+.panel.reel::before{
+ content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:linear-gradient(90deg,#06133070,transparent 16%,transparent 84%,#06133070)
 }
-.reel .reel-slot.landed{box-shadow:inset 0 0 0 1.5px var(--ice),inset 0 0 16px #ffffff28,0 0 9px #fff3}
-.reel.spinning:before,.reel.spinning.panel:after{animation:icePulse .55s ease-in-out infinite alternate}
-@keyframes icePulse{to{scale:1.14;opacity:.73}}
+.reel-focus{
+ position:absolute;z-index:2;pointer-events:none;top:11%;bottom:11%;
+ left:50%;transform:translateX(-50%);width:calc(100% / var(--slots) + 9px);
+ border-radius:20px;border:1px solid #ecf8ff90;
+ background:linear-gradient(145deg,#fff2,transparent 34%,transparent 72%,#cbecff10);
+ box-shadow:inset 0 0 12px #e1f3ff26,0 0 18px #98dcff26,inset 0 1px 1px #fff9
+}
+.reel-focus::before,.reel-focus::after{
+ content:"";position:absolute;left:50%;width:18px;height:3px;border-radius:5px;
+ transform:translateX(-50%);top:-2px;background:#effcff;box-shadow:0 0 6px #cbebff,0 0 14px #b4e7ff
+}
+.reel-focus::after{top:auto;bottom:-2px}
+.reel:not(.spinning):not(:has(.landed)) .reel-slot:nth-child(3),.reel-slot.landed{transform:scale(1.1)}
+.landed{animation:win .44s ease-in-out both}
+@keyframes win{0%{transform:scale(1)}55%{transform:scale(1.15)}100%{transform:scale(1.1)}}
+.reel:has(.landed) .reel-focus{border-color:var(--ice);box-shadow:0 0 18px #caf3ff67,inset 0 0 12px #ebfbff2e}
 
 
 body:has(.reward-stage[open]){overflow:hidden}
@@ -369,7 +377,8 @@ main .reward-stage.batch .reward-picks button.reward-slot{flex-basis:min(24%,14v
 .gift-motion{position:absolute;inset:0;pointer-events:none;opacity:0}
 .gift-motion.playing{opacity:1}
 .gift-motion canvas,.gift-motion img{display:block;width:100%;height:100%;object-fit:contain}
-.reward-art:has(.gift-motion.playing)>.art{visibility:hidden}
+html:not(.no-motion) .reward-art:has(.gift-motion.playing)>.art{visibility:hidden}
+.no-motion .gift-motion{display:none}
 .reward-line::before{
  content:"";position:absolute;inset:-38% -6%;z-index:-1;pointer-events:none;
  background:radial-gradient(ellipse,#ffffff29,transparent 68%);
@@ -383,8 +392,6 @@ main .reward-stage.batch .reward-picks button.reward-slot{flex-basis:min(24%,14v
 .reward-info{max-width:440px;margin:auto;animation:rewardDetails calc(var(--reveal)*.43) calc(var(--reveal)*.57) cubic-bezier(.22,.65,.3,1) backwards}
 .reward-info small{color:#e5e9f1}
 .reward-info{text-shadow:0 1px 5px #0006}
-body .reward-stage .art.gram-drop{color:var(--ice)}
-body .reward-preview .art.gram-drop{font-size:clamp(22px,4vh,30px)}
 .batch .reward-info{margin-top:clamp(10px,2.4vh,20px)}
 .batch .reward-info small{font-size:13px;font-weight:500;line-height:1.55}
 @keyframes rewardDetails{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
@@ -433,7 +440,6 @@ main dialog.reward-stage .reward-info .reward-bulk button::after{content:none}
  30%{pointer-events:auto}
  to{opacity:1;transform:none}
 }
-.reward-art .art,.reel-slot .art{mask-image:radial-gradient(ellipse 50% 43% at 50% 48%,#000 73%,transparent 99%);-webkit-mask-image:radial-gradient(ellipse 50% 43% at 50% 48%,#000 73%,transparent 99%)}
 
 .spin-options{display:flex;gap:8px;margin:12px 0 10px}
 .spin-count{
@@ -473,25 +479,40 @@ main dialog.reward-stage .reward-info .reward-bulk button::after{content:none}
 .multiple{
  display:grid;gap:5px;
  --room:calc((100vh - 298px - var(--floor))/var(--rows) - 5px);
- --gutter:clamp(5px,calc((var(--room) - var(--app-width)/4)/2),18px)
+ --gutter:clamp(7px,calc((var(--room) - var(--app-width)/var(--slots))/2),19px)
 }
-.multiple .panel.reel{margin:0;padding:var(--gutter) 0}
-.multiple .reel-slot .art{max-width:clamp(40px,calc(var(--room) - 2*var(--gutter) - 8px),100%)}
-.multiple .reel:before,.multiple .reel.panel:after{
- width:clamp(12px,calc(1.5*var(--gutter)),18px);height:clamp(7px,var(--gutter),12px);animation:none
-}
+.multiple .panel.reel{margin:0;padding:var(--gutter) 0;border-radius:19px}
+.multiple .reel-slot .art{max-width:clamp(40px,calc(var(--room) - 2*var(--gutter) - 6px),100%)}
+.multiple .reel-focus{top:8%;bottom:8%;border-radius:14px}
 @media(max-height:700px){
  .case-head:has(+ .multiple){margin:8px 0}
  .multiple + #spin-actions .spin-options{margin:8px 0}
 }
 .gift-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .pool-item.empty-gift{display:flex;flex-direction:column;text-align:center;padding:6px 3px 10px;aspect-ratio:auto;font-size:12px;border-radius:17px;overflow-wrap:anywhere}
-.pool-item{--case-tint:.09;text-shadow:0 1px 3px #0009}
+.pool-item{
+ background:linear-gradient(145deg,#edf5ff13,transparent 55%,#c8dcff06),#859aba0a;
+ text-shadow:0 1px 3px #000a
+}
+body:has(.gift-grid) #frost{opacity:.82}
 .pool-item small{font-size:11px;color:#c5cfdf}
 .pool-item b{margin-top:auto;padding-top:6px;color:var(--ice)}
 body .art.nft,body .reward-art .art.nft,body .reel-slot .art.nft{background:none;object-fit:contain;aspect-ratio:1;mask-image:none;-webkit-mask-image:none}
-body .art.gram-drop{display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:12px;color:#dcf6ff}
-.gram-drop svg{width:55%;height:55%}
+.art:is(.gram-drop,.blank-drop){display:grid;place-items:center;position:relative}
+.art:is(.gram-drop,.blank-drop)::before{
+ content:"";position:absolute;inset:6%;background:url(gram.svg) center/contain no-repeat
+}
+.art.blank-drop::before{background-image:url(empty-box.svg)}
+.art.gram-drop b{display:none}
+.reel-slot .art.gram-drop::before,.reward-picks .art.gram-drop::before{inset:0 11% 22%}
+.reel-slot .art.gram-drop b,.reward-picks .art.gram-drop b{
+ display:block;position:absolute;bottom:1%;font-size:12px;line-height:1;
+ font-variant-numeric:tabular-nums;color:#f1fbff;text-shadow:0 1px 3px #001233,0 0 8px #dcefff59
+}
+.special-drop .art{margin:0 auto 5px}
+.special-drop strong{color:var(--ice);font-size:14px;text-shadow:0 0 9px #b9e8ff66,0 1px 3px #001337}
+.special-drop small{margin-top:4px}
+.special-drop:has(.blank-drop) strong{margin-block:auto;font-size:13px;color:#e3edf8}
 
 .reward-info h2{font-size:20px}
 @media(max-width:350px){.gift-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -507,7 +528,6 @@ body .art.gram-drop{display:flex;flex-direction:column;justify-content:center;al
 .free .case-pattern i:nth-child(3){bottom:6%;left:5%}
 
 .case-card.poor .case-art{width:94%;aspect-ratio:94/74;transform:scale(1.11);filter:drop-shadow(0 4px 4px #0006)}
-.pool-item .gram-drop b,.pool-item .gram-drop + small{display:none}
 #fund{color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
 #fund svg{color:var(--ice);filter:drop-shadow(0 0 4px #e2f5ff60)}
 
@@ -526,6 +546,19 @@ body main .inventory-sale:enabled{color:var(--ice);text-shadow:0 0 7px #e2f5ff50
  font-size:13px;font-weight:720;font-variant-numeric:tabular-nums
 }
 .sale-price svg{width:16px;height:16px;filter:drop-shadow(0 0 4px #dbf5ff70)}
+body .inventory-head .sale-price,body .reward-info .reward-bulk [data-act="sellBatch"] small,
+.inventory-popup:has([data-act="confirmInventory"]) .bulk-total strong{
+ color:var(--ice);text-shadow:0 0 9px #def6ff88,0 1px 3px #0006;
+ box-shadow:var(--rim),inset 0 0 0 1px #effaff88,inset 0 0 9px #ecf8ff20,0 0 7px #def6ff33
+}
+.inventory-popup:has([data-act="confirmInventory"]) .bulk-total strong{
+ border-radius:22px;padding:7px 12px;font-size:16px;background:var(--surface)
+}
+.reward-info .reward-bulk [data-act="sellBatch"] small{
+ width:fit-content;max-width:100%;margin:4px auto 0;padding:4px 12px;
+ border-radius:16px;background:var(--surface);font-weight:700
+}
+.reward-info .reward-bulk [data-act="keepBatch"] small{padding-block:4px}
 @media(max-width:359px){
  .inventory-head .inventory-sale{padding-left:12px;font-size:13px}
  .sale-price{font-size:12px;padding-inline:8px;gap:3px}

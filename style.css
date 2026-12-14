@@ -404,9 +404,10 @@ main .reward-stage .reward-info button[data-act^="keep"]{border-color:var(--ice)
 }
 #spin-actions .spin-count button::after{content:none}
 .spin-options > button{
- display:flex;align-items:center;justify-content:center;gap:8px;
- padding:0 11px;font-size:13px
+ display:flex;align-items:center;justify-content:center;gap:5px;
+ padding:0 10px;font-size:13px
 }
+.spin-options .symbol{width:17px;height:17px}
 .spin-options .switch{width:30px;height:18px;transition:background .19s}
 .spin-options .switch::before{width:14px;height:14px;transition:transform .23s ease-out}
 .spin-options .on .switch::before{transform:translateX(12px)}
@@ -422,7 +423,8 @@ main .reward-stage .reward-info button[data-act^="keep"]{border-color:var(--ice)
 }
 #spin-actions .spin-total svg{opacity:1;filter:drop-shadow(0 0 4px #e2f5ff80)}
 @media(max-width:359px){
- .spin-options > button{font-size:12px;gap:5px;padding:0 8px}
+ .spin-options > button{font-size:12px;gap:3px;padding:0 6px}
+ .spin-options .symbol{width:15px;height:15px}
  #spin-actions .spin-count button{font-size:13px}
 }
 .multiple{display:grid;gap:5px}
@@ -439,7 +441,8 @@ main .reward-stage .reward-info button[data-act^="keep"]{border-color:var(--ice)
 }
 .gift-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .pool-item.empty-gift{display:flex;flex-direction:column;text-align:center;padding:6px 3px 10px;aspect-ratio:auto;font-size:12px;border-radius:17px;overflow-wrap:anywhere}
-.pool-item small{font-size:11px}
+.pool-item{--case-tint:.09;text-shadow:0 1px 3px #0009}
+.pool-item small{font-size:11px;color:#c5cfdf}
 .pool-item b{margin-top:auto;padding-top:6px;color:var(--ice)}
 body .art.nft,body .reward-art .art.nft,body .reel-slot .art.nft{background:none;object-fit:contain;aspect-ratio:1;mask-image:none;-webkit-mask-image:none}
 body .art.gram-drop{display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:12px;color:#dcf6ff}

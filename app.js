@@ -335,7 +335,7 @@ function spinReady(){
  // Keep the original buttons alive so brief taps can finish on the same element.
  if(!controls.childElementCount){
   const modes=[1,2,3,4,5].map(n=>btn('count:'+n,'×'+n)).join('')
-  const toggle=btn('quick','Быстро <span class="switch" aria-hidden="true"></span>')
+  const toggle=btn('quick',icon('bolt')+'Быстро <span class="switch" aria-hidden="true"></span>')
   controls.innerHTML='<div class="spin-options"><div class="panel spin-count" role="group" aria-label="Количество кейсов">'+modes+'</div>'+toggle+'</div>'+btn('spin','','primary spin-btn')
  }
  controls.querySelectorAll('button').forEach(b=>b.disabled=false)

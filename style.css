@@ -282,7 +282,7 @@ body main button:enabled[data-act="fast"]{font-weight:800;letter-spacing:-.015em
 .case-head{position:relative;display:grid;place-items:center;margin:20px 0 16px;min-height:40px}
 .case-head h1{margin:0;font-size:22px;text-transform:uppercase}
 .empty-gift{aspect-ratio:1/1.16}
-/* One moving strip behind a fixed center marker. */
+/* One pair of center pointers for the entire stack of reels. */
 .panel.reel{
  overflow:hidden;padding:23px 0;position:relative;border-radius:25px;
  --frost:blur(15px) saturate(115%);
@@ -290,7 +290,7 @@ body main button:enabled[data-act="fast"]{font-weight:800;letter-spacing:-.015em
   linear-gradient(180deg,#f3faff1a,transparent 35%,transparent 65%,#c4e7ff0e),#08163359;
  box-shadow:var(--rim),inset 0 1px 1px #f4fbff5c,inset 0 -1px 1px #ddeeff40
 }
-#reels{margin-inline:-6px}
+#reels{margin-inline:-6px;position:relative}
 .reel .strip{position:relative;display:flex;width:100%}
 .reel.spinning .strip{will-change:transform}
 .reel-slot{flex:0 0 calc(100% / var(--slots));min-width:0;padding:3px;display:grid;place-items:center}
@@ -299,33 +299,17 @@ body main button:enabled[data-act="fast"]{font-weight:800;letter-spacing:-.015em
  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
  background:linear-gradient(90deg,#06133070,transparent 16%,transparent 84%,#06133070)
 }
-.reel-focus{
- position:absolute;z-index:2;pointer-events:none;
- left:50%;transform:translateX(-50%);width:calc(100% / var(--slots) + 9px);
-}
-.arrows{--min-gutter:14px}
-.arrows .reel-focus{inset-block:4px}
-.arrows .reel-focus::before,.arrows .reel-focus::after{
- content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);
- width:clamp(15px,var(--gutter,20px),20px);aspect-ratio:2;
- background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M2 2 10 8 18 2' fill='none' stroke='%23effbff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+#reels::before,#reels::after{
+ content:"";position:absolute;z-index:2;pointer-events:none;
+ left:50%;width:clamp(16px,var(--gutter,20px),20px);aspect-ratio:2;
+ background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M2 2 9 7.3Q10 8.1 11 7.3L18 2' fill='none' stroke='%23effbff' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E");
  filter:drop-shadow(0 0 3px #c5eeffce) drop-shadow(0 0 7px #98dcff75)
 }
-.arrows .reel-focus::after{top:auto;bottom:0;transform:translateX(-50%) rotate(180deg)}
-#reels:not(.arrows) .reel-focus{
- top:8%;bottom:8%;border-radius:14px;border:1px solid #ecf8ff90;
- background:linear-gradient(145deg,#fff2,transparent 34%,transparent 72%,#cbecff10);
- box-shadow:inset 0 0 12px #e1f3ff26,0 0 18px #98dcff26,inset 0 1px 1px #fff9
-}
-#reels:not(.arrows) .reel-focus::before,#reels:not(.arrows) .reel-focus::after{
- content:"";position:absolute;left:50%;width:18px;height:3px;border-radius:5px;
- transform:translateX(-50%);top:-2px;background:#effcff;box-shadow:0 0 6px #cbebff,0 0 14px #b4e7ff
-}
-#reels:not(.arrows) .reel-focus::after{top:auto;bottom:-2px}
+#reels::before{top:4px;transform:translateX(-50%)}
+#reels::after{bottom:4px;transform:translateX(-50%) rotate(180deg)}
 .reel:not(.spinning):not(:has(.landed)) .reel-slot:nth-child(3),.reel-slot.landed{transform:scale(1.1)}
 .landed{animation:win .44s ease-in-out both}
 @keyframes win{0%{transform:scale(1)}55%{transform:scale(1.15)}100%{transform:scale(1.1)}}
-#reels:not(.arrows) .reel:has(.landed) .reel-focus{border-color:var(--ice);box-shadow:0 0 18px #caf3ff67,inset 0 0 12px #ebfbff2e}
 
 
 body:has(.reward-stage[open]){overflow:hidden}
@@ -493,9 +477,11 @@ main dialog.reward-stage .reward-info .reward-bulk button::after{content:none}
 .multiple{
  display:grid;gap:5px;
  --room:calc((100vh - 298px - var(--floor))/var(--rows) - 5px);
- --gutter:clamp(var(--min-gutter,7px),calc((var(--room) - var(--app-width)/var(--slots))/2),19px)
+ --gutter:clamp(5px,calc((var(--room) - var(--app-width)/var(--slots))/2),19px)
 }
 .multiple .panel.reel{margin:0;padding:var(--gutter) 0;border-radius:19px}
+.multiple .reel:first-child{padding-top:max(14px,var(--gutter))}
+.multiple .reel:last-child{padding-bottom:max(14px,var(--gutter))}
 .multiple .reel-slot .art{max-width:clamp(40px,calc(var(--room) - 2*var(--gutter) - 6px),100%)}
 @media(max-height:700px){
  .case-head:has(+ .multiple){margin:8px 0}

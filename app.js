@@ -332,10 +332,9 @@ const reelSlots=5, middleSlot=Math.floor(reelSlots/2)
 function prepareRows(){
  const area=$('#reels')
  area.className=quantity>1?'multiple':''
- area.classList.toggle('arrows',quantity<=3)
  area.style.setProperty('--slots',reelSlots)
  area.style.setProperty('--rows',quantity)
- area.innerHTML='<section class="reel panel" aria-hidden="true"><div class="strip"></div><div class="reel-focus"></div></section>'.repeat(quantity)
+ area.innerHTML='<section class="reel panel" aria-hidden="true"><div class="strip"></div></section>'.repeat(quantity)
  // Alternate balance drops and gifts in the idle preview only.
  const pool=caseList[currentCase].pool
  const cash=pool.filter(isCash),items=pool.filter(id=>!isCash(id))

@@ -220,15 +220,16 @@ dialog .case-art{max-width:260px;margin:auto}
  --frost:blur(8px) saturate(155%);
  background:var(--surface);box-shadow:var(--rim)}
 
-/* Frosted case tiles */
-body:has(.case-card) #frost{opacity:.81}
-button.case-card{--case-tint:.1}
-button.case-card,.empty-gift{
- border:1px solid transparent;border-radius:22px;overflow:hidden;
- background:linear-gradient(145deg,#edf5ff20,transparent 48%,#b4c1ce0d),rgba(112,121,133,var(--case-tint,.18));
+/* Match both the tint and the blurred wallpaper across card collections. */
+body:has(.case-card,.owned,.hero,.referrals) #frost{opacity:.81}
+button.case-card,.empty-gift,.tile.owned,.panel.hero,.panel.referrals{
+ background:linear-gradient(145deg,#edf5ff20,transparent 48%,#b4c1ce0d),rgba(112,121,133,var(--case-tint,.1));
  --frost:blur(15px) saturate(.72);
- -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
- border-color:#deeeff38;box-shadow:inset 0 1px 1px #fff2,inset 0 -1px 8px #cceaff09
+ -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)
+}
+button.case-card,.empty-gift{
+ border:1px solid #deeeff38;border-radius:22px;overflow:hidden;
+ box-shadow:inset 0 1px 1px #fff2,inset 0 -1px 8px #cceaff09
 }
 .case-card::before,.case-card::after{
  content:"";position:absolute;pointer-events:none;
@@ -237,7 +238,7 @@ button.case-card,.empty-gift{
  -webkit-mask:var(--motif) center/contain no-repeat;mask:var(--motif) center/contain no-repeat
 }
 .case-card::after{left:auto;right:4%;top:42%;width:15%;transform:rotate(24deg);opacity:.78;z-index:-1}
-@media(prefers-contrast:more){button.case-card{background-color:#202935}}
+@media(prefers-contrast:more){button.case-card,.tile.owned,.panel.hero,.panel.referrals{background-color:#202935}}
 .case-card.holiday{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 2 4 11h4l-6 7h20l-6-7h4Z M12 18v4'/%3E%3C/svg%3E")}
 .case-card.ice{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-1-1-4M17 19l-1-4 4-1M4 14l4 1-1 4M17 5l-1 4 4 1'/%3E%3C/svg%3E")}
 .case-card.poor{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M2 7l6 5-6 5ZM8 12h14l-3-4M19 12l3 4M11 8v8M15 9v6'/%3E%3C/svg%3E")}
@@ -251,6 +252,8 @@ button.case-card,.empty-gift{
 .case-card.free{
  grid-column:1/-1;display:grid;grid-template-columns:50% 1fr;grid-template-rows:1fr 1fr;
  align-items:center;gap:10px;padding:8px 5% 8px 3%;
+}
+.case-card.free,.owned{
  --motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' d='M3 8h18v4H3zM5 12v9h14v-9M12 21V8C-1 8 8-5 12 8C16-5 25 8 12 8Z'/%3E%3C/svg%3E")
 }
 .case-card.free::before{width:9%;left:3%;top:9%}
@@ -481,8 +484,12 @@ dialog:has(.sort-options) h2{margin:0 28px 14px;font-size:17px;line-height:24px}
 #close:focus-visible{box-shadow:var(--rim),inset 0 0 9px #fff4}
 .sort-options,.owned{display:flex;flex-direction:column;gap:7px}
 .sort-options button{width:100%}
-body:has(.owned) #frost{opacity:.91}
-.owned{padding:7px 8px 10px;text-align:center;min-width:0;background-color:#0410226b}
+.owned{padding:7px 8px 10px;text-align:center;min-width:0;isolation:isolate;text-shadow:0 1px 3px #0009}
+.owned .case-pattern{bottom:auto;aspect-ratio:1.24}
+.owned .case-pattern i:first-child{left:6%;top:8%;width:16%;transform:rotate(-22deg)}
+.owned .case-pattern i:nth-child(2){left:auto;right:4%;top:40%;width:10%}
+.owned .case-pattern i:nth-child(3){left:4%;bottom:14%;width:11%}
+.owned .case-pattern i:last-child{right:7%;bottom:3%;width:14%;transform:rotate(24deg)}
 .inventory-popup:has(.sale-confirm){background-color:#070f1c80}
 .inventory-popup:has(.sale-confirm)::backdrop{background:#000a}
 main .owned-details{font-weight:650;font-size:14px;padding:0 0 2px;flex:1}

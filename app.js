@@ -488,9 +488,10 @@ function resolvePrize(keep,index){
   spinReady()
  })
 }
+const cardPattern='<span class="case-pattern" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'
 function cases(){
  const gram=$('#fund svg').outerHTML
- const cards=caseList.map((c,i)=>btn('case:'+i,'<span class="case-pattern" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'+caseArt(c)+(c.style==='free'?'<span class="free-title">'+c.title+'</span>':'')+'<span class="case-price">'+(c.price==null?c.title:c.price+gram)+'</span>','case-card '+c.style))
+ const cards=caseList.map((c,i)=>btn('case:'+i,cardPattern+caseArt(c)+(c.style==='free'?'<span class="free-title">'+c.title+'</span>':'')+'<span class="case-price">'+(c.price==null?c.title:c.price+gram)+'</span>','case-card '+c.style))
  return '<h1>Кейсы</h1><div class="grid">'+cards.join('')+'</div>'+note
 }
 function home(){return '<div class="grid games" role="group" aria-label="Соло-игры">'+games.map((g,i)=>'<button aria-label="'+g+'" class="game g'+i+'" data-act="game:'+i+'"></button>').join('')+'</div>'+note}
@@ -499,7 +500,7 @@ function tile(value,action){
  const i=index===null?value:demo.kept[index].id
  const details='<div class="owned-details">'+art(i)+'<span>'+names[i]+'</span></div>'
  if(action!=='item')return '<div class="tile">'+btn(action+':'+i,art(i)+names[i]+'<br>'+demoValues[i]+' GRAM')+'</div>'
- return '<div class="tile owned" data-copy="'+index+'">'+details+
+ return '<div class="tile owned" data-copy="'+index+'">'+cardPattern+details+
   '<button aria-label="Избранное" aria-pressed="'+Boolean(demo.kept[index].starred)+'" data-act="star:'+index+'" class="heart">'+icon('heart')+'</button>'+
   '<b>'+demoValues[i]+' GRAM</b>'+btn('resell:'+index,'Продать')+btn('use:'+i,'Апгрейд')+'</div>'
 }

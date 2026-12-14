@@ -496,7 +496,11 @@ main .owned-details{font-weight:650;font-size:14px;padding:0 0 2px;flex:1}
 .owned .art{width:80%;margin:6px auto}
 .owned span:not(.art){overflow-wrap:anywhere}
 .owned>b{color:var(--ice);font-size:14px;margin-bottom:3px}
-main .owned button:not(:first-child,.heart){font-size:13px;padding:6px;min-height:36px}
+main .tile.owned button:not(.heart){
+ font-size:13px;font-weight:750;padding:6px;min-height:36px;
+ color:var(--ice);text-shadow:0 0 9px #def6ff66,0 1px 3px #0006;
+ box-shadow:var(--rim),inset 0 0 0 1px #effaff88,inset 0 0 9px #ecf8ff20,0 0 7px #def6ff33
+}
 main .owned .heart{width:32px;height:32px;top:6px;right:6px}
 main .inventory-empty{text-wrap:balance;padding-inline:12px;display:grid;place-items:center;text-align:center;margin:0;min-height:max(100px,calc(100dvh - 274px - env(safe-area-inset-bottom)));color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
 

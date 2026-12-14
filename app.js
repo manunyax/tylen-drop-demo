@@ -97,6 +97,33 @@ function inventoryPress(button){
   {transform:'scale(1)',opacity:1}
  ],{duration:190,easing:'cubic-bezier(.2,.7,.25,1)'})
 }
+// One clipped wallpaper blur keeps the cards consistent even in WebViews that
+// accept backdrop-filter but render it as transparent. No scroll listeners.
+const frost=$('#frost'),shapes=$('#glass-shapes')
+const resizeGlass=new ResizeObserver(()=>{
+ const rects=Array.from(main.querySelectorAll('.frosted'),el=>{
+  // Layout offsets ignore the temporary transforms used by sorting and sales.
+  let x=0,y=0
+  for(let node=el;node&&node!==document.body;node=node.offsetParent){
+   x+=node.offsetLeft
+   y+=node.offsetTop
+  }
+  const width=el.offsetWidth,height=el.offsetHeight
+  const radius=Math.min(width/2,height/2,parseFloat(getComputedStyle(el).borderTopLeftRadius))
+  return '<rect x="'+x+'" y="'+y+'" width="'+width+'" height="'+height+'" rx="'+radius+'"/>'
+ })
+ shapes.innerHTML=rects.join('')
+ frost.hidden=!rects.length
+})
+function trackGlass(){
+ resizeGlass.disconnect()
+ resizeGlass.observe(document.body)
+ const panels=main.querySelectorAll('.case-card,.empty-gift,.panel,.tile,:scope > button,:scope > .row button,.spin-options button,.spin-btn,.pick')
+ panels.forEach(el=>{
+  el.classList.add('frosted')
+  resizeGlass.observe(el)
+ })
+}
 function go(i){rolling?.cancel();rolling=null;prize=null;currentCase=null;tab=i;dialog.close();render();scrollTo(0,0)}
 function render(){
  updateDemoBalance()
@@ -108,6 +135,7 @@ function render(){
  bar.querySelector('[aria-current]')?.removeAttribute('aria-current')
  bar.children[tab]?.setAttribute('aria-current','page')
  main.innerHTML=[home,cases,upgrade,inventory,profile][tab]()
+ trackGlass()
  const user=tg?.initDataUnsafe?.user
  const label=user?.username?'@'+user.username:user?.first_name||'@polar_guest'
  if(tab===4)$('#user').textContent=label
@@ -238,6 +266,7 @@ function spinReady(){
  $('#spin-actions').innerHTML='<div class="spin-options"><div class="row">'+modes+'</div>'+toggle+'</div>'+
  btn('spin',label,'primary spin-btn')
  document.querySelectorAll('.spin-options button').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('on')))
+ trackGlass()
 }
 function spin(){
  if(rolling||prize!==null||currentCase===null)return

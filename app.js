@@ -34,8 +34,38 @@ let tab=0,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBala
 const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
 const art=i=>i>=4?rewardArt(i):'<span class="art" style="--x:'+(i%2?89:12)+'%;--y:'+(i<2?24:56.2)+'%"></span>'
 const note='<div class="note">Демоверсия · без реальных операций</div>'
-function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||tab||!picker.hidden?'show':'hide']()}
-const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||tab?'show':'hide']()}
+// Follow the system until the user makes an explicit choice on this device.
+const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
+const motionKey='tylen.motionOff'
+let motionOff=systemMotion.matches,customMotion=false
+try{
+ const saved=localStorage.getItem(motionKey)
+ if(saved!==null){motionOff=saved==='1';customMotion=true}
+}catch{}
+const snowPlayback=startSnow($('#sky'),()=>motionOff||!!$('.reward-stage[open]'))
+function syncMotion(){
+ document.documentElement.classList.toggle('no-motion',motionOff)
+ snowPlayback?.()
+ const control=$('[data-act="motion"]')
+ if(control){
+  control.setAttribute('aria-checked',String(motionOff))
+  control.classList.toggle('on',motionOff)
+ }
+ // Complete an in-flight transition if the system preference changes mid-action.
+ if(motionOff)for(const animation of document.getAnimations()){
+  if(animation.playState==='running'&&animation.effect?.getTiming().iterations!==Infinity)animation.finish()
+ }
+}
+systemMotion.addEventListener('change',()=>{
+ if(!customMotion){motionOff=systemMotion.matches;syncMotion()}
+})
+function toggleMotion(){
+ customMotion=true
+ motionOff=!motionOff
+ try{localStorage.setItem(motionKey,motionOff?'1':'0')}catch{}
+ syncMotion()
+}
 function popup(title,body=''){
  dialog.classList.toggle('inventory-popup',tab===3)
  dialog.querySelector('article').innerHTML='<h2>'+title+'</h2>'+body
@@ -52,7 +82,7 @@ function dismissModal(modal,after,delay=0){
   modal.classList.remove('closing')
   after?.()
  }
- if(reduceMotion.matches||(modal===dialog&&!modal.classList.contains('inventory-popup')))return finish()
+ if(motionOff||(modal===dialog&&!modal.classList.contains('inventory-popup')))return finish()
  modal.classList.add('closing')
  const panel=modal.querySelector('.reward-box')||modal
  exit=panel.animate([{opacity:0,transform:'translateY(7px) scale(.978)'}],
@@ -60,7 +90,7 @@ function dismissModal(modal,after,delay=0){
  exit.onfinish=finish
 }
 function inventoryPress(button){
- if(reduceMotion.matches)return
+ if(motionOff)return
  button.animate([
   {transform:'scale(.965)',opacity:.82},
   {transform:'scale(1)',opacity:1}
@@ -212,7 +242,7 @@ function spin(){
  if(rolling||prize!==null||currentCase===null)return
  document.querySelectorAll('#spin-actions button').forEach(b=>b.disabled=true)
  $('.spin-btn').textContent='Крутим…'
- const reduced=reduceMotion.matches
+ const reduced=motionOff
  const animations=[]
  let hold
  const batch=rolling={cancel:()=>{
@@ -228,6 +258,13 @@ function spin(){
   for(let j=5;j<ids.length;j++){
    if(j===last)continue
    while(ids[j]===ids[j-1]||(j===last-1&&ids[j]===ids[last]))ids[j]=pool[(pool.indexOf(ids[j])+1)%pool.length]
+  }
+  winners[n]=ids[last]
+  reelStart[n]=ids.slice(last-2)
+  if(reduced){
+   fillStrip(strip,reelStart[n],2)
+   strip.children[2].classList.add('landed')
+   return
   }
   fillStrip(strip,ids,2)
   const frame=(index,offset,easing='linear')=>({transform:'translateX('+(-100*index-50)+'%)',offset,easing})
@@ -247,19 +284,18 @@ function spin(){
    const winner=strip.children[last]
    if(quick)winner.style.animationDuration='160ms'
    winner.classList.add('landed')
-   reelStart[n]=ids.slice(last-2)
-   winners[n]=ids[last]
    if(--remaining)return
    // Let the last highlighted tile finish settling before covering the reels.
    const landings=[...document.querySelectorAll('#reels .landed')].flatMap(tile=>tile.getAnimations()).filter(anim=>anim.animationName==='win')
    Promise.allSettled(landings.map(a=>a.finished)).then(()=>{
     if(rolling!==batch)return
     hold=setTimeout(()=>{
-     if(rolling===batch&&strip.isConnected)revealRewards(winners,reduced)
+     if(rolling===batch&&strip.isConnected)revealRewards(winners)
     },quick?100:220)
    })
   }
  })
+ if(reduced)revealRewards(winners)
 }
 function rewardActions(id,index){
  const key=index===undefined?'':':'+index
@@ -278,7 +314,7 @@ function selectReward(index){
  stage.querySelector('.reward-info').innerHTML='<small>Подарок '+(index+1)+' из '+prize.length+'</small><h2>'+names[id]+
   '</h2><div class="row">'+rewardActions(id,index)+'</div>'
 }
-function revealRewards(ids,reduced){
+function revealRewards(ids){
  const many=ids.length>1
  const stage=document.createElement('dialog')
  stage.className='reward-stage'+(many?' batch':'')
@@ -297,11 +333,12 @@ function revealRewards(ids,reduced){
  const duration=quick?420:700
  stage.style.setProperty('--reveal',duration+'ms')
  stage.showModal()
+ snowPlayback?.()
  const settle=()=>{
   stage.classList.add('settled')
   stage.querySelector('section').removeAttribute('inert')
  }
- if(reduced){
+ if(motionOff){
   rolling=null
   return settle()
  }
@@ -338,6 +375,7 @@ function resolvePrize(keep,index){
  }
  dismissModal(stage,()=>{
   stage.remove()
+  snowPlayback?.()
   prize=null
   spinReady()
  })
@@ -371,7 +409,7 @@ function inventory(){
 }
 function showSortedInventory(){
  render()
- if(reduceMotion.matches)return
+ if(motionOff)return
  const items=main.querySelector('.grid,.inventory-empty')
  items?.animate([{opacity:.55,transform:'translateY(4px)'},{opacity:1,transform:'none'}],
   {duration:185,easing:'ease-out'})
@@ -385,7 +423,7 @@ function animateInventorySale(index){
  const grid=main.querySelector('.grid')
  const bulk=index===undefined
  const leaving=bulk?grid:grid?.querySelector('[data-copy="'+index+'"]')
- if(!leaving||reduceMotion.matches){
+ if(!leaving||motionOff){
   render()
   if(bulk)scrollTo(0,0)
   return
@@ -416,6 +454,7 @@ function animateInventorySale(index){
   if(!grid.isConnected)return
   const before=rects.filter((_,i)=>i!==sold)
   render()
+  if(motionOff)return
   if(empty){
    scrollTo(0,0)
    main.querySelector('.inventory-empty').animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],enter)
@@ -455,179 +494,31 @@ function profilePattern(kind){
  return '<div class="profile-pattern" aria-hidden="true">'+[0,1,1,0].map(n=>
   '<svg viewBox="0 0 24 24"><path d="'+marks[n]+'"/></svg>').join('')+'</div>'
 }
-// Keep the full-size artwork out of the picker. Only the chosen scene needs decoding.
-const wallpapers=[
- {id:'glass',name:'Glass',base:'#090a10',light:.68},
- {id:'winter',name:'Снежный фьорд',base:'#020b17',light:.61,snow:'fine'},
- {id:'tale',name:'Зимняя сказка',base:'#030b20',light:.54,snow:'tale'},
- {id:'aurora',name:'Сияние',base:'#020913',light:.54},
- {id:'deep',name:'Глубина',base:'#020c16',light:.65},
- {id:'crystal',name:'Кристалл',base:'#030819',light:.55},
- {id:'midnight',name:'Полночь',base:'#070b20',light:.85},
- {id:'frost',name:'Иней',base:'#080d12',light:.67},
- {id:'black',name:'Чёрный',base:'#000000',plain:true},
- {id:'gray',name:'Серый',base:'#333333',plain:true},
- {id:'snow',name:'Снегопад',base:'#000000',plain:true,snow:'fall',description:'Белые снежинки с анимацией'},
- {id:'flakes',name:'Снежинки',base:'#000000',plain:true,snow:'still',description:'Белые снежинки без анимации'},
- {id:'rim',name:'Чёрный иней',base:'#000000',light:.68}
-]
-const picker=$('#wall-picker'),sky=$('#sky'),wallKey='tylen.wallpaper'
-let wallpaper=wallpapers[0],wallRequest=0,stopSnow
-try{
- const saved=localStorage.getItem(wallKey)
- wallpaper=wallpapers.find(w=>w.id===saved)||wallpaper
-}catch{}
-const wallParam=new URLSearchParams(location.search).get('backgrounds')
-const previewWall=wallpapers.find(w=>w.id===wallParam)
-if(previewWall)wallpaper=previewWall
-let wallTarget=wallpaper
-function rememberWall(){
- try{localStorage.setItem(wallKey,wallpaper.id)}catch{}
-}
-function swatch(w){
- let art=''
- if(!w.plain)art='<img alt="" src="wallpapers/thumbs/'+w.id+'.webp">'
- else if(w.snow){
-  art='<svg viewBox="0 0 32 48" fill="white"><path fill="none" stroke="white" stroke-width="1.25" stroke-linecap="round" d="M16 12v18m-8-13 16 8m-16 0 16-8M13 14l3 3 3-3m-6 14 3-3 3 3M8 20l4-1-1-4m10 12-1-4 4-1M8 22l4 1-1 4m10-12-1 4 4 1"/><circle cx="7" cy="8" r="1"/><circle cx="25" cy="12" r="1.5"/><circle cx="7" cy="36" r="1.25"/><circle cx="24" cy="32" r="1"/></svg>'
-  if(w.snow==='fall')art+='<i class="play-mark"></i>'
- }
- return '<span class="swatch" aria-hidden="true" style="background-color:'+w.base+'">'+art+'</span>'
-}
-function wallButton(){
- return '<button class="wall-button" data-act="wallPicker" aria-controls="wall-picker" aria-expanded="'+!picker.hidden+'">'+
-  swatch(wallpaper)+'Фон приложения<span class="wall-label">'+wallpaper.name+'</span>'+
-  '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
-}
-function wallColor(){
- document.documentElement.style.backgroundColor=wallpaper.base
- sky.style.backgroundColor=wallpaper.base
- $('meta[name="theme-color"]').content=wallpaper.base
- if(tg?.isVersionAtLeast('6.9')){tg.setHeaderColor(wallpaper.base);tg.setBackgroundColor(wallpaper.base)}
-}
-function updatePicker(){
- $('#wall-name').textContent=wallpaper.name
- for(const button of $('#wall-options').children)button.setAttribute('aria-pressed',button.dataset.act==='wall:'+wallpaper.id)
- const trigger=$('.wall-button')
- if(trigger){
-  trigger.setAttribute('aria-expanded',!picker.hidden)
-  trigger.querySelector('.wall-label').textContent=wallpaper.name
-  trigger.querySelector('.swatch').outerHTML=swatch(wallpaper)
- }
-}
-async function setWall(w,save=false){
- if(!w)return
- wallTarget=w
- const request=++wallRequest
- if(save&&sky.dataset.wall===w.id){
-  rememberWall()
-  updatePicker()
-  return
- }
- let image
- if(!w.plain){
-  image=new Image()
-  image.alt=''
-  image.className=w.id
-  image.style.setProperty('--level',w.light)
-  image.src=w.id==='glass'?'glass.webp':'wallpapers/'+w.id+'.webp'
-  try{await image.decode()}catch{
-   if(request===wallRequest){
-    wallTarget=wallpaper
-    if(!save&&w!==wallpapers[0])return setWall(wallpapers[0])
-    $('#wall-name').textContent='Фон не загрузился'
-   }
-   return
-  }
-  if(w.id==='rim'){
-   // Paint each edge separately so wide screens keep the fine crystal shapes.
-   const edges=document.createElement('div')
-   edges.className='rim'
-   edges.style.setProperty('--level',w.light)
-   edges.style.setProperty('--rim-image','url("'+image.src+'")')
-   image=edges
-  }
- }
- // A slow image must never replace a more recent choice.
- if(request!==wallRequest)return
- wallpaper=w
- sky.dataset.wall=w.id
- stopSnow?.()
- stopSnow=null
- const previous=sky.firstElementChild
- sky.replaceChildren(...(image?[image]:[]))
- if(save&&!reduceMotion.matches){
-  const timing={duration:280,easing:'ease-out'}
-  image?.animate([{opacity:0,offset:0}],timing)
-  if(previous){
-   sky.append(previous)
-   const fade=previous.animate([{opacity:0}],{...timing,fill:'forwards'})
-   fade.onfinish=()=>previous.remove()
-  }
- }
- if(w.snow)stopSnow=startSnow(sky,w.snow,reduceMotion)
- wallColor()
- updatePicker()
- if(save)rememberWall()
-}
-function stepWall(step){
- const n=wallpapers.length
- setWall(wallpapers[(wallpapers.indexOf(wallTarget)+step+n)%n],true)
-}
-function peekWall(on){
- document.body.classList.toggle('wall-only',on)
- const eye=$('[data-act="peek"]')
- eye.setAttribute('aria-pressed',on)
- eye.setAttribute('aria-label',on?'Показать интерфейс':'Скрыть интерфейс')
-}
-function showPicker(open){
- if(open&&!$('#wall-options').children.length){
-  $('#wall-options').innerHTML=wallpapers.map(w=>'<button data-act="wall:'+w.id+'" aria-label="'+w.name+'" title="'+(w.description||w.name)+'">'+swatch(w)+'</button>').join('')
- }
- peekWall(false)
- picker.hidden=!open
- document.body.classList.toggle('choosing-wall',open)
- updatePicker()
- backState()
- if(open)$('#wall-options [aria-pressed="true"]').focus({preventScroll:true})
- else $('.wall-button')?.focus({preventScroll:true})
-}
 function back(){
  if($('.reward-stage'))return
  if(dialog.open)return dismissModal(dialog)
- if(document.body.classList.contains('wall-only'))return peekWall(false)
- if(!picker.hidden)return showPicker(false)
  go(currentCase===null?0:1)
 }
-document.addEventListener('keydown',e=>{
- if(picker.hidden||document.querySelector('dialog[open]'))return
- if(e.key==='Escape')back()
- if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
-  e.preventDefault()
-  stepWall(e.key==='ArrowRight'?1:-1)
- }
-})
 function profile(){
  return '<section class="panel center hero" aria-label="Профиль">'+profilePattern('hero')+
   '<span class="portrait"></span><h2 id="user"></h2><div class="row">'+
   '<div><b>0</b><br><small>Общий объём</small></div><div><b>0</b><br><small>Лучший выигрыш</small></div></div></section>'+
-  '<div class="row">'+btn('fund','Пополнить','profile-fund')+'</div>'+wallButton()+'<h2>Реферальная программа</h2>'+
+  '<div class="row">'+btn('fund','Пополнить','profile-fund')+'</div>'+
+  '<button class="motion-toggle'+(motionOff?' on':'')+'" data-act="motion" role="switch" aria-checked="'+motionOff+'">'+
+  'Отключить анимации<span class="switch" aria-hidden="true"></span></button>'+
+  '<h2>Реферальная программа</h2>'+
   '<div class="panel referrals">'+profilePattern('referrals')+
   '<div class="row"><div><small>Заработано</small><br><b>0</b></div><div><small>Рефералы</small><br><b>0</b></div></div>'+
   '<p>Объём рефералов · <b>0</b></p>'+btn('invite','Пригласить друзей','primary')+'</div>'+note
 }
 function preview(title){popup(title,'<p>Этот раздел пока доступен только для просмотра.</p>'+note)}
 document.addEventListener('click',e=>{
- if(document.body.classList.contains('wall-only')&&!picker.contains(e.target))return peekWall(false)
  const b=e.target.closest('[data-act]');if(!b)return
  if(b.closest('dialog.closing'))return
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
  if(a==='sort'||a==='sellInventory'||b.closest('.inventory-popup'))inventoryPress(b)
  switch(a){
- case 'wallPicker':return showPicker(picker.hidden)
- case 'wallStep':return stepWall(i)
- case 'peek':return peekWall(!document.body.classList.contains('wall-only'))
- case 'wallDone':rememberWall();return showPicker(false)
- case 'wall':return setWall(wallpapers.find(w=>w.id===v),true)
+ case 'motion':return toggleMotion()
  case 'tab':return go(i)
  case 'case':return enterCase(i)
  case 'count':if(!rolling&&prize===null){quantity=i;prepareRows()
@@ -694,13 +585,11 @@ function connect(){
  if(!tg)return
  tg.ready();tg.expand()
  if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(back)
- wallColor()
+ if(tg.isVersionAtLeast('6.9')){tg.setHeaderColor('#030b20');tg.setBackgroundColor('#030b20')}
  render()
 }
-setWall(wallpaper)
+syncMotion()
 render()
-if(wallParam==='1'||previewWall)showPicker(true)
-if(previewWall)peekWall(true)
 if(document.readyState==='complete')connect();else window.addEventListener('load',connect,{once:true})
 // Follow a horizontal drag without navigating until the user lets go.
 const dock=$('nav')
@@ -714,9 +603,10 @@ function pressedIcon(index){
 }
 function follow(e){
  const x=Math.max(0,Math.min(3,(e.clientX-drag.left)/drag.step))
+ drag.index=Math.round(x)
+ if(motionOff)return
  dock.style.setProperty('--pos',x*100+'%')
  dock.style.setProperty('--light',18+(x%1)*64+'%')
- drag.index=Math.round(x)
  pressedIcon(drag.index)
 }
 dock.addEventListener('pointerdown',e=>{
@@ -726,6 +616,7 @@ dock.addEventListener('pointerdown',e=>{
  const bounds=dock.firstElementChild.getBoundingClientRect()
  drag={id:e.pointerId,x:e.clientX,left:bounds.left+bounds.width/2,step:bounds.width,index:Number(item.dataset.act.split(':')[1])}
  item.setPointerCapture(e.pointerId)
+ if(motionOff)return
  pressedIcon(drag.index)
  dock.style.setProperty('--pos',drag.index*100+'%')
  dock.classList.add('pressed')

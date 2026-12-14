@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{color-scheme:dark;--ice:#e2f5ff;--floor:max(12px,env(safe-area-inset-bottom),var(--tg-content-safe-area-inset-bottom,0px));background:#090a10;color:#fafbff;font:15px system-ui,sans-serif}
+:root{color-scheme:dark;--ice:#e2f5ff;--floor:max(12px,env(safe-area-inset-bottom),var(--tg-content-safe-area-inset-bottom,0px));background:#030b20;color:#fafbff;font:15px system-ui,sans-serif}
 body{max-width:530px;margin:auto;padding:calc(14px + var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px)) 14px calc(96px + var(--floor))}
 button{font:inherit;color:inherit;cursor:pointer;background:#171922;border:0;border-radius:16px;padding:12px;font-weight:650;transition:transform .15s}
 button:active{transform:scale(.97)}button:disabled{opacity:.48;cursor:default}
@@ -21,37 +21,24 @@ p,small,.muted{color:#a7afc1;line-height:1.55}.center{text-align:center}.row>*{f
 .dial{width:min(90%,340px);aspect-ratio:656/407;margin:12px auto;position:relative;left:8%;background:url(upgrade.webp) 72% 8.67%/143.45% auto}
 .pick .art{width:65px}.note{font-size:12px;text-align:center;margin:15px 0;color:#8f99ab}
 main{animation:appear .24s ease-out}@keyframes appear{from{opacity:.5;transform:translateY(4px)}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-
-/* Glass */
-html{background:#080a10}
-#sky{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
-#sky :is(img,canvas){position:absolute;inset:0;width:100%;height:100%;margin:auto}
-#sky img,#sky .rim{opacity:var(--level);transition:opacity .28s}
-#sky .rim{position:absolute;inset:0}
-#sky .rim::before,#sky .rim::after{
- content:"";position:absolute;top:0;bottom:0;width:min(50%,27vh);
- background:var(--rim-image) left center/200% 100% no-repeat;
- --cut:linear-gradient(to right,#000 40%,transparent 85%);
- -webkit-mask-image:var(--cut);mask-image:var(--cut)
+html.no-motion,html.no-motion *,html.no-motion *::before,html.no-motion *::after,html.no-motion dialog::backdrop{
+ animation:none!important;transition:none!important;scroll-behavior:auto!important
 }
-#sky .rim::before{left:0}
-#sky .rim::after{right:0;background-position:right center;--cut:linear-gradient(to left,#000 40%,transparent 85%)}
-body.wall-only #sky .rim{opacity:1}
-#sky :is(.winter,.tale){object-fit:cover}
-#sky .tale{object-position:center 65%}
-body.wall-only #sky :is(.winter,.tale){opacity:.94}
-body:not(.wall-only) #sky canvas{opacity:.79}
+html.no-motion button:active,html.no-motion nav button.held .symbol{transform:none}
+
+/* Winter Tale */
+#sky{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden;background:#030b20}
+#sky :is(img,canvas){position:absolute;inset:0;width:100%;height:100%;margin:auto}
+#sky img{opacity:.54;object-fit:cover;object-position:center 65%}
+#sky canvas{opacity:.79}
 @media(max-aspect-ratio:3/4){
- body:not(.wall-only) #sky .tale{
+ #sky img{
   --shade:radial-gradient(circle at 13% 5%,transparent 38px,#000 106px);
   -webkit-mask-image:var(--shade);mask-image:var(--shade)
  }
 }
 @media(min-aspect-ratio:3/4){
- #sky .glass{object-fit:cover}
- #sky :is(img:not(.glass),canvas:not(.mono)){max-width:max(700px,88vh);-webkit-mask-image:linear-gradient(90deg,transparent,#000 17% 83%,transparent);mask-image:linear-gradient(90deg,transparent,#000 17% 83%,transparent)}
- body.wall-only #sky :is(.winter,.tale,canvas:not(.mono)){max-width:47.37vh;max-width:47.37dvh;-webkit-mask-image:none;mask-image:none}
+ #sky :is(img,canvas){max-width:max(700px,88vh);-webkit-mask-image:linear-gradient(90deg,transparent,#000 17% 83%,transparent);mask-image:linear-gradient(90deg,transparent,#000 17% 83%,transparent)}
 }
 .note{color:#c4cbd8;text-shadow:0 1px 4px #000}
 
@@ -167,8 +154,7 @@ nav .glass-fill{stroke-width:.55}
 nav button.held .symbol{transform:translateY(-2px) scale(1.17);transition:transform .14s cubic-bezier(.2,1.3,.5,1)}
 nav.pressed button:not(.held) .symbol{transition:none}
 @media(max-width:360px){nav{width:94%}.row button{font-size:12px;gap:3px}.panel{padding:12px}.row .symbol{width:15px}}
-@media(prefers-reduced-motion:reduce){nav::before,nav button.held .symbol,nav button .symbol{transition:none}}
-@media(prefers-reduced-transparency:reduce){nav,.panel,.tile,header button,main button:not(.game,.case-card){background-color:rgba(13,23,37,.68)}
+@media(prefers-reduced-transparency:reduce){nav,.panel:not(.reel),.tile,header button,main button:not(.game,.case-card){background-color:rgba(13,23,37,.68)}
  nav{--frost:blur(19px)}}
 body button:enabled:is(:active,:focus-visible,.on,.held,[aria-pressed=true],[aria-current=page]),#fund:active,
 main button[data-act="fund"]:active{
@@ -197,8 +183,8 @@ dialog .case-art{max-width:260px;margin:auto}
  position:relative;display:flex;align-items:center;justify-content:center;gap:5px;
  width:100%;min-height:34px;border-radius:60px;font-size:15px;font-weight:800;
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
- --frost:blur(7px) saturate(160%) brightness(.83);
- background:linear-gradient(172deg,#f0f8ff18,transparent 49%,#d3efff09),#07101b30;
+ --frost:blur(7px) saturate(115%);
+ background:linear-gradient(168deg,#fff2,transparent 52%,#fff1),#11192429;
  box-shadow:inset 0 1px 1px #fff4,inset 0 -1px 1px #fafcff38,inset 0 0 0 1px #d3ecff1c,
    inset 0 0 12px #c6ecff13,0 6px 22px #0005}
 
@@ -206,7 +192,8 @@ dialog .case-art{max-width:260px;margin:auto}
 button.case-card,.empty-gift{
  border:1px solid transparent;border-radius:22px;overflow:hidden;
  background:linear-gradient(145deg,#edf5ff20,transparent 48%,#b4c1ce0d),rgba(112,121,133,.18);
- -webkit-backdrop-filter:blur(15px) saturate(.72);backdrop-filter:blur(15px) saturate(.72);
+ --frost:blur(15px) saturate(.72);
+ -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
  border-color:#deeeff38;box-shadow:inset 0 1px 1px #fff2,inset 0 -1px 8px #cceaff09
 }
 .case-card::before,.case-card::after{
@@ -216,7 +203,7 @@ button.case-card,.empty-gift{
  -webkit-mask:var(--motif) center/contain no-repeat;mask:var(--motif) center/contain no-repeat
 }
 .case-card::after{left:auto;right:4%;top:42%;width:15%;transform:rotate(24deg);opacity:.78;z-index:-1}
-@media(prefers-reduced-transparency:reduce){button.case-card{background:#202935}}
+@media(prefers-contrast:more){button.case-card{background-color:#202935}}
 .case-card.holiday{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 2 4 11h4l-6 7h20l-6-7h4Z M12 18v4'/%3E%3C/svg%3E")}
 .case-card.ice{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-1-1-4M17 19l-1-4 4-1M4 14l4 1-1 4M17 5l-1 4 4 1'/%3E%3C/svg%3E")}
 .case-card.poor{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M2 7l6 5-6 5ZM8 12h14l-3-4M19 12l3 4M11 8v8M15 9v6'/%3E%3C/svg%3E")}
@@ -247,35 +234,46 @@ body main button:enabled:is([data-act="quick"],[data-act="fast"]){font-weight:80
 .case-head{position:relative;display:grid;place-items:center;margin:20px 0 16px;min-height:40px}
 .case-head h1{margin:0;font-size:22px;text-transform:uppercase}
 .empty-gift{aspect-ratio:1/1.16}
-.panel.reel{overflow:hidden;padding:18px 0;position:relative;background:radial-gradient(ellipse at center,#34698c66,transparent 65%),#0b1725a6}
+/* One frosted window for the whole reel. Moving tiles only need inexpensive highlights. */
+.panel.reel{
+ overflow:hidden;padding:18px 0;position:relative;
+ --frost:blur(15px) saturate(.86);
+ background:linear-gradient(150deg,#ffffff22,transparent 43%,#ffffff0d),#7f879728;
+ box-shadow:inset 0 1px 1px #fff6,inset 0 -1px 1px #fff3,inset 0 0 0 1px #ffffff36,
+  inset 0 0 16px #ffffff12,0 6px 16px #0002
+}
 .strip{display:flex;width:31%;margin-left:50%}
 .reel-slot{flex:none;width:100%;padding:4px}
 .reel-slot .art{width:100%;aspect-ratio:1;border-radius:20px;mask-image:radial-gradient(ellipse closest-side,#000 66%,transparent 98%)}
 .reel:before,.reel.panel:after{content:"";position:absolute;inset:0 auto auto 50%;transform:translateX(-50%);width:18px;height:12px;background:var(--ice);clip-path:polygon(0 0,100% 0,50% 100%);mask:none;border-radius:0;padding:0}
 .reel.panel:after{top:auto;bottom:0;transform:translateX(-50%) rotate(180deg)}
-.landed{background:radial-gradient(ellipse,#8ddfff33,transparent 72%);animation:win .44s ease-in-out both}
+.landed{animation:win .44s ease-in-out both}
 @keyframes win{0%{transform:scale(1)}55%{transform:scale(1.09)}100%{transform:scale(1.045)}}
 #spin-actions .spin-btn{margin:0;color:var(--ice);font-size:16px;background:var(--surface);text-shadow:0 0 9px #def6ff88}
 .reel .strip{position:relative}
 .reel.spinning .strip{will-change:transform}
-.reel .reel-slot:not(:first-child){border-left:1px solid #d6f1ff19}
-.reel .reel-slot{box-shadow:inset 0 0 18px #9ddfff10;border-radius:16px}
+.reel .reel-slot{
+ border-radius:16px;background:linear-gradient(155deg,#ffffff17,transparent 60%,#ffffff0b);
+ box-shadow:inset 0 1px 1px #ffffff36,inset 0 0 0 1px #ffffff1a,inset 0 0 12px #fff1
+}
+.reel .reel-slot.landed{box-shadow:inset 0 0 0 1.5px var(--ice),inset 0 0 16px #ffffff28,0 0 9px #fff3}
 .reel.spinning:before,.reel.spinning.panel:after{animation:icePulse .55s ease-in-out infinite alternate}
 @keyframes icePulse{to{scale:1.14;opacity:.73}}
 
 
 body:has(.reward-stage[open]){overflow:hidden}
-/* WebKit can skip filters on dialog::backdrop. Blur the layers below the modal instead. */
-body:has(.reward-stage[open]) > :is(header,#sky,main,nav,#wall-picker){
- filter:grayscale(1) blur(18px)
-}
-@media(prefers-reduced-motion:no-preference){
- body > :is(header,#sky,main,nav){transition:filter .18s ease-out}
-}
+/* Filter the scene itself. WebKit does not always blur dialog::backdrop. */
+body:has(.reward-stage[open]) > nav{display:none}
+body:has(.reward-stage[open]) > header{visibility:hidden}
+body:has(.reward-stage[open]) > #sky{filter:blur(13px) saturate(.76);transform:scale(1.09)}
+body:has(.reward-stage[open]) > main{filter:blur(17px)}
+body:has(.reward-stage[open]) > main > :not(.reward-stage){opacity:.22}
+body > :is(#sky,main){transition:filter .2s ease-out}
+body > #sky{transition:filter .2s ease-out,transform .2s ease-out}
 dialog.reward-stage{
- --ice:#fafafa;
+ --ice:#f3fbff;
  --frost:blur(12px);
- --surface:linear-gradient(155deg,#ffffff1f,transparent 52%,#ffffff0d),#ffffff0a;
+ --surface:linear-gradient(150deg,#ffffff2e,transparent 52%,#ffffff14),#ffffff0d;
  --rim:inset 0 1px 1px #ffffff4d,inset 0 -1px 1px #ffffff24,inset 0 0 12px #ffffff0b,0 5px 16px #0003;
  width:100%;height:100%;max-width:none;max-height:none;inset:0;padding:0;
  background:transparent;border:0;border-radius:0;outline:none;box-shadow:none;
@@ -283,12 +281,12 @@ dialog.reward-stage{
 }
 .reward-stage[open]{display:grid;place-items:center}
 .reward-stage::backdrop{
- background:#0009;
+ background:linear-gradient(135deg,#ffffff14,transparent 42%,#ffffff09),#10111430;
  -webkit-backdrop-filter:none;backdrop-filter:none;
  animation:veil .25s ease-out both
 }
 @supports not selector(body:has(dialog[open])){
- .reward-stage::backdrop{background:#080808f5}
+ .reward-stage::backdrop{background:#161b28cc;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 }
 dialog.closing{pointer-events:none}
 dialog.closing::backdrop{animation:shadeOut .16s ease-in both}
@@ -323,7 +321,8 @@ main .reward-stage.batch button.reward-slot[aria-pressed=true]{
  100%{opacity:.64;transform:scale(1)}
 }
 .reward-info{max-width:440px;margin:auto;animation:rewardDetails calc(var(--reveal)*.43) calc(var(--reveal)*.57) cubic-bezier(.22,.65,.3,1) backwards}
-.reward-info small{color:#ccc}
+.reward-info small{color:#e5e9f1}
+.reward-info{text-shadow:0 1px 5px #0006}
 body .reward-stage .art.gram-drop{color:var(--ice)}
 .batch .reward-info{margin-top:22px}
 @keyframes rewardDetails{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
@@ -340,14 +339,9 @@ main .reward-stage .reward-info button:focus-visible{outline-color:var(--ice)}
 main .reward-stage .reward-info button[data-act^="keep"]{border-color:var(--ice)}
 .batch .reward-info h2{min-height:2.4em;line-height:1.2;display:grid;align-items:center;margin-bottom:10px}
 @keyframes veil{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:no-preference){
- .inventory-popup[open]{animation:popupIn .22s cubic-bezier(.22,.7,.24,1) both}
- .inventory-popup[open]:not(.closing)::backdrop{animation:veil .19s ease-out both}
-}
+.inventory-popup[open]{animation:popupIn .22s cubic-bezier(.22,.7,.24,1) both}
+.inventory-popup[open]:not(.closing)::backdrop{animation:veil .19s ease-out both}
 @keyframes popupIn{from{opacity:0;transform:translateY(9px) scale(.955)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){
- dialog::backdrop,.reward-line::before,.reel.spinning::before,.reel.spinning.panel::after{animation:none}
-}
 .reward-art .art,.reel-slot .art{mask-image:radial-gradient(ellipse 50% 43% at 50% 48%,#000 73%,transparent 99%);-webkit-mask-image:radial-gradient(ellipse 50% 43% at 50% 48%,#000 73%,transparent 99%)}
 
 .spin-options{display:flex;gap:8px;margin:12px 0}
@@ -396,9 +390,8 @@ body .art.gram-drop{display:flex;flex-direction:column;justify-content:center;al
 
 
 #fund svg{opacity:1;filter:drop-shadow(0 0 4px #e2f5ff99)}
-#sky:has(.deep)~header #fund{background-color:#03142485}
-#sky:has(.winter,.tale)~main :is(.panel,.tile,.wall-button,.profile-fund){background-color:#04102280}
-#sky:has(.winter,.tale)~nav{background-color:#05132485}
+main :is(.panel:not(.reel),.tile,.motion-toggle,.profile-fund){background-color:#04102280}
+nav{background-color:#05132485}
 .games,.panel.hero{margin-top:16px}
 main .inventory-sale{min-width:0;min-height:44px;font-size:clamp(13px,3.8vw,15px);font-weight:700}
 body main .inventory-sale:enabled{color:var(--ice);text-shadow:0 0 8px #e2f5ff66}
@@ -438,50 +431,10 @@ main .inventory-empty{text-wrap:balance;padding-inline:12px;display:grid;place-i
 .referrals .profile-pattern svg:nth-child(3){left:60%;top:32%}
 .referrals .profile-pattern svg:nth-child(4){right:15%;top:36%}
 
-/* Wallpaper previews stay available over each tab without dimming the app. */
-.swatch{display:block;position:relative;overflow:hidden;background:#000;box-shadow:inset 0 0 0 1px #e2f5ff42}
-.swatch img{display:block;width:100%;height:100%;object-fit:fill}
-.swatch svg{display:block;width:100%;height:100%}
-.swatch .play-mark{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);border:4px solid transparent;border-left:7px solid white;border-right:none}
-.wall-button .play-mark{display:none}
-main .wall-button{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;margin-top:12px;padding:8px 14px 8px 10px;font-size:14px}
-.wall-button .swatch{width:32px;height:32px;border-radius:50%;border:1px solid #d5eeff52}
-.wall-button .wall-label{margin-left:auto;font-size:clamp(11px,3.3vw,13px);font-weight:550}
-@media(max-width:370px){
- main .wall-button{gap:5px;padding-inline:8px;font-size:12px}
- .wall-button .swatch{flex:none;width:26px;height:26px}
+main button.motion-toggle{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;
+ margin-top:12px;padding:10px 16px;font-size:clamp(13px,4.1vw,15px)
 }
-body.choosing-wall{padding-bottom:calc(295px + var(--floor))}
-#wall-picker{
- position:fixed;z-index:4;bottom:calc(80px + var(--floor));left:50%;transform:translateX(-50%);
- width:min(calc(100% - 24px),428px);padding:6px 12px 13px;border-radius:25px;
- background:linear-gradient(155deg,#d9efff14,transparent 58%),#040c16d9;
- border:1px solid #d7efff40;box-shadow:var(--rim),0 8px 30px #0007;
- -webkit-backdrop-filter:blur(19px) saturate(145%);backdrop-filter:blur(19px) saturate(145%);
- transition:bottom .24s ease
-}
-.wall-tools{display:flex;align-items:center;gap:5px;margin-bottom:5px}
-#wall-name{font-size:16px;letter-spacing:-.3px;color:var(--ice);margin:0 auto 0 5px;text-shadow:0 0 9px #def6ff52}
-.wall-tools button{display:grid;place-items:center;min-height:40px;padding:0 10px;background:transparent}
-.wall-tools [data-act="wallDone"]{font-size:13px;box-shadow:var(--rim);background:var(--surface);padding-inline:15px}
-.wall-tools [aria-pressed=false] .slash,.wall-tools .wall-step{display:none}
-#wall-options{display:flex;flex-wrap:wrap;justify-content:center;--gap:clamp(4px,1.6vw,7px);gap:var(--gap)}
-#wall-options button{flex:0 0 calc((100% - 6 * var(--gap))/7);padding:0;background:none;border-radius:11px;min-width:0;height:clamp(46px,14vw,64px)}
-#wall-options .swatch{height:100%;width:100%;border-radius:inherit;border:1px solid #d9eaff36;transition:box-shadow .22s}
-#wall-options [aria-pressed=true] .swatch{border-color:var(--ice);box-shadow:0 0 0 1px var(--ice),0 0 9px #c7ecff66}
-#wall-options [aria-pressed=true]::before,#wall-options [aria-pressed=true]::after{
- content:"";position:absolute;left:50%;z-index:1;transform:translateX(-50%)
-}
-#wall-options [aria-pressed=true]::before{width:17px;height:17px;bottom:5px;border-radius:50%;background:var(--ice);box-shadow:0 1px 5px #0007}
-#wall-options [aria-pressed=true]::after{width:7px;height:3px;bottom:12px;transform:translateX(-50%) rotate(-45deg);border:solid #0b1823;border-width:0 0 2px 2px}
-body.wall-only :is(header,main,nav){visibility:hidden}
-body.wall-only #wall-picker{bottom:calc(4px + var(--floor));width:min(264px,90%);padding:3px;border-radius:32px}
-body.wall-only :is(#wall-options,[data-act="wallDone"]){display:none}
-body.wall-only .wall-tools{margin:0;gap:0}
-body.wall-only .wall-step{display:grid;width:44px;height:44px}
-body.wall-only #wall-name{flex:1;margin:0;padding-left:22px;font-size:14px;text-align:center;pointer-events:none}
-body.wall-only [data-act="peek"]{position:absolute;inset:0 44px;padding-left:4px;justify-content:start}
-@media(max-height:460px){
- #wall-options button{height:44px}
- #wall-picker{padding-block:3px 8px}
-}
+.motion-toggle .switch{flex:none;width:38px;height:22px;padding:3px}
+.motion-toggle .switch::before{width:16px;height:16px;box-shadow:0 1px 4px #0004}
+.motion-toggle.on .switch::before{transform:translateX(16px)}

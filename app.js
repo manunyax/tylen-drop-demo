@@ -407,7 +407,12 @@ function selectReward(index){
  const id=prize[index]
  if(id==null)return
  const stage=$('.reward-stage')
- stage.querySelectorAll('.reward-slot').forEach((el,i)=>{
+ const slots=stage.querySelectorAll('.reward-slot')
+ if(slots[index].getAttribute('aria-pressed')==='true')return
+ const preview=stage.querySelector('.reward-preview')
+ if(preview.firstChild)preview.classList.add('swapping')
+ preview.replaceChildren(slots[index].firstElementChild.cloneNode(true))
+ slots.forEach((el,i)=>{
   el.setAttribute('aria-pressed',i===index)
   el.disabled=prize[i]===null
  })
@@ -423,7 +428,8 @@ function revealRewards(ids){
   const content='<span class="reward-art">'+art(id)+'</span>'
   return many?'<button class="reward-slot" aria-label="'+names[id]+'" data-act="reward:'+i+'">'+content+'</button>':'<div class="reward-slot">'+content+'</div>'
  }).join('')
- stage.innerHTML='<section class="reward-box" inert><div class="reward-line">'+slots+'</div><div class="reward-info" aria-live="polite"></div></section>'
+ const display=many?'<div class="reward-preview" aria-hidden="true"></div><div class="reward-picks">'+slots+'</div>':slots
+ stage.innerHTML='<section class="reward-box" inert><div class="reward-line">'+display+'</div><div class="reward-info" aria-live="polite"></div></section>'
  main.append(stage)
  stage.oncancel=e=>e.preventDefault()
  prize=many?ids:ids[0]

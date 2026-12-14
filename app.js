@@ -458,6 +458,8 @@ function profilePattern(kind){
 // Keep the full-size artwork out of the picker. Only the chosen scene needs decoding.
 const wallpapers=[
  {id:'glass',name:'Glass',base:'#090a10',light:.68},
+ {id:'winter',name:'Снежный фьорд',base:'#020b17',light:.61,snow:true},
+ {id:'tale',name:'Зимняя сказка',base:'#030b20',light:.54,snow:true},
  {id:'aurora',name:'Сияние',base:'#020913',light:.54},
  {id:'deep',name:'Глубина',base:'#020c16',light:.65},
  {id:'crystal',name:'Кристалл',base:'#030819',light:.55},
@@ -466,12 +468,18 @@ const wallpapers=[
  {id:'black',name:'Чёрный',base:'#000000'}
 ]
 const picker=$('#wall-picker'),sky=$('#sky'),wallKey='tylen.wallpaper'
-let wallpaper=wallpapers[0],wallRequest=0
+let wallpaper=wallpapers[0],wallRequest=0,stopSnow
 try{
  const saved=localStorage.getItem(wallKey)
  wallpaper=wallpapers.find(w=>w.id===saved)||wallpaper
 }catch{}
+const wallParam=new URLSearchParams(location.search).get('backgrounds')
+const previewWall=wallpapers.find(w=>w.snow&&w.id===wallParam)
+if(previewWall)wallpaper=previewWall
 let wallTarget=wallpaper
+function rememberWall(){
+ try{localStorage.setItem(wallKey,wallpaper.id)}catch{}
+}
 function swatch(w){
  return '<span class="swatch" aria-hidden="true">'+(w.id==='black'?'':'<img alt="" src="wallpapers/thumbs/'+w.id+'.webp">')+'</span>'
 }
@@ -500,6 +508,7 @@ async function setWall(w,save=false){
  wallTarget=w
  const request=++wallRequest
  if(save&&wallpaper===w&&(sky.firstElementChild?.className===w.id||w.id==='black')){
+  rememberWall()
   updatePicker()
   return
  }
@@ -508,7 +517,7 @@ async function setWall(w,save=false){
   image=new Image()
   image.alt=''
   image.className=w.id
-  image.style.opacity=w.light
+  image.style.setProperty('--level',w.light)
   image.src=w.id==='glass'?'glass.webp':'wallpapers/'+w.id+'.webp'
   try{await image.decode()}catch{
    if(request===wallRequest){
@@ -522,20 +531,23 @@ async function setWall(w,save=false){
  // A slow image must never replace a more recent choice.
  if(request!==wallRequest)return
  wallpaper=w
+ stopSnow?.()
+ stopSnow=null
  const previous=sky.firstElementChild
  sky.replaceChildren(...(image?[image]:[]))
  if(save&&!reduceMotion.matches){
   const timing={duration:280,easing:'ease-out'}
-  image?.animate([{opacity:0},{opacity:w.light}],timing)
+  image?.animate([{opacity:0,offset:0}],timing)
   if(previous){
    sky.append(previous)
    const fade=previous.animate([{opacity:0}],{...timing,fill:'forwards'})
    fade.onfinish=()=>previous.remove()
   }
  }
+ if(w.snow)stopSnow=startSnow(sky,w.id==='tale',reduceMotion)
  wallColor()
  updatePicker()
- if(save)try{localStorage.setItem(wallKey,w.id)}catch{}
+ if(save)rememberWall()
 }
 function stepWall(step){
  const n=wallpapers.length
@@ -594,7 +606,7 @@ document.addEventListener('click',e=>{
  case 'wallPicker':return showPicker(picker.hidden)
  case 'wallStep':return stepWall(i)
  case 'peek':return peekWall(!document.body.classList.contains('wall-only'))
- case 'wallDone':return showPicker(false)
+ case 'wallDone':rememberWall();return showPicker(false)
  case 'wall':return setWall(wallpapers.find(w=>w.id===v),true)
  case 'tab':return go(i)
  case 'case':return enterCase(i)
@@ -667,7 +679,8 @@ function connect(){
 }
 setWall(wallpaper)
 render()
-if(new URLSearchParams(location.search).get('backgrounds')==='1')showPicker(true)
+if(wallParam==='1'||previewWall)showPicker(true)
+if(previewWall)peekWall(true)
 if(document.readyState==='complete')connect();else window.addEventListener('load',connect,{once:true})
 // Follow a horizontal drag without navigating until the user lets go.
 const dock=$('nav')

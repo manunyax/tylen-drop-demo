@@ -34,7 +34,7 @@ let tab=0,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBala
 const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
 const art=i=>i>=4?rewardArt(i):'<span class="art" style="--x:'+(i%2?89:12)+'%;--y:'+(i<2?24:56.2)+'%"></span>'
 const note='<div class="note">Демоверсия · без реальных операций</div>'
-function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||tab?'show':'hide']()}
+function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||tab||!picker.hidden?'show':'hide']()}
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
 function popup(title,body=''){
  dialog.classList.toggle('inventory-popup',tab===3)
@@ -455,22 +455,147 @@ function profilePattern(kind){
  return '<div class="profile-pattern" aria-hidden="true">'+[0,1,1,0].map(n=>
   '<svg viewBox="0 0 24 24"><path d="'+marks[n]+'"/></svg>').join('')+'</div>'
 }
+// Keep the full-size artwork out of the picker. Only the chosen scene needs decoding.
+const wallpapers=[
+ {id:'glass',name:'Glass',base:'#090a10',light:.68},
+ {id:'aurora',name:'Сияние',base:'#020913',light:.54},
+ {id:'deep',name:'Глубина',base:'#020c16',light:.65},
+ {id:'crystal',name:'Кристалл',base:'#030819',light:.55},
+ {id:'midnight',name:'Полночь',base:'#070b20',light:.85},
+ {id:'frost',name:'Иней',base:'#080d12',light:.67},
+ {id:'black',name:'Чёрный',base:'#000000'}
+]
+const picker=$('#wall-picker'),sky=$('#sky'),wallKey='tylen.wallpaper'
+let wallpaper=wallpapers[0],wallRequest=0
+try{
+ const saved=localStorage.getItem(wallKey)
+ wallpaper=wallpapers.find(w=>w.id===saved)||wallpaper
+}catch{}
+let wallTarget=wallpaper
+function swatch(w){
+ return '<span class="swatch" aria-hidden="true">'+(w.id==='black'?'':'<img alt="" src="wallpapers/thumbs/'+w.id+'.webp">')+'</span>'
+}
+function wallButton(){
+ return '<button class="wall-button" data-act="wallPicker" aria-controls="wall-picker" aria-expanded="'+!picker.hidden+'">'+
+  swatch(wallpaper)+'Фон приложения<span class="wall-label">'+wallpaper.name+'</span>'+
+  '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
+}
+function wallColor(){
+ document.documentElement.style.backgroundColor=wallpaper.base
+ $('meta[name="theme-color"]').content=wallpaper.base
+ if(tg?.isVersionAtLeast('6.9')){tg.setHeaderColor(wallpaper.base);tg.setBackgroundColor(wallpaper.base)}
+}
+function updatePicker(){
+ $('#wall-name').textContent=wallpaper.name
+ for(const button of $('#wall-options').children)button.setAttribute('aria-pressed',button.dataset.act==='wall:'+wallpaper.id)
+ const trigger=$('.wall-button')
+ if(trigger){
+  trigger.setAttribute('aria-expanded',!picker.hidden)
+  trigger.querySelector('.wall-label').textContent=wallpaper.name
+  trigger.querySelector('.swatch').outerHTML=swatch(wallpaper)
+ }
+}
+async function setWall(w,save=false){
+ if(!w)return
+ wallTarget=w
+ const request=++wallRequest
+ if(save&&wallpaper===w&&(sky.firstElementChild?.className===w.id||w.id==='black')){
+  updatePicker()
+  return
+ }
+ let image
+ if(w.id!=='black'){
+  image=new Image()
+  image.alt=''
+  image.className=w.id
+  image.style.opacity=w.light
+  image.src=w.id==='glass'?'glass.webp':'wallpapers/'+w.id+'.webp'
+  try{await image.decode()}catch{
+   if(request===wallRequest){
+    wallTarget=wallpaper
+    if(!save&&w!==wallpapers[0])return setWall(wallpapers[0])
+    $('#wall-name').textContent='Фон не загрузился'
+   }
+   return
+  }
+ }
+ // A slow image must never replace a more recent choice.
+ if(request!==wallRequest)return
+ wallpaper=w
+ const previous=sky.firstElementChild
+ sky.replaceChildren(...(image?[image]:[]))
+ if(save&&!reduceMotion.matches){
+  const timing={duration:280,easing:'ease-out'}
+  image?.animate([{opacity:0},{opacity:w.light}],timing)
+  if(previous){
+   sky.append(previous)
+   const fade=previous.animate([{opacity:0}],{...timing,fill:'forwards'})
+   fade.onfinish=()=>previous.remove()
+  }
+ }
+ wallColor()
+ updatePicker()
+ if(save)try{localStorage.setItem(wallKey,w.id)}catch{}
+}
+function stepWall(step){
+ const n=wallpapers.length
+ setWall(wallpapers[(wallpapers.indexOf(wallTarget)+step+n)%n],true)
+}
+function peekWall(on){
+ document.body.classList.toggle('wall-only',on)
+ const eye=$('[data-act="peek"]')
+ eye.setAttribute('aria-pressed',on)
+ eye.setAttribute('aria-label',on?'Показать интерфейс':'Скрыть интерфейс')
+}
+function showPicker(open){
+ if(open&&!$('#wall-options').children.length){
+  $('#wall-options').innerHTML=wallpapers.map(w=>'<button data-act="wall:'+w.id+'" aria-label="'+w.name+'" title="'+w.name+'">'+swatch(w)+'</button>').join('')
+ }
+ peekWall(false)
+ picker.hidden=!open
+ document.body.classList.toggle('choosing-wall',open)
+ updatePicker()
+ backState()
+ if(open)$('#wall-options [aria-pressed="true"]').focus({preventScroll:true})
+ else $('.wall-button')?.focus({preventScroll:true})
+}
+function back(){
+ if($('.reward-stage'))return
+ if(dialog.open)return dismissModal(dialog)
+ if(document.body.classList.contains('wall-only'))return peekWall(false)
+ if(!picker.hidden)return showPicker(false)
+ go(currentCase===null?0:1)
+}
+document.addEventListener('keydown',e=>{
+ if(picker.hidden||document.querySelector('dialog[open]'))return
+ if(e.key==='Escape')back()
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+  e.preventDefault()
+  stepWall(e.key==='ArrowRight'?1:-1)
+ }
+})
 function profile(){
  return '<section class="panel center hero" aria-label="Профиль">'+profilePattern('hero')+
   '<span class="portrait"></span><h2 id="user"></h2><div class="row">'+
   '<div><b>0</b><br><small>Общий объём</small></div><div><b>0</b><br><small>Лучший выигрыш</small></div></div></section>'+
-  '<div class="row">'+btn('fund','Пополнить','profile-fund')+'</div><h2>Реферальная программа</h2>'+
+  '<div class="row">'+btn('fund','Пополнить','profile-fund')+'</div>'+wallButton()+'<h2>Реферальная программа</h2>'+
   '<div class="panel referrals">'+profilePattern('referrals')+
   '<div class="row"><div><small>Заработано</small><br><b>0</b></div><div><small>Рефералы</small><br><b>0</b></div></div>'+
   '<p>Объём рефералов · <b>0</b></p>'+btn('invite','Пригласить друзей','primary')+'</div>'+note
 }
 function preview(title){popup(title,'<p>Этот раздел пока доступен только для просмотра.</p>'+note)}
 document.addEventListener('click',e=>{
+ if(document.body.classList.contains('wall-only')&&!picker.contains(e.target))return peekWall(false)
  const b=e.target.closest('[data-act]');if(!b)return
  if(b.closest('dialog.closing'))return
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
  if(a==='sort'||a==='sellInventory'||b.closest('.inventory-popup'))inventoryPress(b)
  switch(a){
+ case 'wallPicker':return showPicker(picker.hidden)
+ case 'wallStep':return stepWall(i)
+ case 'peek':return peekWall(!document.body.classList.contains('wall-only'))
+ case 'wallDone':return showPicker(false)
+ case 'wall':return setWall(wallpapers.find(w=>w.id===v),true)
  case 'tab':return go(i)
  case 'case':return enterCase(i)
  case 'count':if(!rolling&&prize===null){quantity=i;prepareRows()
@@ -536,11 +661,13 @@ function connect(){
  tg=window.Telegram?.WebApp
  if(!tg)return
  tg.ready();tg.expand()
- if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(()=>{if(!$('.reward-stage'))dialog.open?dismissModal(dialog):go(currentCase===null?0:1)})
- if(tg.isVersionAtLeast('6.9')){tg.setHeaderColor('#090a10');tg.setBackgroundColor('#090a10')}
+ if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(back)
+ wallColor()
  render()
 }
+setWall(wallpaper)
 render()
+if(new URLSearchParams(location.search).get('backgrounds')==='1')showPicker(true)
 if(document.readyState==='complete')connect();else window.addEventListener('load',connect,{once:true})
 // Follow a horizontal drag without navigating until the user lets go.
 const dock=$('nav')

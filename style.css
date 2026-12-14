@@ -26,8 +26,11 @@ main{animation:appear .24s ease-out}@keyframes appear{from{opacity:.5;transform:
 /* Glass */
 html{background:#080a10}
 #sky{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
-#sky{background:url(glass.webp) center/100% 100%;opacity:.68}
-@media(min-aspect-ratio:3/4){#sky{background-size:cover}}
+#sky img{position:absolute;inset:0;width:100%;height:100%;margin:auto}
+@media(min-aspect-ratio:3/4){
+ #sky .glass{object-fit:cover}
+ #sky img:not(.glass){max-width:max(700px,88vh);-webkit-mask-image:linear-gradient(90deg,transparent,#000 17% 83%,transparent);mask-image:linear-gradient(90deg,transparent,#000 17% 83%,transparent)}
+}
 .note{color:#c4cbd8;text-shadow:0 1px 4px #000}
 
 
@@ -352,6 +355,7 @@ body .art.gram-drop{display:flex;flex-direction:column;justify-content:center;al
 
 
 #fund svg{opacity:1;filter:drop-shadow(0 0 4px #e2f5ff99)}
+#sky:has(.deep)~header #fund{background-color:#03142485}
 .games,.panel.hero{margin-top:16px}
 main .inventory-sale{min-width:0;min-height:44px;font-size:clamp(13px,3.8vw,15px);font-weight:700}
 body main .inventory-sale:enabled{color:var(--ice);text-shadow:0 0 8px #e2f5ff66}
@@ -390,3 +394,44 @@ main .inventory-empty{text-wrap:balance;padding-inline:12px;display:grid;place-i
 .referrals .profile-pattern svg:nth-child(2){right:6%;top:5%}
 .referrals .profile-pattern svg:nth-child(3){left:60%;top:32%}
 .referrals .profile-pattern svg:nth-child(4){right:15%;top:36%}
+
+/* Wallpaper previews stay available over each tab without dimming the app. */
+.swatch{display:block;position:relative;overflow:hidden;background:#000;box-shadow:inset 0 0 0 1px #e2f5ff42}
+.swatch img{display:block;width:100%;height:100%;object-fit:fill}
+main .wall-button{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;margin-top:12px;padding:8px 14px 8px 10px;font-size:14px}
+.wall-button .swatch{width:32px;height:32px;border-radius:50%;border:1px solid #d5eeff52}
+.wall-button .wall-label{margin-left:auto;font-size:13px;font-weight:550}
+body.choosing-wall{padding-bottom:calc(242px + var(--floor))}
+#wall-picker{
+ position:fixed;z-index:4;bottom:calc(80px + var(--floor));left:50%;transform:translateX(-50%);
+ width:min(calc(100% - 24px),428px);padding:6px 12px 13px;border-radius:25px;
+ background:linear-gradient(155deg,#d9efff14,transparent 58%),#040c16d9;
+ border:1px solid #d7efff40;box-shadow:var(--rim),0 8px 30px #0007;
+ -webkit-backdrop-filter:blur(19px) saturate(145%);backdrop-filter:blur(19px) saturate(145%);
+ transition:bottom .24s ease
+}
+.wall-tools{display:flex;align-items:center;gap:5px;margin-bottom:5px}
+#wall-name{font-size:16px;letter-spacing:-.3px;color:var(--ice);margin:0 auto 0 5px;text-shadow:0 0 9px #def6ff52}
+.wall-tools button{display:grid;place-items:center;min-height:40px;padding:0 10px;background:transparent}
+.wall-tools [data-act="wallDone"]{font-size:13px;box-shadow:var(--rim);background:var(--surface);padding-inline:15px}
+.wall-tools [aria-pressed=false] .slash,.wall-tools .wall-step{display:none}
+#wall-options{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,1.4vw,7px)}
+#wall-options button{padding:0;background:none;border-radius:12px;min-width:0;height:clamp(54px,17vw,80px)}
+#wall-options .swatch{height:100%;width:100%;border-radius:inherit;border:1px solid #d9eaff36;transition:box-shadow .22s}
+#wall-options [aria-pressed=true] .swatch{border-color:var(--ice);box-shadow:0 0 0 1px var(--ice),0 0 9px #c7ecff66}
+#wall-options [aria-pressed=true]::before,#wall-options [aria-pressed=true]::after{
+ content:"";position:absolute;left:50%;z-index:1;transform:translateX(-50%)
+}
+#wall-options [aria-pressed=true]::before{width:17px;height:17px;bottom:5px;border-radius:50%;background:var(--ice);box-shadow:0 1px 5px #0007}
+#wall-options [aria-pressed=true]::after{width:7px;height:3px;bottom:12px;transform:translateX(-50%) rotate(-45deg);border:solid #0b1823;border-width:0 0 2px 2px}
+body.wall-only :is(header,main,nav){visibility:hidden}
+body.wall-only #wall-picker{bottom:calc(4px + var(--floor));width:min(232px,90%);padding:3px;border-radius:32px}
+body.wall-only :is(#wall-options,[data-act="wallDone"]){display:none}
+body.wall-only .wall-tools{margin:0;gap:0}
+body.wall-only .wall-step{display:grid;width:44px;height:44px}
+body.wall-only #wall-name{flex:1;margin:0;padding-left:22px;font-size:14px;text-align:center;pointer-events:none}
+body.wall-only [data-act="peek"]{position:absolute;inset:0 44px;padding-left:4px;justify-content:start}
+@media(max-height:460px){
+ #wall-options button{height:44px}
+ #wall-picker{padding-block:3px 8px}
+}

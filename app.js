@@ -22,6 +22,9 @@ const icons = {
   plus: '<path class="wire" d="M5 14h18M14 5v18"/>',
   close: '<path class="wire" d="M6.5 6.5 21.5 21.5M21.5 6.5l-15 15"/>',
   sort: '<path class="glass-fill" d="M8 2 1 10h5v13a2 2 0 0 0 4 0V10h5ZM20 26l7-8h-5V5a2 2 0 0 0-4 0v13h-5Z"/>',
+  ascending: '<path class="wire" d="M4 20h20M4 14h13M4 8h6"/>',
+  descending: '<path class="wire" d="M4 8h20M4 14h13M4 20h6"/>',
+  check: '<path class="wire" d="m5 14 6 6L23 8"/>',
   bolt: '<path class="glass-fill" d="M17 1.5 4 15q-1 1.8 1.2 1.8h7.3L10.7 26q.7 1 1.8 0l12-14q.7-1.6-1-1.6H16L18.6 2Z"/>',
   wallet: '<rect class="glass-fill" x="2.2" y="5" rx="4" width="23.6" height="18"/><path class="carve" d="M24.5 12h-5a2 2 0 0 0 0 4h5"/><path class="shine" d="M4 10q0-3.4 4-3.4h9"/>'
 }
@@ -165,7 +168,7 @@ const resizeGlass=new ResizeObserver(()=>{
 function trackGlass(){
  resizeGlass.disconnect()
  resizeGlass.observe(document.body)
- const panels=main.querySelectorAll('.case-card,.empty-gift,.panel,.tile,:scope > button,:scope > .row button,.spin-options > button,.spin-btn,.pick')
+ const panels=main.querySelectorAll('.case-card,.empty-gift,.panel,.tile,:scope > button,:scope > .row button:not([data-act="sort"]),.spin-options > button,.spin-btn,.pick')
  panels.forEach(el=>{
   el.classList.add('frosted')
   resizeGlass.observe(el)
@@ -330,6 +333,13 @@ function updateOption(button,on){
  button.classList.toggle('on',on)
  button.setAttribute('aria-pressed',on)
 }
+function chooseQuantity(n){
+ if(rolling||prize!==null||currentCase===null)return
+ quantity=n
+ prepareRows()
+ const overlap=$('.spin-btn').getBoundingClientRect().bottom+14-$('nav').getBoundingClientRect().top
+ if(overlap>0)scrollBy(0,overlap)
+}
 function spinReady(){
  document.querySelectorAll('#reels .strip').forEach((strip,n)=>fillStrip(strip,reelStart[n]))
  const controls=$('#spin-actions')
@@ -338,6 +348,7 @@ function spinReady(){
   const modes=[1,2,3,4,5].map(n=>btn('count:'+n,'×'+n)).join('')
   const toggle=btn('quick',icon('bolt')+'Быстро <span class="switch" aria-hidden="true"></span>')
   controls.innerHTML='<div class="spin-options"><div class="panel spin-count" role="group" aria-label="Количество кейсов">'+modes+'</div>'+toggle+'</div>'+btn('spin','','primary spin-btn')
+  bindLens(controls.querySelector('.spin-count'),()=>quantity-1,index=>chooseQuantity(index+1))
  }
  controls.querySelectorAll('button').forEach(b=>b.disabled=false)
  controls.querySelector('.spin-count').style.setProperty('--pos',(quantity-1)*100+'%')
@@ -529,7 +540,7 @@ function inventory(){
  const ids=demo.kept.map((_,index)=>index).filter(index=>!favorite||demo.kept[index].starred).sort((a,b)=>(demoValues[demo.kept[a].id]-demoValues[demo.kept[b].id])*(reverse?-1:1))
  const label=(favorite?'Избранные':'Цена')+(reverse?' ↓':' ↑')
  return '<div class="row inventory-head" role="group" aria-label="Инвентарь, подарков: '+ids.length+'">'+
-  (ids.length?btn('sellInventory','Продать все · '+inventoryTotal()+' GRAM','inventory-sale'):'')+
+  (ids.length?btn('sellInventory','<span>Продать всё</span><span class="sale-price">'+$('#fund svg').outerHTML+inventoryTotal().toLocaleString('ru-RU')+' GRAM</span>','inventory-sale'):'')+
   '<button data-act="sort" aria-label="Сортировка: '+label+'" aria-haspopup="dialog">'+icon('sort')+'</button></div>'+
   (ids.length?tiles(ids,'item'):'<p class="inventory-empty">'+(favorite?'Нажми на сердечко рядом с подарком, чтобы добавить его сюда.':'Инвентарь пока пуст.')+'</p>')+note
 }
@@ -541,9 +552,11 @@ function showSortedInventory(){
   {id:'inventory-filter',duration:290,easing:settleEase})
 }
 function sortOptions(){
- popup('Сортировка','<div class="sort-options">'+btn('order:0','Сначала дешевле',reverse?'':'on')+
-  btn('order:1','Сначала дороже',reverse?'on':'')+
-  btn('fav',(favorite?'Показать все':'Только избранные'),favorite?'on':'')+'</div>')
+ const option=(action,body,active)=>'<button data-act="'+action+'" class="'+(active?'on':'')+'" aria-pressed="'+active+'">'+body+'</button>'
+ popup('Сортировка','<div class="sort-options">'+
+  option('order:0',icon('ascending')+'Сначала дешевле'+icon('check'),!reverse)+
+  option('order:1',icon('descending')+'Сначала дороже'+icon('check'),reverse)+
+  option('fav','Только избранные <span class="switch" aria-hidden="true"></span>',favorite)+'</div>')
 }
 function animateInventorySale(index){
  const grid=main.querySelector('.grid')
@@ -640,7 +653,7 @@ function profile(){
 function preview(title){popup(title,'<p>Этот раздел пока доступен только для просмотра.</p>'+note)}
 let activePress
 document.addEventListener('pointerdown',e=>{
- if(!e.isPrimary||e.button!==0||e.target.closest('nav'))return
+ if(!e.isPrimary||e.button!==0||e.target.closest('nav,.spin-count'))return
  const button=e.target.closest('button:enabled')
  if(!button)return
  activePress?.end?.(true)
@@ -665,10 +678,7 @@ document.addEventListener('click',e=>{
  case 'motion':return toggleMotion()
  case 'tab':return go(i)
  case 'case':return enterCase(i)
- case 'count':if(!rolling&&prize===null){quantity=i;prepareRows()
-  const overlap=$('.spin-btn').getBoundingClientRect().bottom+14-$('nav').getBoundingClientRect().top
-  if(overlap>0)scrollBy(0,overlap)
- }return
+ case 'count':return chooseQuantity(i)
  case 'quick':if(!rolling&&prize===null){quick=!quick;updateOption(b,quick)}return
  case 'spin':return spin()
  case 'reward':return selectReward(i)
@@ -689,11 +699,11 @@ document.addEventListener('click',e=>{
  case 'sort':return sortOptions()
  case 'order':
   reverse=!!i
-  dialog.querySelectorAll('[data-act^="order:"]').forEach(el=>el.classList.toggle('on',el===b))
+  dialog.querySelectorAll('[data-act^="order:"]').forEach(el=>updateOption(el,el===b))
   return dismissModal(dialog,showSortedInventory,130)
  case 'fav':
   favorite=!favorite
-  b.classList.toggle('on',favorite)
+  updateOption(b,favorite)
   return dismissModal(dialog,showSortedInventory,130)
  case 'sellInventory':return confirmInventorySale()
  case 'cancelInventory':return dismissModal(dialog)
@@ -750,57 +760,56 @@ function connect(){
 syncMotion()
 render()
 if(document.readyState==='complete')connect();else window.addEventListener('load',connect,{once:true})
-// Follow a horizontal drag without navigating until the user lets go.
-const dock=$('nav')
-let drag=null, ignoreClick=false
-dock.addEventListener('click',e=>{
- if(ignoreClick&&e.detail>0)e.stopPropagation()
- ignoreClick=false
-})
-let heldIndex=-1,releaseIcon
-function pressedIcon(index,cancelled=false){
- if(index===heldIndex)return
- releaseIcon?.(cancelled||index!==-1)
- heldIndex=index
- releaseIcon=startPress(dock.children[index])
+// Both selectors preview the drag and commit only on release. Taps use normal clicks.
+function bindLens(bar,current,commit){
+ let drag,ignoreClick=false
+ bar.addEventListener('click',e=>{
+  if(ignoreClick&&e.detail>0)e.stopPropagation()
+  ignoreClick=false
+ })
+ bar.addEventListener('pointerdown',e=>{
+  const item=e.target.closest('button:enabled')
+  if(!item||!e.isPrimary||e.button!==0||drag)return
+  ignoreClick=false
+  const bounds=bar.getBoundingClientRect(),pad=parseFloat(getComputedStyle(bar).paddingLeft)
+  const step=(bounds.width-2*pad)/bar.childElementCount
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:bounds.left+pad+step/2,step,
+   index:Array.prototype.indexOf.call(bar.children,item),release:startPress(item)}
+  item.setPointerCapture(e.pointerId)
+ })
+ function position(x){
+  return Math.max(0,Math.min(bar.childElementCount-1,(x-drag.left)/drag.step))
+ }
+ bar.addEventListener('pointermove',e=>{
+  if(e.pointerId!==drag?.id)return
+  if(!drag.moved&&Math.abs(e.clientX-drag.x)<=Math.max(6,Math.abs(e.clientY-drag.y)))return
+  drag.moved=true
+  const x=position(e.clientX),index=Math.round(x)
+  bar.classList.add('pressed')
+  bar.style.setProperty('--pos',(motionOff?index:x)*100+'%')
+  bar.style.setProperty('--light',18+(x%1)*64+'%')
+  if(index!==drag.index){
+   drag.release?.(true)
+   drag.index=index
+   drag.release=startPress(bar.children[index])
+  }
+ })
+ // Keep a horizontal swipe from triggering inertial scrolling and swallowing the next tap.
+ bar.addEventListener('touchmove',e=>{
+  if(drag?.moved&&e.cancelable)e.preventDefault()
+ },{passive:false})
+ function finish(e){
+  if(e.pointerId!==drag?.id)return
+  const moved=drag.moved,accepted=e.type==='pointerup'&&!bar.firstElementChild.disabled
+  const index=accepted?Math.round(position(e.clientX)):current()
+  drag.release?.(!accepted)
+  drag=null
+  if(!moved)return
+  bar.classList.remove('pressed')
+  bar.style.removeProperty('--light')
+  if(accepted){ignoreClick=true;commit(index)}
+  else bar.style.setProperty('--pos',current()*100+'%')
+ }
+ for(const event of ['pointerup','lostpointercapture','pointercancel'])bar.addEventListener(event,finish)
 }
-function follow(e){
- const x=Math.max(0,Math.min(3,(e.clientX-drag.left)/drag.step))
- drag.index=Math.round(x)
- if(motionOff)return
- dock.classList.add('pressed')
- dock.style.setProperty('--pos',x*100+'%')
- dock.style.setProperty('--light',18+(x%1)*64+'%')
- pressedIcon(drag.index)
-}
-dock.addEventListener('pointerdown',e=>{
- const item=e.target.closest('button')
- if(!item||!e.isPrimary||e.button!==0)return
- ignoreClick=false
- const bounds=dock.firstElementChild.getBoundingClientRect()
- drag={id:e.pointerId,x:e.clientX,left:bounds.left+bounds.width/2,step:bounds.width,index:Number(item.dataset.act.split(':')[1])}
- item.setPointerCapture(e.pointerId)
- if(motionOff)return
- pressedIcon(drag.index)
-})
-dock.addEventListener('pointermove',e=>{
- if(e.pointerId!==drag?.id)return
- if(Math.abs(e.clientX-drag.x)>6)drag.moved=true
- if(drag.moved)follow(e)
-})
-function finishDrag(e){
- if(e.pointerId!==drag?.id)return
- const selected=drag.index
- const moved=drag.moved
- drag=null
- pressedIcon(-1,e.type!=='pointerup')
- dock.classList.remove('pressed')
- dock.style.removeProperty('--light')
- // A tap moves the lens once, on click. Only a drag has a preview to commit or undo.
- if(!moved)return
- if(e.type==='pointerup'){ignoreClick=true;go(selected)}
- else dock.style.setProperty('--pos',Math.min(tab,3)*100+'%')
-}
-dock.addEventListener('pointerup',finishDrag)
-dock.addEventListener('lostpointercapture',finishDrag)
-dock.addEventListener('pointercancel',finishDrag)
+bindLens($('nav'),()=>Math.min(tab,3),go)

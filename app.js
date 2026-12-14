@@ -310,22 +310,18 @@ function enterCase(i){
  scrollTo(0,0)
  enterScreen()
 }
-function fillStrip(strip,ids,index){
+function fillStrip(strip,ids){
  strip.innerHTML=ids.map(id=>'<div class="reel-slot">'+art(id)+'</div>').join('')
- strip.style.transform='translateX(-'+(index*100+50)+'%)'
- return strip
+ strip.style.removeProperty('transform')
 }
 let quantity=1, quick=false
 function prepareRows(){
  const area=$('#reels')
  area.className=quantity>1?'multiple':''
- area.style.setProperty('--size',[0,31,26,22,20,20][quantity]+'%')
  area.innerHTML='<section class="reel panel"><div class="strip" aria-hidden="true"></div></section>'.repeat(quantity)
  reelStart=Array.from(area.children,(el,n)=>{
   const pool=caseList[currentCase].pool
-  const ids=Array.from({length:5},(_,k)=>pool[(k+5*n)%pool.length])
-  fillStrip(el.firstChild,ids,2)
-  return ids
+  return Array.from({length:5},(_,k)=>pool[(k+5*n)%pool.length])
  })
  spinReady()
 }
@@ -334,6 +330,7 @@ function updateOption(button,on){
  button.setAttribute('aria-pressed',on)
 }
 function spinReady(){
+ document.querySelectorAll('#reels .strip').forEach((strip,n)=>fillStrip(strip,reelStart[n]))
  const controls=$('#spin-actions')
  // Keep the original buttons alive so brief taps can finish on the same element.
  if(!controls.childElementCount){
@@ -368,10 +365,11 @@ function spin(){
   }
   winners[n]=ids[last]
   reelStart[n]=ids.slice(last-2)
-  fillStrip(strip,ids,2)
-  const frame=(index,offset,easing='linear')=>({transform:'translateX('+(-100*index-50)+'%)',offset,easing})
+  fillStrip(strip,ids)
+  // Four full cards at rest. Align the winning card's midpoint with the pointer.
+  const frame=(index,offset,easing='linear')=>({transform:'translateX('+((1.5-index)*25)+'%)',offset,easing})
   const frames=[
-   frame(2,0,'cubic-bezier(.42,0,.7,.42)'),frame(quick?3:5,.10),
+   frame(1.5,0,'cubic-bezier(.42,0,.7,.42)'),frame(quick?3:5,.10),
    frame(quick?6:15,.27,'cubic-bezier(.25,.78,.55,1)'),
    frame(last+.08,.96,'ease-out'),frame(last,1)
   ]

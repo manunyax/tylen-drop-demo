@@ -276,8 +276,9 @@ body main button:enabled:is([data-act="quick"],[data-act="fast"]){font-weight:80
  box-shadow:inset 0 1px 1px #fff6,inset 0 -1px 1px #fff3,inset 0 0 0 1px #ffffff36,
   inset 0 0 16px #ffffff12,0 6px 16px #0002
 }
-.strip{display:flex;width:31%;margin-left:50%}
-.reel-slot{flex:none;width:100%;padding:4px}
+#reels{margin-inline:-8px}
+.strip{display:flex;width:100%}
+.reel-slot{flex:none;width:25%;padding:4px}
 .reel-slot .art{width:100%;aspect-ratio:1;border-radius:20px;mask-image:radial-gradient(ellipse closest-side,#000 66%,transparent 98%)}
 .reel:before,.reel.panel:after{content:"";position:absolute;inset:0 auto auto 50%;transform:translateX(-50%);width:18px;height:12px;background:var(--ice);clip-path:polygon(0 0,100% 0,50% 100%);mask:none;border-radius:0;padding:0}
 .reel.panel:after{top:auto;bottom:0;transform:translateX(-50%) rotate(180deg)}
@@ -385,7 +386,6 @@ main .reward-stage .reward-info button[data-act^="keep"]{border-color:var(--ice)
 .spin-options .row button{padding:0}
 .multiple{display:grid;gap:5px}
 .multiple .panel.reel{margin:0;padding:4px 0;border-radius:16px}
-.multiple .strip{width:var(--size)}
 .multiple .reel-slot .art{max-width:clamp(48px,9vh,104px)}
 .multiple .reel:before,.multiple .reel.panel:after{width:12px;height:7px;animation:none}
 @media(max-height:700px){

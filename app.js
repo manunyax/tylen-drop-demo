@@ -91,6 +91,7 @@ function toggleMotion(){
 }
 function popup(title,body=''){
  dialog.classList.toggle('inventory-popup',tab===3)
+ dialog.setAttribute('aria-label',title)
  dialog.querySelector('article').innerHTML='<h2>'+title+'</h2>'+body
  dialog.showModal()
  backState()
@@ -508,6 +509,22 @@ function tiles(ids,action){return '<div class="grid">'+ids.map(i=>tile(i,action)
 function inventoryTotal(){
  return money(demo.kept.reduce((sum,item)=>sum+demoValues[item.id],0))
 }
+const giftForms=new Intl.PluralRules('ru')
+function confirmInventorySale(){
+ const count=demo.kept.length
+ if(!count)return
+ const noun={one:'подарок',few:'подарка',many:'подарков'}[giftForms.select(count)]
+ const starred=demo.kept.filter(item=>item.starred).length
+ const preview=demo.kept.slice(0,count>4?3:4)
+ const cards=preview.map(item=>'<span>'+art(item.id)+(item.starred?icon('heart'):'')+'</span>').join('')
+ const more=count>preview.length?'<span>+'+(count-preview.length)+'</span>':''
+ const total=inventoryTotal().toLocaleString('ru-RU')
+ popup('Продать всё?',
+  '<div class="bulk-summary">'+count+' '+noun+(starred?' · '+starred+' в избранном':'')+'</div>'+
+  '<div class="bulk-preview" aria-hidden="true">'+cards+more+'</div>'+
+  '<div class="bulk-total">На баланс <strong>'+$('#fund svg').outerHTML+total+' GRAM</strong></div>'+
+  '<div class="bulk-actions">'+btn('cancelInventory','Отмена')+btn('confirmInventory','Продать всё','sale-confirm')+'</div>')
+}
 function inventory(){
  const ids=demo.kept.map((_,index)=>index).filter(index=>!favorite||demo.kept[index].starred).sort((a,b)=>(demoValues[demo.kept[a].id]-demoValues[demo.kept[b].id])*(reverse?-1:1))
  const label=(favorite?'Избранные':'Цена')+(reverse?' ↓':' ↑')
@@ -678,12 +695,8 @@ document.addEventListener('click',e=>{
   favorite=!favorite
   b.classList.toggle('on',favorite)
   return dismissModal(dialog,showSortedInventory,130)
- case 'sellInventory':{
-  if(!demo.kept.length)return
-  const starred=demo.kept.filter(item=>item.starred).length
-  const summary='Подарков в инвентаре — '+demo.kept.length+(starred?', включая избранные ('+starred+')':'')+'.'
-  return popup('Продать весь инвентарь?','<p>'+summary+'</p>'+btn('confirmInventory','Продать все · '+inventoryTotal()+' GRAM','primary sale-confirm'))
- }
+ case 'sellInventory':return confirmInventorySale()
+ case 'cancelInventory':return dismissModal(dialog)
  case 'confirmInventory':
   if(!dialog.open||!dialog.contains(b)||!demo.kept.length)return
   demo.balance=money(demo.balance+inventoryTotal())

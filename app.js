@@ -274,6 +274,10 @@ const emptyId=names.length
 names.push('Ничего')
 demoValues.push(0)
 gifts[emptyId]={empty:true}
+// Reuse the empty result for zero payouts without renumbering inventory items.
+for(const c of caseList){
+ c.pool=c.pool.map(id=>!gifts[id].file&&demoValues[id]===0?emptyId:id)
+}
 caseList.find(c=>c.style==='farm').pool.push(emptyId)
 const isCash=id=>id!==emptyId&&id>=4&&!gifts[id].file
 function rewardArt(id){

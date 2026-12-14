@@ -164,7 +164,7 @@ const resizeGlass=new ResizeObserver(()=>{
 function trackGlass(){
  resizeGlass.disconnect()
  resizeGlass.observe(document.body)
- const panels=main.querySelectorAll('.case-card,.empty-gift,.panel,.tile,:scope > button,:scope > .row button,.spin-options button,.spin-btn,.pick')
+ const panels=main.querySelectorAll('.case-card,.empty-gift,.panel,.tile,:scope > button,:scope > .row button,.spin-options > button,.spin-btn,.pick')
  panels.forEach(el=>{
   el.classList.add('frosted')
   resizeGlass.observe(el)
@@ -335,12 +335,14 @@ function spinReady(){
  // Keep the original buttons alive so brief taps can finish on the same element.
  if(!controls.childElementCount){
   const modes=[1,2,3,4,5].map(n=>btn('count:'+n,'×'+n)).join('')
-  const toggle=btn('quick','Быстро <span class="switch"></span>')
-  controls.innerHTML='<div class="spin-options"><div class="row">'+modes+'</div>'+toggle+'</div>'+btn('spin','','primary spin-btn')
+  const toggle=btn('quick','Быстро <span class="switch" aria-hidden="true"></span>')
+  controls.innerHTML='<div class="spin-options"><div class="panel spin-count" role="group" aria-label="Количество кейсов">'+modes+'</div>'+toggle+'</div>'+btn('spin','','primary spin-btn')
  }
  controls.querySelectorAll('button').forEach(b=>b.disabled=false)
+ controls.querySelector('.spin-count').style.setProperty('--pos',(quantity-1)*100+'%')
  controls.querySelectorAll('.spin-options button').forEach(b=>updateOption(b,b.dataset.act==='quick'?quick:b.dataset.act==='count:'+quantity))
- $('.spin-btn').textContent='Крутить'+(quantity>1?' ×'+quantity:'')+' · '+money(caseList[currentCase].price*quantity)+' GRAM'
+ const total=money(caseList[currentCase].price*quantity)
+ $('.spin-btn').innerHTML='<span>Крутить'+(quantity>1?' ×'+quantity:'')+'</span><span class="spin-total">'+$('#fund svg').outerHTML+total+' GRAM</span>'
  trackGlass()
 }
 function spin(){

@@ -35,14 +35,11 @@ const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
 const art=i=>i>=4?rewardArt(i):'<span class="art" style="--x:'+(i%2?89:12)+'%;--y:'+(i<2?24:56.2)+'%"></span>'
 const note='<div class="note">Демоверсия · без реальных операций</div>'
 function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||tab?'show':'hide']()}
-// Follow the system until the user makes an explicit choice on this device.
-const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
+// One app preference across Telegram clients. The local value is the startup/offline fallback.
 const motionKey='tylen.motionOff'
-let motionOff=systemMotion.matches,customMotion=false
-try{
- const saved=localStorage.getItem(motionKey)
- if(saved!==null){motionOff=saved==='1';customMotion=true}
-}catch{}
+const cloudKey='tylen_motion_off'
+let motionOff=false, motionRevision=0, motionStorage, writingMotion=false
+try{motionOff=localStorage.getItem(motionKey)==='1'}catch{}
 const snowPlayback=startSnow($('#sky'),()=>motionOff||!!$('.reward-stage[open]'))
 function syncMotion(){
  document.documentElement.classList.toggle('no-motion',motionOff)
@@ -52,20 +49,45 @@ function syncMotion(){
   control.setAttribute('aria-checked',String(motionOff))
   control.classList.toggle('on',motionOff)
  }
- // Complete an in-flight transition if the system preference changes mid-action.
+ // A preference change can arrive while a dialog, sale or roll is in progress.
  if(motionOff)for(const animation of document.getAnimations()){
   if(animation.id==='case-roll')continue
+  if(animation.id?.endsWith('-press')){animation.cancel();continue}
   if(animation.playState==='running'&&animation.effect?.getTiming().iterations!==Infinity)animation.finish()
  }
 }
-systemMotion.addEventListener('change',()=>{
- if(!customMotion){motionOff=systemMotion.matches;syncMotion()}
-})
-function toggleMotion(){
- customMotion=true
- motionOff=!motionOff
+function applyMotion(off){
+ motionOff=off
  try{localStorage.setItem(motionKey,motionOff?'1':'0')}catch{}
  syncMotion()
+}
+function readMotion(){
+ if(!motionStorage||writingMotion||document.hidden)return
+ const revision=++motionRevision
+ try{
+  motionStorage.getItem(cloudKey,(error,value)=>{
+   if(error||revision!==motionRevision)return
+   if(value===''&&motionOff)return writeMotion() // Migrate an existing explicit opt-out.
+   if(value!=='0'&&value!=='1')return
+   if(motionOff!==(value==='1'))applyMotion(value==='1')
+  })
+ }catch{} // Older WebViews may expose the SDK without the native storage bridge.
+}
+function writeMotion(){
+ if(!motionStorage||writingMotion)return
+ const off=motionOff
+ writingMotion=true
+ try{
+  motionStorage.setItem(cloudKey,off?'1':'0',()=>{
+   writingMotion=false
+   if(off!==motionOff)writeMotion()
+  })
+ }catch{writingMotion=false}
+}
+function toggleMotion(){
+ ++motionRevision
+ applyMotion(!motionOff)
+ writeMotion()
 }
 function popup(title,body=''){
  dialog.classList.toggle('inventory-popup',tab===3)
@@ -87,17 +109,39 @@ function dismissModal(modal,after,delay=0){
  modal.style.setProperty('--dismiss-delay',delay+'ms')
  modal.classList.add('closing')
  const panel=modal.querySelector('.reward-box')||modal
- exit=panel.animate([{opacity:0,transform:'translateY(7px) scale(.978)'}],
-  {duration:160,delay,fill:'forwards',easing:'cubic-bezier(.4,0,.7,1)'})
+ exit=panel.animate([
+  {opacity:1,transform:'translate3d(0,0,0) scale(1)'},
+  {opacity:0,transform:'translate3d(0,8px,0) scale(.97)'}
+ ],{id:'dialog-exit',duration:180,delay,fill:'forwards',easing:'cubic-bezier(.4,0,.7,1)'})
  exit.onfinish=finish
 }
-function inventoryPress(button){
- if(motionOff)return
- button.animate([
-  {transform:'scale(.955)',backgroundColor:'#edfaff42'},
-  {transform:'scale(1.012)',offset:.62},
-  {transform:'scale(1)'}
- ],{id:'inventory-press',duration:180,easing:'cubic-bezier(.2,.7,.25,1)'})
+// A tap can begin and end between two paints. Always play the full attack, then
+// settle on release. Long presses stay at the peak without a timer or repeat.
+const settleEase='cubic-bezier(.2,.72,.24,1)'
+function startPress(button){
+ if(motionOff||!button)return
+ const icon=button.closest('nav')&&button.querySelector('.symbol')
+ const target=icon||button
+ const peak=icon?'translateY(-2px) scale(1.17)':'scale(.95)'
+ const inventory=button.matches('[data-act^="resell:"],[data-act="sort"],[data-act="sellInventory"],.inventory-popup button')
+ const id=icon?'dock-press':inventory?'inventory-press':'button-press'
+ for(const a of target.getAnimations())if(a.id===id)a.cancel()
+ const rise=icon?120:90,duration=rise+190
+ const start={transform:'none',easing:'ease-out'}
+ const down=target.animate([start,{transform:peak}],{id,duration:rise,fill:'forwards'})
+ button.classList.add('held')
+ return (cancelled=false)=>{
+  button.classList.remove('held')
+  const elapsed=Math.min(rise,down.currentTime||0)
+  down.cancel()
+  if(cancelled||motionOff||!target.isConnected)return
+  // Continue from the exact press position on a single compositor timeline.
+  target.animate([start,
+   {transform:peak,offset:rise/duration,easing:settleEase},
+   {transform:icon?'translateY(0) scale(.985)':'scale(1.01)',offset:(rise+135)/duration,easing:'ease-out'},
+   {transform:'none'}
+  ],{id,duration,delay:-elapsed})
+ }
 }
 // One clipped wallpaper blur keeps the cards consistent even in WebViews that
 // accept backdrop-filter but render it as transparent. No scroll listeners.
@@ -127,6 +171,17 @@ function trackGlass(){
  })
 }
 let pageMotions=[]
+function enterScreen(){
+ pageMotions.forEach(a=>a.cancel())
+ pageMotions=[]
+ if(motionOff)return
+ // The dial blends with the wallpaper. Transforming its parent isolates that blend.
+ const targets=main.querySelector('.dial')?[...main.children]:[main]
+ pageMotions=targets.map(el=>el.animate([
+  {opacity:.38,transform:'translate3d(0,10px,0)'},
+  {opacity:1,transform:'translate3d(0,0,0)'}
+ ],{id:'tab-enter',duration:290,easing:'cubic-bezier(.28,.48,.26,1)'}))
+}
 function go(i){
  const changed=i!==tab||currentCase!==null
  rolling?.cancel()
@@ -135,18 +190,9 @@ function go(i){
  currentCase=null
  tab=i
  dialog.close()
- pageMotions.forEach(a=>a.cancel())
- pageMotions=[]
  render()
  scrollTo(0,0)
- if(changed&&!motionOff){
-  // The dial blends with the wallpaper. Transforming its parent isolates that blend.
-  const targets=main.querySelector('.dial')?[...main.children]:[main]
-  pageMotions=targets.map(el=>el.animate([
-   {opacity:.55,transform:'translateY(5px)'},
-   {opacity:1,transform:'none'}
-  ],{id:'tab-enter',duration:205,easing:'cubic-bezier(.2,.72,.24,1)'}))
- }
+ if(changed)enterScreen()
 }
 function render(){
  updateDemoBalance()
@@ -192,7 +238,7 @@ const caseList=[
  {title:'Бедный',image:'poor-compact.webp',style:'poor',price:5,currency:'GRAM'},
  {title:'Фарм',image:'farm-v1.png',style:'farm',price:0.1}
 ]
-const caseArt=c=>'<img class="case-art" src="'+c.image+'" alt="'+c.title+'">'
+const caseArt=c=>'<img class="case-art" decoding="async" loading="lazy" src="'+c.image+'" alt="'+c.title+'">'
 let currentCase=null, rolling=null, prize=null, reelStart
 // see.tg model floors, 2026-12-12: Bavaria, Bluebird, Valentine, Goldfinger
 const demoValues=[58000,509,2650,66]
@@ -262,6 +308,7 @@ function enterCase(i){
  '<h2>Содержимое кейса</h2>'+contents(caseList[i])
  prepareRows()
  scrollTo(0,0)
+ enterScreen()
 }
 function fillStrip(strip,ids,index){
  strip.innerHTML=ids.map(id=>'<div class="reel-slot">'+art(id)+'</div>').join('')
@@ -282,13 +329,21 @@ function prepareRows(){
  })
  spinReady()
 }
+function updateOption(button,on){
+ button.classList.toggle('on',on)
+ button.setAttribute('aria-pressed',on)
+}
 function spinReady(){
- const modes=[1,2,3,4,5].map(n=>btn('count:'+n,'×'+n,n===quantity?'on':'')).join('')
- const toggle=btn('quick','Быстро <span class="switch"></span>',quick?'on':'')
- const label='Крутить'+(quantity>1?' ×'+quantity:'')+' · '+money(caseList[currentCase].price*quantity)+' GRAM'
- $('#spin-actions').innerHTML='<div class="spin-options"><div class="row">'+modes+'</div>'+toggle+'</div>'+
- btn('spin',label,'primary spin-btn')
- document.querySelectorAll('.spin-options button').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('on')))
+ const controls=$('#spin-actions')
+ // Keep the original buttons alive so brief taps can finish on the same element.
+ if(!controls.childElementCount){
+  const modes=[1,2,3,4,5].map(n=>btn('count:'+n,'×'+n)).join('')
+  const toggle=btn('quick','Быстро <span class="switch"></span>')
+  controls.innerHTML='<div class="spin-options"><div class="row">'+modes+'</div>'+toggle+'</div>'+btn('spin','','primary spin-btn')
+ }
+ controls.querySelectorAll('button').forEach(b=>b.disabled=false)
+ controls.querySelectorAll('.spin-options button').forEach(b=>updateOption(b,b.dataset.act==='quick'?quick:b.dataset.act==='count:'+quantity))
+ $('.spin-btn').textContent='Крутить'+(quantity>1?' ×'+quantity:'')+' · '+money(caseList[currentCase].price*quantity)+' GRAM'
  trackGlass()
 }
 function spin(){
@@ -458,8 +513,8 @@ function showSortedInventory(){
  render()
  if(motionOff)return
  const items=main.querySelector('.grid,.inventory-empty')
- items.animate([{opacity:.35,transform:'translateY(7px)'},{opacity:1,transform:'none'}],
-  {id:'inventory-filter',duration:240,easing:'cubic-bezier(.22,.7,.24,1)'})
+ items.animate([{opacity:.32,transform:'translate3d(0,10px,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],
+  {id:'inventory-filter',duration:290,easing:settleEase})
 }
 function sortOptions(){
  popup('Сортировка','<div class="sort-options">'+btn('order:0','Сначала дешевле',reverse?'':'on')+
@@ -478,8 +533,8 @@ function animateInventorySale(index){
  // The sale is already saved. Only the outgoing inventory has stale button indices.
  for(const el of main.children)el.inert=true
  const empty=bulk||grid.childElementCount===1
- const exit={duration:230,fill:'forwards',easing:'cubic-bezier(.36,0,.65,1)'}
- const enter={duration:310,easing:'cubic-bezier(.2,.72,.24,1)'}
+ const exit={id:'sale-exit',duration:250,fill:'forwards',easing:'cubic-bezier(.36,0,.65,1)'}
+ const enter={id:'sale-enter',duration:310,easing:settleEase}
  // Match in display order, so duplicate models and filtered favorites stay independent.
  const cards=empty?[]:[...grid.children]
  const rects=cards.map(el=>el.getBoundingClientRect())
@@ -487,11 +542,11 @@ function animateInventorySale(index){
  // Fade out cards that wrap a row instead of moving them diagonally over other gifts.
  rects.forEach((rect,i)=>{
   if(i>sold&&rect.left<rects[i-1].left&&rect.bottom>0&&rect.top<innerHeight)
-   cards[i].animate([{opacity:0,transform:'translateY(-10px)'}],exit)
+   cards[i].animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-10px)'}],exit)
  })
  $('#fund').animate([{transform:'scale(1)'},{transform:'scale(1.055)',offset:.42},{transform:'scale(1)'}],
   {duration:420,easing:'ease-in-out'})
- if(empty)main.querySelector('.inventory-sale').animate([{opacity:0}],exit)
+ if(empty)main.querySelector('.inventory-sale').animate([{opacity:1},{opacity:0}],exit)
  if(bulk)grid.style.transformOrigin='center top'
  const fade=leaving.animate([
   {opacity:1,transform:'none'},
@@ -559,11 +614,29 @@ function profile(){
   '<p>Объём рефералов · <b>0</b></p>'+btn('invite','Пригласить друзей','primary')+'</div>'+note
 }
 function preview(title){popup(title,'<p>Этот раздел пока доступен только для просмотра.</p>'+note)}
+let activePress
+document.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||e.button!==0||e.target.closest('nav'))return
+ const button=e.target.closest('button:enabled')
+ if(!button)return
+ activePress?.end?.(true)
+ activePress={id:e.pointerId,end:startPress(button)}
+})
+function endPress(e){
+ if(e&&e.pointerId!==activePress?.id)return
+ activePress?.end?.(e?.type!=='pointerup')
+ activePress=null
+}
+document.addEventListener('pointerup',endPress)
+document.addEventListener('pointercancel',endPress)
+window.addEventListener('blur',()=>endPress())
+document.addEventListener('click',e=>{
+ if(e.detail===0)startPress(e.target.closest('button:enabled'))?.()
+},true)
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return
  if(b.closest('dialog.closing'))return
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
- if(a==='resell'||a==='sellInventory'||a==='sort'||b.closest('.inventory-popup'))inventoryPress(b)
  switch(a){
  case 'motion':return toggleMotion()
  case 'tab':return go(i)
@@ -572,7 +645,7 @@ document.addEventListener('click',e=>{
   const overlap=$('.spin-btn').getBoundingClientRect().bottom+14-$('nav').getBoundingClientRect().top
   if(overlap>0)scrollBy(0,overlap)
  }return
- case 'quick':if(!rolling&&prize===null){quick=!quick;spinReady()}return
+ case 'quick':if(!rolling&&prize===null){quick=!quick;updateOption(b,quick)}return
  case 'spin':return spin()
  case 'reward':return selectReward(i)
  case 'keep':case 'sell':return resolvePrize(a==='keep',i)
@@ -585,8 +658,8 @@ document.addEventListener('click',e=>{
   if(favorite)return showSortedInventory()
   b.setAttribute('aria-pressed',String(item.starred))
   if(!motionOff)b.querySelector('svg').animate([
-   {transform:'scale(.76)'},{transform:'scale(1.18)',offset:.48},{transform:'scale(1)'}
-  ],{id:'favorite',duration:260,easing:'ease-out'})
+   {transform:'scale(.72)'},{transform:'scale(1.22)',offset:.44},{transform:'scale(1)'}
+  ],{id:'favorite',duration:300,easing:'ease-out'})
   return
  }
  case 'sort':return sortOptions()
@@ -623,8 +696,11 @@ document.addEventListener('click',e=>{
  return popup(i?'Цель апгрейда':'Мои подарки',tiles((i?[0,1,2,3]:demo.kept.map(item=>item.id)).filter(j=>j!==selected[1-i]),i?'target':'source'))
  case 'source':case 'target':selected[+(a==='target')]=i;dialog.close();scrollTo(0,0);break
  case 'balance':case 'gifts':byBalance=a==='balance';selected[0]=null;break
- case 'multi':mult=mult===i?0:i;break
- case 'fast':fast=!fast;break
+ case 'multi':
+  mult=mult===i?0:i
+  b.parentElement.querySelectorAll('button').forEach(el=>updateOption(el,el.dataset.act==='multi:'+mult))
+  return
+ case 'fast':fast=!fast;return updateOption(b,fast)
  case 'invite':return preview('Пригласить друзей')
  case 'fund':return preview('Пополнение')
  }
@@ -639,7 +715,16 @@ function connect(){
  if(!tg)return
  tg.ready();tg.expand()
  if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(back)
- if(tg.isVersionAtLeast('6.9')){tg.setHeaderColor('#030b20');tg.setBackgroundColor('#030b20')}
+ if(tg.isVersionAtLeast('6.9')){
+  tg.setHeaderColor('#030b20')
+  tg.setBackgroundColor('#030b20')
+  if(tg.CloudStorage?.getItem&&tg.CloudStorage?.setItem){
+   motionStorage=tg.CloudStorage
+   if(motionRevision)writeMotion()
+   else readMotion()
+   document.addEventListener('visibilitychange',readMotion)
+  }
+ }
  render()
 }
 syncMotion()
@@ -652,8 +737,12 @@ dock.addEventListener('click',e=>{
  if(ignoreClick&&e.detail>0)e.stopPropagation()
  ignoreClick=false
 })
-function pressedIcon(index){
- Array.from(dock.children).forEach((el,i)=>el.classList.toggle('held',i===index))
+let heldIndex=-1,releaseIcon
+function pressedIcon(index,cancelled=false){
+ if(index===heldIndex)return
+ releaseIcon?.(cancelled||index!==-1)
+ heldIndex=index
+ releaseIcon=startPress(dock.children[index])
 }
 function follow(e){
  const x=Math.max(0,Math.min(3,(e.clientX-drag.left)/drag.step))
@@ -684,7 +773,7 @@ function finishDrag(e){
  const selected=drag.index
  const moved=drag.moved
  drag=null
- pressedIcon(-1)
+ pressedIcon(-1,e.type!=='pointerup')
  dock.classList.remove('pressed')
  dock.style.removeProperty('--light')
  // A tap moves the lens once, on click. Only a drag has a preview to commit or undo.

@@ -20,8 +20,8 @@
 html,dialog{scrollbar-width:none}
 html::-webkit-scrollbar,dialog::-webkit-scrollbar{display:none}
 body{position:relative;width:var(--app-width);max-width:100%;margin:auto;padding:calc(14px + var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px)) 14px calc(96px + var(--floor))}
-button{-webkit-appearance:none;appearance:none;margin:0;font:inherit;color:inherit;cursor:pointer;background:#171922;border:0;border-radius:16px;padding:12px;font-weight:650;transition:transform .15s}
-button:active{transform:scale(.97)}button:disabled{opacity:.48;cursor:default}
+button{-webkit-appearance:none;appearance:none;margin:0;font:inherit;color:inherit;cursor:pointer;background:#171922;border:0;border-radius:16px;padding:12px;font-weight:650}
+button:disabled{opacity:.48;cursor:default}
 header,.row,#account,#fund,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
 
 h1,h2{line-height:1.2;font-weight:700}
@@ -47,7 +47,6 @@ p,small,.muted{color:#a7afc1;line-height:1.55}.center{text-align:center}.row>*{f
 html.no-motion,html.no-motion *,html.no-motion *::before,html.no-motion *::after,html.no-motion dialog::backdrop{
  animation:none!important;transition:none!important;scroll-behavior:auto!important
 }
-html.no-motion button:active,html.no-motion nav button.held .symbol{transform:none}
 
 /* Winter Tale */
 #sky{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden;background:#030b20}
@@ -93,7 +92,6 @@ html.no-motion button:active,html.no-motion nav button.held .symbol{transform:no
 button{border-radius:26px;position:relative;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button:focus-visible{outline:2px solid #69dbff;outline-offset:2px}
 button:disabled{cursor:default}
-button:not(.game):active{transform:scale(.95)}
 header button,.tile,.panel,nav,dialog,.primary,#close,main button:not(.game,.case-card),dialog button{
  background:var(--surface);box-shadow:var(--rim);
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
@@ -145,7 +143,7 @@ main .heart[aria-pressed=true]{background:var(--sheen),#e2f5ff30}
 .game:after{content:"";position:absolute;inset:0;background:linear-gradient(155deg,#e0f6ff12,transparent 42%);pointer-events:none}
 
 /* Symbols */
-.symbol{width:20px;height:20px;flex-shrink:0;overflow:visible;pointer-events:none;
+.symbol{width:20px;height:20px;flex-shrink:0;overflow:visible;pointer-events:none;transform-origin:50% 50%;
  filter:drop-shadow(0 1px 1px #00102c99)}
 .glass-fill{fill:url(#pearl);stroke:url(#edge);stroke-width:1.05;stroke-linejoin:round}
 .shine,.wire,.carve{fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -169,8 +167,8 @@ nav{
 nav button{
  display:grid;place-items:center;gap:3px;flex:1;min-width:0;background:none;color:#edf6ff;
  font-size:clamp(10px,2.8vw,11px);font-weight:550;line-height:13px;letter-spacing:-.15px;
- padding:6px 0;transition:color .18s,transform .28s;text-shadow:0 1px 4px #000b}
-nav button .symbol{width:27px;height:27px;transition:transform .16s ease-out}
+ padding:6px 0;transition:color .18s;text-shadow:0 1px 4px #000b}
+nav button .symbol{width:27px;height:27px}
 nav button:not([aria-current]){color:#bdc6cf}
 nav button:not([aria-current]) .symbol{opacity:.79}
 nav [aria-current=page]{color:var(--ice);--ink:#f4fcff;font-weight:680}
@@ -179,7 +177,7 @@ nav [aria-current=page] .symbol{filter:drop-shadow(0 0 3px #e2f5ff85) drop-shado
 nav::before{
  content:"";position:absolute;left:5px;top:5px;bottom:5px;width:calc(25% - 2.5px);border-radius:50px;
  transform:translateX(var(--pos));pointer-events:none;
- transition:transform .24s cubic-bezier(.22,.75,.22,1),opacity .15s;
+ transition:transform .29s cubic-bezier(.2,.72,.24,1),opacity .18s;
  background:radial-gradient(ellipse 66% 39% at var(--light,25%) 0%,#ffffff56,transparent),
  radial-gradient(ellipse 70% 40% at 75% 116%,#8cddff56,transparent),
  radial-gradient(ellipse at 50% 40%,#e2f5ff22,transparent 70%),linear-gradient(160deg,#eefaff32,#e2f5ff0e 55%,#cde8ff21);
@@ -188,12 +186,9 @@ nav::before{
 nav.away:not(.pressed)::before{opacity:0}
 nav.pressed::before{transform:translateX(var(--pos));transition-duration:.105s;
  -webkit-backdrop-filter:blur(3px) saturate(175%);backdrop-filter:blur(3px) saturate(175%)}
-nav button:active:not(.game){transform:none;filter:none}
 nav .shine{display:none}
 nav .glass-fill{stroke-width:.55}
 
-nav button.held .symbol{transform:translateY(-2px) scale(1.17);transition:transform .14s cubic-bezier(.2,1.3,.5,1)}
-nav.pressed button:not(.held) .symbol{transition:none}
 @media(max-width:359px){.row button{font-size:12px;gap:3px}.panel{padding:12px}.row .symbol{width:15px}}
 body button:enabled:is(:active,:focus-visible,.on,.held,[aria-pressed=true],[aria-current=page]),#fund:active,
 main button[data-act="fund"]:active{
@@ -326,7 +321,7 @@ dialog.reward-stage{
  .reward-stage::backdrop{background:#161b28cc;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 }
 dialog.closing{pointer-events:none}
-dialog.closing::backdrop{animation:shadeOut .16s ease-in var(--dismiss-delay,0ms) both}
+dialog.closing::backdrop{animation:shadeOut .18s ease-in var(--dismiss-delay,0ms) both}
 @keyframes shadeOut{from{opacity:1}to{opacity:0}}
 .reward-box{width:calc(var(--app-width)*.94);margin:auto;padding:16px 0}
 .reward-line{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:4px}
@@ -375,8 +370,8 @@ main .reward-stage .reward-info button:focus-visible{outline-color:var(--ice)}
 main .reward-stage .reward-info button[data-act^="keep"]{border-color:var(--ice)}
 .batch .reward-info h2{min-height:2.4em;line-height:1.2;display:grid;align-items:center;margin-bottom:10px}
 @keyframes veil{from{opacity:0}to{opacity:1}}
-.inventory-popup[open]{animation:popupIn .21s .08s cubic-bezier(.22,.7,.24,1) both}
-.inventory-popup[open]:not(.closing)::backdrop{animation:veil .19s .075s ease-out both}
+.inventory-popup[open]{animation:popupIn .25s .08s cubic-bezier(.2,.72,.24,1) both}
+.inventory-popup[open]:not(.closing)::backdrop{animation:veil .22s .075s ease-out both}
 @keyframes popupIn{
  from{opacity:0;transform:translateY(9px) scale(.955);pointer-events:none}
  30%{pointer-events:auto}

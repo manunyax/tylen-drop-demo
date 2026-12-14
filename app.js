@@ -458,14 +458,18 @@ function profilePattern(kind){
 // Keep the full-size artwork out of the picker. Only the chosen scene needs decoding.
 const wallpapers=[
  {id:'glass',name:'Glass',base:'#090a10',light:.68},
- {id:'winter',name:'Снежный фьорд',base:'#020b17',light:.61,snow:true},
- {id:'tale',name:'Зимняя сказка',base:'#030b20',light:.54,snow:true},
+ {id:'winter',name:'Снежный фьорд',base:'#020b17',light:.61,snow:'fine'},
+ {id:'tale',name:'Зимняя сказка',base:'#030b20',light:.54,snow:'tale'},
  {id:'aurora',name:'Сияние',base:'#020913',light:.54},
  {id:'deep',name:'Глубина',base:'#020c16',light:.65},
  {id:'crystal',name:'Кристалл',base:'#030819',light:.55},
  {id:'midnight',name:'Полночь',base:'#070b20',light:.85},
  {id:'frost',name:'Иней',base:'#080d12',light:.67},
- {id:'black',name:'Чёрный',base:'#000000'}
+ {id:'black',name:'Чёрный',base:'#000000',plain:true},
+ {id:'gray',name:'Серый',base:'#333333',plain:true},
+ {id:'snow',name:'Снегопад',base:'#000000',plain:true,snow:'fall',description:'Белые снежинки с анимацией'},
+ {id:'flakes',name:'Снежинки',base:'#000000',plain:true,snow:'still',description:'Белые снежинки без анимации'},
+ {id:'rim',name:'Чёрный иней',base:'#000000',light:.68}
 ]
 const picker=$('#wall-picker'),sky=$('#sky'),wallKey='tylen.wallpaper'
 let wallpaper=wallpapers[0],wallRequest=0,stopSnow
@@ -474,14 +478,20 @@ try{
  wallpaper=wallpapers.find(w=>w.id===saved)||wallpaper
 }catch{}
 const wallParam=new URLSearchParams(location.search).get('backgrounds')
-const previewWall=wallpapers.find(w=>w.snow&&w.id===wallParam)
+const previewWall=wallpapers.find(w=>w.id===wallParam)
 if(previewWall)wallpaper=previewWall
 let wallTarget=wallpaper
 function rememberWall(){
  try{localStorage.setItem(wallKey,wallpaper.id)}catch{}
 }
 function swatch(w){
- return '<span class="swatch" aria-hidden="true">'+(w.id==='black'?'':'<img alt="" src="wallpapers/thumbs/'+w.id+'.webp">')+'</span>'
+ let art=''
+ if(!w.plain)art='<img alt="" src="wallpapers/thumbs/'+w.id+'.webp">'
+ else if(w.snow){
+  art='<svg viewBox="0 0 32 48" fill="white"><path fill="none" stroke="white" stroke-width="1.25" stroke-linecap="round" d="M16 12v18m-8-13 16 8m-16 0 16-8M13 14l3 3 3-3m-6 14 3-3 3 3M8 20l4-1-1-4m10 12-1-4 4-1M8 22l4 1-1 4m10-12-1 4 4 1"/><circle cx="7" cy="8" r="1"/><circle cx="25" cy="12" r="1.5"/><circle cx="7" cy="36" r="1.25"/><circle cx="24" cy="32" r="1"/></svg>'
+  if(w.snow==='fall')art+='<i class="play-mark"></i>'
+ }
+ return '<span class="swatch" aria-hidden="true" style="background-color:'+w.base+'">'+art+'</span>'
 }
 function wallButton(){
  return '<button class="wall-button" data-act="wallPicker" aria-controls="wall-picker" aria-expanded="'+!picker.hidden+'">'+
@@ -490,6 +500,7 @@ function wallButton(){
 }
 function wallColor(){
  document.documentElement.style.backgroundColor=wallpaper.base
+ sky.style.backgroundColor=wallpaper.base
  $('meta[name="theme-color"]').content=wallpaper.base
  if(tg?.isVersionAtLeast('6.9')){tg.setHeaderColor(wallpaper.base);tg.setBackgroundColor(wallpaper.base)}
 }
@@ -507,13 +518,13 @@ async function setWall(w,save=false){
  if(!w)return
  wallTarget=w
  const request=++wallRequest
- if(save&&wallpaper===w&&(sky.firstElementChild?.className===w.id||w.id==='black')){
+ if(save&&sky.dataset.wall===w.id){
   rememberWall()
   updatePicker()
   return
  }
  let image
- if(w.id!=='black'){
+ if(!w.plain){
   image=new Image()
   image.alt=''
   image.className=w.id
@@ -527,10 +538,19 @@ async function setWall(w,save=false){
    }
    return
   }
+  if(w.id==='rim'){
+   // Paint each edge separately so wide screens keep the fine crystal shapes.
+   const edges=document.createElement('div')
+   edges.className='rim'
+   edges.style.setProperty('--level',w.light)
+   edges.style.setProperty('--rim-image','url("'+image.src+'")')
+   image=edges
+  }
  }
  // A slow image must never replace a more recent choice.
  if(request!==wallRequest)return
  wallpaper=w
+ sky.dataset.wall=w.id
  stopSnow?.()
  stopSnow=null
  const previous=sky.firstElementChild
@@ -544,7 +564,7 @@ async function setWall(w,save=false){
    fade.onfinish=()=>previous.remove()
   }
  }
- if(w.snow)stopSnow=startSnow(sky,w.id==='tale',reduceMotion)
+ if(w.snow)stopSnow=startSnow(sky,w.snow,reduceMotion)
  wallColor()
  updatePicker()
  if(save)rememberWall()
@@ -561,7 +581,7 @@ function peekWall(on){
 }
 function showPicker(open){
  if(open&&!$('#wall-options').children.length){
-  $('#wall-options').innerHTML=wallpapers.map(w=>'<button data-act="wall:'+w.id+'" aria-label="'+w.name+'" title="'+w.name+'">'+swatch(w)+'</button>').join('')
+  $('#wall-options').innerHTML=wallpapers.map(w=>'<button data-act="wall:'+w.id+'" aria-label="'+w.name+'" title="'+(w.description||w.name)+'">'+swatch(w)+'</button>').join('')
  }
  peekWall(false)
  picker.hidden=!open

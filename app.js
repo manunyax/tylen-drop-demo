@@ -84,6 +84,7 @@ function dismissModal(modal,after,delay=0){
   after?.()
  }
  if(motionOff||(modal===dialog&&!modal.classList.contains('inventory-popup')))return finish()
+ modal.style.setProperty('--dismiss-delay',delay+'ms')
  modal.classList.add('closing')
  const panel=modal.querySelector('.reward-box')||modal
  exit=panel.animate([{opacity:0,transform:'translateY(7px) scale(.978)'}],
@@ -93,9 +94,10 @@ function dismissModal(modal,after,delay=0){
 function inventoryPress(button){
  if(motionOff)return
  button.animate([
-  {transform:'scale(.965)',opacity:.82},
-  {transform:'scale(1)',opacity:1}
- ],{duration:190,easing:'cubic-bezier(.2,.7,.25,1)'})
+  {transform:'scale(.955)',backgroundColor:'#edfaff42'},
+  {transform:'scale(1.012)',offset:.62},
+  {transform:'scale(1)'}
+ ],{id:'inventory-press',duration:180,easing:'cubic-bezier(.2,.7,.25,1)'})
 }
 // One clipped wallpaper blur keeps the cards consistent even in WebViews that
 // accept backdrop-filter but render it as transparent. No scroll listeners.
@@ -124,12 +126,33 @@ function trackGlass(){
   resizeGlass.observe(el)
  })
 }
-function go(i){rolling?.cancel();rolling=null;prize=null;currentCase=null;tab=i;dialog.close();render();scrollTo(0,0)}
+let pageMotions=[]
+function go(i){
+ const changed=i!==tab||currentCase!==null
+ rolling?.cancel()
+ rolling=null
+ prize=null
+ currentCase=null
+ tab=i
+ dialog.close()
+ pageMotions.forEach(a=>a.cancel())
+ pageMotions=[]
+ render()
+ scrollTo(0,0)
+ if(changed&&!motionOff){
+  // The dial blends with the wallpaper. Transforming its parent isolates that blend.
+  const targets=main.querySelector('.dial')?[...main.children]:[main]
+  pageMotions=targets.map(el=>el.animate([
+   {opacity:.55,transform:'translateY(5px)'},
+   {opacity:1,transform:'none'}
+  ],{id:'tab-enter',duration:205,easing:'cubic-bezier(.2,.72,.24,1)'}))
+ }
+}
 function render(){
  updateDemoBalance()
  if(currentCase!==null)return
  const bar=$('nav')
- bar.style.setProperty('--pos',Math.min(3,tab)*100+'%')
+ if(tab!==4)bar.style.setProperty('--pos',tab*100+'%')
  bar.classList.toggle('away',tab===4)
  if(!bar.children.length)bar.innerHTML=tabs.map((name,i)=>btn('tab:'+i,icon(tabIcons[i])+'<span>'+name+'</span>')).join('')
  bar.querySelector('[aria-current]')?.removeAttribute('aria-current')
@@ -416,7 +439,7 @@ function tile(value,action){
  const details='<div class="owned-details">'+art(i)+'<span>'+names[i]+'</span></div>'
  if(action!=='item')return '<div class="tile">'+btn(action+':'+i,art(i)+names[i]+'<br>'+demoValues[i]+' GRAM')+'</div>'
  return '<div class="tile owned" data-copy="'+index+'">'+details+
-  '<button aria-label="Избранное" aria-pressed="'+demo.kept[index].starred+'" data-act="star:'+index+'" class="heart">'+icon('heart')+'</button>'+
+  '<button aria-label="Избранное" aria-pressed="'+Boolean(demo.kept[index].starred)+'" data-act="star:'+index+'" class="heart">'+icon('heart')+'</button>'+
   '<b>'+demoValues[i]+' GRAM</b>'+btn('resell:'+index,'Продать')+btn('use:'+i,'Апгрейд')+'</div>'
 }
 function tiles(ids,action){return '<div class="grid">'+ids.map(i=>tile(i,action)).join('')+'</div>'}
@@ -435,8 +458,8 @@ function showSortedInventory(){
  render()
  if(motionOff)return
  const items=main.querySelector('.grid,.inventory-empty')
- items?.animate([{opacity:.55,transform:'translateY(4px)'},{opacity:1,transform:'none'}],
-  {duration:185,easing:'ease-out'})
+ items.animate([{opacity:.35,transform:'translateY(7px)'},{opacity:1,transform:'none'}],
+  {id:'inventory-filter',duration:240,easing:'cubic-bezier(.22,.7,.24,1)'})
 }
 function sortOptions(){
  popup('Сортировка','<div class="sort-options">'+btn('order:0','Сначала дешевле',reverse?'':'on')+
@@ -502,7 +525,7 @@ function sellOwned(index){
  if(!demo.kept.some(item=>item.id===i)&&selected[0]===i)selected[0]=null
  demo.balance=money(demo.balance+demoValues[i])
  saveDemo()
- dismissModal(dialog,()=>animateInventorySale(index))
+ dismissModal(dialog,()=>animateInventorySale(index),95)
 }
 function upgrade(){
  return '<div class="dial" role="img" aria-label="Демонстрация, шанс не рассчитан"></div><div class="grid">'+selected.map((id,i)=>btn('pick:'+i,byBalance&&!i?'Баланс · 0.00':id===null?(i?icon('up')+'Выбери цель':icon('gift')+'Выбери подарок'):art(id)+names[id],id!==null||(byBalance&&!i)?'pick on':'pick')).join('')+'</div><button class="primary" disabled>Улучшить</button><div class="row filters">'+btn('gifts',icon('gift')+'Подарки',byBalance?'':'on')+btn('balance',icon('wallet')+'Баланс',byBalance?'on':'')+'</div><div class="row">'+[1.5,2,3,4,5].map(x=>btn('multi:'+x,'×'+x,mult===x?'on':'')).join('')+'</div><div class="row filters"><button disabled>Демо-режим</button>'+btn('fast',icon('bolt')+'Быстро <span class="switch"></span>',fast?'on':'')+'</div>'+note+'<h2>Цель апгрейда</h2>'+tiles([0,1,2,3].filter(i=>byBalance||selected[0]!==i),'target')
@@ -540,7 +563,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return
  if(b.closest('dialog.closing'))return
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
- if(a==='sort'||a==='sellInventory'||b.closest('.inventory-popup'))inventoryPress(b)
+ if(a==='resell'||a==='sellInventory'||a==='sort'||b.closest('.inventory-popup'))inventoryPress(b)
  switch(a){
  case 'motion':return toggleMotion()
  case 'tab':return go(i)
@@ -555,19 +578,26 @@ document.addEventListener('click',e=>{
  case 'keep':case 'sell':return resolvePrize(a==='keep',i)
  case 'game':return popup(games[i],'<div class="game g'+i+'"></div><p>Игровой режим ещё в разработке.</p>')
  case 'use':selected=[i,null];byBalance=false;return go(2)
- case 'star':
-  demo.kept[i].starred=!demo.kept[i].starred
+ case 'star':{
+  const item=demo.kept[i]
+  item.starred=!item.starred
   saveDemo()
-  break
+  if(favorite)return showSortedInventory()
+  b.setAttribute('aria-pressed',String(item.starred))
+  if(!motionOff)b.querySelector('svg').animate([
+   {transform:'scale(.76)'},{transform:'scale(1.18)',offset:.48},{transform:'scale(1)'}
+  ],{id:'favorite',duration:260,easing:'ease-out'})
+  return
+ }
  case 'sort':return sortOptions()
  case 'order':
   reverse=!!i
   dialog.querySelectorAll('[data-act^="order:"]').forEach(el=>el.classList.toggle('on',el===b))
-  return dismissModal(dialog,showSortedInventory,75)
+  return dismissModal(dialog,showSortedInventory,130)
  case 'fav':
   favorite=!favorite
   b.classList.toggle('on',favorite)
-  return dismissModal(dialog,showSortedInventory,75)
+  return dismissModal(dialog,showSortedInventory,130)
  case 'sellInventory':{
   if(!demo.kept.length)return
   const starred=demo.kept.filter(item=>item.starred).length
@@ -581,7 +611,7 @@ document.addEventListener('click',e=>{
   selected[0]=null
   favorite=false
   saveDemo()
-  return dismissModal(dialog,()=>animateInventorySale())
+  return dismissModal(dialog,()=>animateInventorySale(),95)
  case 'resell':{
   const id=demo.kept[i].id
   dialog.dataset.sale=String(i)
@@ -629,6 +659,7 @@ function follow(e){
  const x=Math.max(0,Math.min(3,(e.clientX-drag.left)/drag.step))
  drag.index=Math.round(x)
  if(motionOff)return
+ dock.classList.add('pressed')
  dock.style.setProperty('--pos',x*100+'%')
  dock.style.setProperty('--light',18+(x%1)*64+'%')
  pressedIcon(drag.index)
@@ -642,8 +673,6 @@ dock.addEventListener('pointerdown',e=>{
  item.setPointerCapture(e.pointerId)
  if(motionOff)return
  pressedIcon(drag.index)
- dock.style.setProperty('--pos',drag.index*100+'%')
- dock.classList.add('pressed')
 })
 dock.addEventListener('pointermove',e=>{
  if(e.pointerId!==drag?.id)return
@@ -653,12 +682,14 @@ dock.addEventListener('pointermove',e=>{
 function finishDrag(e){
  if(e.pointerId!==drag?.id)return
  const selected=drag.index
- const commit=drag.moved&&e.type==='pointerup'
+ const moved=drag.moved
  drag=null
  pressedIcon(-1)
  dock.classList.remove('pressed')
  dock.style.removeProperty('--light')
- if(commit){ignoreClick=true; go(selected)}
+ // A tap moves the lens once, on click. Only a drag has a preview to commit or undo.
+ if(!moved)return
+ if(e.type==='pointerup'){ignoreClick=true;go(selected)}
  else dock.style.setProperty('--pos',Math.min(tab,3)*100+'%')
 }
 dock.addEventListener('pointerup',finishDrag)

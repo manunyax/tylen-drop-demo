@@ -33,7 +33,8 @@ h1{font-size:24px;letter-spacing:-.7px;margin:22px 0 16px}h2{font-size:18px;marg
 dialog{margin:auto;width:calc(var(--app-width) - 36px);max-width:100%;text-align:center;padding:24px;color:inherit}
 dialog::backdrop{background:#000b}
 body:has(>dialog[open]) > :is(header,#sky,main,nav){filter:blur(5px)}
-body:has(dialog[open]) > #frost{display:none}
+body:has(>.inventory-popup[open]) > :is(main,#sky){transition-delay:75ms}
+body:has(.reward-stage[open]) > #frost{display:none}
 #close,.heart{position:absolute;top:8px;right:8px;z-index:1}
 p,small,.muted{color:#a7afc1;line-height:1.55}.center{text-align:center}.row>*{flex:1}.row button{font-size:13px;padding:11px 4px}
 .primary{width:100%;margin-top:12px;border-radius:28px}
@@ -43,7 +44,6 @@ p,small,.muted{color:#a7afc1;line-height:1.55}.center{text-align:center}.row>*{f
 .filters{margin:12px 0}.filters button{border-radius:24px}
 .dial{width:min(90%,340px);aspect-ratio:656/407;margin:12px auto;position:relative;left:8%;background:url(upgrade.webp) 72% 8.67%/143.45% auto}
 .pick .art{width:65px}.note{font-size:12px;text-align:center;margin:15px 0;color:#8f99ab}
-main{animation:appear .24s ease-out}@keyframes appear{from{opacity:.5;transform:translateY(4px)}}
 html.no-motion,html.no-motion *,html.no-motion *::before,html.no-motion *::after,html.no-motion dialog::backdrop{
  animation:none!important;transition:none!important;scroll-behavior:auto!important
 }
@@ -83,8 +83,9 @@ html.no-motion button:active,html.no-motion nav button.held .symbol{transform:no
 /* Glass controls: translucent core, two narrow reflections along the rim. */
 :root{
  --frost:blur(8px) saturate(155%);
- --sheen:linear-gradient(155deg,#f3fbff15,transparent 55%,#c2e0ff0c);
- --surface:var(--sheen),#a6cfff09;
+ --sheen:radial-gradient(ellipse 52% 54% at 24% -10%,#ffffff1d,transparent),
+         linear-gradient(155deg,#f3fbff19,transparent 55%,#c2e0ff0e);
+ --surface:var(--sheen),#a6cfff0b;
  --rim:inset 0 1px 1px #ffffff32,inset 0 -1px 1px #bde1ff29,inset 0 0 0 1px #daeeff18,
        inset 0 0 8px #dceaff0a,0 5px 14px #0003;
  --ink:#cfe7ff
@@ -93,7 +94,7 @@ button{border-radius:26px;position:relative;-webkit-tap-highlight-color:transpar
 button:focus-visible{outline:2px solid #69dbff;outline-offset:2px}
 button:disabled{cursor:default}
 button:not(.game):active{transform:scale(.95)}
-header button,.tile,.panel,nav,dialog,.primary,#close,main button:not(.game,.case-card){
+header button,.tile,.panel,nav,dialog,.primary,#close,main button:not(.game,.case-card),dialog button{
  background:var(--surface);box-shadow:var(--rim);
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
 header button::after,main button:not(.game,.case-card):not(.tile>button:first-child)::after,dialog button::after,
@@ -103,7 +104,8 @@ nav::after,.case-price::after,.panel::after,.tile::after{
  -webkit-mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);
  mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);
  -webkit-mask-composite:xor;mask-composite:exclude}
-.panel,.tile{position:relative;background:var(--sheen),#04102280}
+.panel,.tile{position:relative}
+.tile{background:var(--sheen),#04102280}
 dialog{background:var(--sheen),#070f1c99;border:none}
 #account{padding:5px;border-radius:50%}
 .portrait{display:grid;place-items:center;overflow:hidden;border-radius:50%;width:37px;aspect-ratio:1;
@@ -114,12 +116,14 @@ dialog{background:var(--sheen),#070f1c99;border:none}
 #user{overflow-wrap:anywhere}
 #account.selected{box-shadow:var(--rim),0 0 0 1px #66d3ffa6}
 #fund{padding:0 14px;gap:7px;min-height:40px;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
-#fund{background:var(--sheen),#bce3ff10}
 #fund:active svg{color:var(--ice);filter:drop-shadow(0 0 4px #e2f5ff60)}
-main .primary,dialog .primary{background:linear-gradient(150deg,#66cbff5c,#008cff52,#467bff32);min-height:44px}
-main button.on{background:var(--sheen),#e2f5ff1c;color:var(--ice)}
+:is(main,dialog) .primary{min-height:44px}
+:is(main,dialog) button.on{
+ background-color:#e2f5ff20;color:var(--ice);
+ box-shadow:var(--rim),inset 0 0 0 1px #effaff88,inset 0 4px 12px #ecf8ff20
+}
 .row button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px}
-main .pick{min-height:90px;border-radius:21px;background:var(--surface)}
+main .pick{min-height:90px;border-radius:21px}
 
 .pick .symbol{display:block;margin:0 auto 6px;width:28px;height:28px}
 main .tile>button:first-child{box-shadow:none;background:none;border:none;backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -175,7 +179,7 @@ nav [aria-current=page] .symbol{filter:drop-shadow(0 0 3px #e2f5ff85) drop-shado
 nav::before{
  content:"";position:absolute;left:5px;top:5px;bottom:5px;width:calc(25% - 2.5px);border-radius:50px;
  transform:translateX(var(--pos));pointer-events:none;
- transition:transform .45s cubic-bezier(.2,1.35,.24,1),opacity .15s;
+ transition:transform .24s cubic-bezier(.22,.75,.22,1),opacity .15s;
  background:radial-gradient(ellipse 66% 39% at var(--light,25%) 0%,#ffffff56,transparent),
  radial-gradient(ellipse 70% 40% at 75% 116%,#8cddff56,transparent),
  radial-gradient(ellipse at 50% 40%,#e2f5ff22,transparent 70%),linear-gradient(160deg,#eefaff32,#e2f5ff0e 55%,#cde8ff21);
@@ -218,10 +222,8 @@ dialog .case-art{max-width:260px;margin:auto}
  position:relative;display:flex;align-items:center;justify-content:center;gap:5px;
  width:100%;min-height:34px;border-radius:60px;font-size:15px;font-weight:800;
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
- --frost:blur(7px) saturate(115%);
- background:linear-gradient(168deg,#fff2,transparent 52%,#fff1),#11192429;
- box-shadow:inset 0 1px 1px #fff4,inset 0 -1px 1px #fafcff38,inset 0 0 0 1px #d3ecff1c,
-   inset 0 0 12px #c6ecff13,0 6px 22px #0005}
+ --frost:blur(8px) saturate(155%);
+ background:var(--surface);box-shadow:var(--rim)}
 
 /* Frosted case tiles */
 body:has(.case-card) #frost{opacity:.9}
@@ -310,8 +312,6 @@ body > #sky{transition:filter .2s ease-out,transform .2s ease-out}
 dialog.reward-stage{
  --ice:#f3fbff;
  --frost:blur(12px);
- --surface:linear-gradient(150deg,#ffffff2e,transparent 52%,#ffffff14),#ffffff0d;
- --rim:inset 0 1px 1px #ffffff4d,inset 0 -1px 1px #ffffff24,inset 0 0 12px #ffffff0b,0 5px 16px #0003;
  width:100%;height:100%;max-width:none;max-height:none;inset:0;padding:0;
  background:transparent;border:0;border-radius:0;outline:none;box-shadow:none;
  backdrop-filter:none;-webkit-backdrop-filter:none;overflow:hidden auto;color:var(--ice)
@@ -326,7 +326,7 @@ dialog.reward-stage{
  .reward-stage::backdrop{background:#161b28cc;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 }
 dialog.closing{pointer-events:none}
-dialog.closing::backdrop{animation:shadeOut .16s ease-in both}
+dialog.closing::backdrop{animation:shadeOut .16s ease-in var(--dismiss-delay,0ms) both}
 @keyframes shadeOut{from{opacity:1}to{opacity:0}}
 .reward-box{width:calc(var(--app-width)*.94);margin:auto;padding:16px 0}
 .reward-line{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:4px}
@@ -375,27 +375,19 @@ main .reward-stage .reward-info button:focus-visible{outline-color:var(--ice)}
 main .reward-stage .reward-info button[data-act^="keep"]{border-color:var(--ice)}
 .batch .reward-info h2{min-height:2.4em;line-height:1.2;display:grid;align-items:center;margin-bottom:10px}
 @keyframes veil{from{opacity:0}to{opacity:1}}
-.inventory-popup[open]{animation:popupIn .22s cubic-bezier(.22,.7,.24,1) both}
-.inventory-popup[open]:not(.closing)::backdrop{animation:veil .19s ease-out both}
-@keyframes popupIn{from{opacity:0;transform:translateY(9px) scale(.955)}to{opacity:1;transform:none}}
+.inventory-popup[open]{animation:popupIn .21s .08s cubic-bezier(.22,.7,.24,1) both}
+.inventory-popup[open]:not(.closing)::backdrop{animation:veil .19s .075s ease-out both}
+@keyframes popupIn{
+ from{opacity:0;transform:translateY(9px) scale(.955);pointer-events:none}
+ 30%{pointer-events:auto}
+ to{opacity:1;transform:none}
+}
 .reward-art .art,.reel-slot .art{mask-image:radial-gradient(ellipse 50% 43% at 50% 48%,#000 73%,transparent 99%);-webkit-mask-image:radial-gradient(ellipse 50% 43% at 50% 48%,#000 73%,transparent 99%)}
 
 .spin-options{display:flex;gap:8px;margin:12px 0}
 .spin-options .row{flex:1;gap:4px}
 .spin-options button,.spin-options .row button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 7px;font-size:13px;border-radius:20px}
 .spin-options .row button{padding:0}
-/* Keep the same glass highlights on both freestanding and nested buttons. */
-main :is(.spin-options button,button[data-act="sort"],.referrals button,.owned button:not(.heart)){
- --frost:blur(11px) saturate(115%);
- background:
-  radial-gradient(ellipse 52% 54% at 24% -8%,#ffffff38,transparent),
-  linear-gradient(158deg,#f4fbff26,transparent 52%,#e0f3ff12),#c8dcf210;
- box-shadow:var(--rim),inset 0 1px 1px #ffffff42,inset 0 -3px 8px #e0f4ff0d;
-}
-main .spin-options button.on{
- background-color:#d4ecff30;
- box-shadow:var(--rim),inset 0 0 0 1px #effaffb0,inset 0 4px 12px #ecf8ff30,0 0 8px #def6ff26
-}
 .multiple{display:grid;gap:5px}
 .multiple .panel.reel{margin:0;padding:4px 0;border-radius:16px}
 .multiple .strip{width:var(--size)}
@@ -437,7 +429,6 @@ body .art.gram-drop{display:flex;flex-direction:column;justify-content:center;al
 
 
 #fund svg{opacity:1;filter:drop-shadow(0 0 4px #e2f5ff99)}
-main button:is(.motion-toggle,.profile-fund){background-color:#04102280}
 .games,.panel.hero{margin-top:16px}
 main .inventory-sale{min-width:0;min-height:44px;font-size:clamp(13px,3.85vw,15px);font-weight:700}
 body main .inventory-sale:enabled{color:var(--ice);text-shadow:0 0 8px #e2f5ff66}
@@ -447,7 +438,6 @@ body main .inventory-sale:enabled{color:var(--ice);text-shadow:0 0 8px #e2f5ff66
 dialog:has(.sort-options){width:min(82vw,294px);padding:16px}
 dialog:has(.sort-options) h2{margin:0 28px 14px;font-size:17px;line-height:24px}
 .sort-options button{padding:10px;font-size:14px;min-height:40px}
-dialog .sale-confirm,.sort-options button{background:var(--surface);box-shadow:var(--rim);backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost)}
 #close:focus{outline:none}
 #close:focus-visible{box-shadow:var(--rim),inset 0 0 9px #fff4}
 .sort-options,.owned{display:flex;flex-direction:column;gap:7px}
@@ -461,10 +451,10 @@ main .owned button:not(:first-child,.heart){font-size:13px;padding:6px;min-heigh
 main .owned .heart{width:32px;height:32px;top:6px;right:6px}
 main .inventory-empty{text-wrap:balance;padding-inline:12px;display:grid;place-items:center;text-align:center;margin:0;min-height:max(100px,calc(100dvh - 274px - env(safe-area-inset-bottom)));color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
 
-.hero,.referrals{isolation:isolate;overflow:hidden}
+.hero,.referrals{isolation:isolate;overflow:hidden;text-shadow:0 1px 4px #0009}
 .hero b,.referrals b{font-size:15px;font-weight:800;color:#bdc6cf;font-variant-numeric:tabular-nums}
 .hero small,.referrals small,.referrals p,main .row .profile-fund,.referrals [data-act="invite"]{font-size:clamp(13px,4.1vw,15px);font-weight:650}
-.hero small,.referrals small,.referrals p{color:#bdc6cf}
+.hero small,.referrals small,.referrals p{color:#e0eaf4}
 .hero .row{align-items:flex-start}
 .profile-pattern{position:absolute;inset:0;pointer-events:none;z-index:-1}
 .profile-pattern svg{position:absolute;width:clamp(23px,8vw,31px);fill:none;stroke:#cff0ff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.19;filter:drop-shadow(0 1px 2px #cceeff33)}

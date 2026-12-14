@@ -54,6 +54,7 @@ function syncMotion(){
  }
  // Complete an in-flight transition if the system preference changes mid-action.
  if(motionOff)for(const animation of document.getAnimations()){
+  if(animation.id==='case-roll')continue
   if(animation.playState==='running'&&animation.effect?.getTiming().iterations!==Infinity)animation.finish()
  }
 }
@@ -242,7 +243,6 @@ function spin(){
  if(rolling||prize!==null||currentCase===null)return
  document.querySelectorAll('#spin-actions button').forEach(b=>b.disabled=true)
  $('.spin-btn').textContent='Крутим…'
- const reduced=motionOff
  const animations=[]
  let hold
  const batch=rolling={cancel:()=>{
@@ -261,11 +261,6 @@ function spin(){
   }
   winners[n]=ids[last]
   reelStart[n]=ids.slice(last-2)
-  if(reduced){
-   fillStrip(strip,reelStart[n],2)
-   strip.children[2].classList.add('landed')
-   return
-  }
   fillStrip(strip,ids,2)
   const frame=(index,offset,easing='linear')=>({transform:'translateX('+(-100*index-50)+'%)',offset,easing})
   const frames=[
@@ -274,7 +269,8 @@ function spin(){
    frame(last+.08,.96,'ease-out'),frame(last,1)
   ]
   strip.parentElement.classList.add('spinning')
-  const anim=strip.animate(frames,{duration:quick?850:5000,delay:n*(quick?45:110),fill:'forwards'})
+  // The reel itself keeps moving even when the decorative effects are disabled.
+  const anim=strip.animate(frames,{id:'case-roll',duration:quick?850:5000,delay:n*(quick?45:110),fill:'forwards'})
   animations.push(anim)
   anim.onfinish=()=>{
    if(rolling!==batch||!strip.isConnected)return
@@ -295,7 +291,6 @@ function spin(){
    })
   }
  })
- if(reduced)revealRewards(winners)
 }
 function rewardActions(id,index){
  const key=index===undefined?'':':'+index

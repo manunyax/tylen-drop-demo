@@ -348,7 +348,18 @@ main .reward-stage .reward-info button[data-act^="keep"]{border-color:var(--ice)
 .spin-options .row{flex:1;gap:4px}
 .spin-options button,.spin-options .row button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 7px;font-size:13px;border-radius:20px}
 .spin-options .row button{padding:0}
-.spin-options button.on{box-shadow:inset 0 0 0 1px #effaff88,inset 0 5px 15px #addefe36}
+/* Keep the same glass highlights on both freestanding and nested buttons. */
+main :is(.spin-options button,button[data-act="sort"],.referrals button,.owned button:not(.heart)){
+ --frost:blur(11px) saturate(115%);
+ background:
+  radial-gradient(ellipse 52% 54% at 24% -8%,#ffffff38,transparent),
+  linear-gradient(158deg,#f4fbff26,transparent 52%,#e0f3ff12),#c8dcf210;
+ box-shadow:var(--rim),inset 0 1px 1px #ffffff42,inset 0 -3px 8px #e0f4ff0d;
+}
+main .spin-options button.on{
+ background-color:#d4ecff30;
+ box-shadow:var(--rim),inset 0 0 0 1px #effaffb0,inset 0 4px 12px #ecf8ff30,0 0 8px #def6ff26
+}
 .multiple{display:grid;gap:5px}
 .multiple .panel.reel{margin:0;padding:4px 0;border-radius:16px}
 .multiple .strip{width:var(--size)}

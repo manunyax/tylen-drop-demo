@@ -225,7 +225,7 @@ function render(){
 }
 const caseList=[
  {title:'Бесплатный',image:'free-kiss.webp',style:'free',price:0},
- {title:'Телеграм',image:'telegram-space.webp',style:'telegram',price:200},
+ {title:'Телеграм',image:'telegram-flight.webp',style:'telegram',price:200},
  {title:'Богатый',image:'rich-bag.webp',style:'rich',price:100},
  {title:'Ангел',image:'angel-rev3.webp',style:'angel',price:11},
  {title:'Демон',image:'demon-gifts.webp',style:'demon',price:66},

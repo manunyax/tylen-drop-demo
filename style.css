@@ -221,8 +221,8 @@ dialog .case-art{max-width:260px;margin:auto}
  background:var(--surface);box-shadow:var(--rim)}
 
 /* Frosted case tiles */
-body:has(.case-card) #frost{opacity:.9}
-button.case-card{--case-tint:.13}
+body:has(.case-card) #frost{opacity:.81}
+button.case-card{--case-tint:.1}
 button.case-card,.empty-gift{
  border:1px solid transparent;border-radius:22px;overflow:hidden;
  background:linear-gradient(145deg,#edf5ff20,transparent 48%,#b4c1ce0d),rgba(112,121,133,var(--case-tint,.18));
@@ -437,7 +437,10 @@ dialog:has(.sort-options) h2{margin:0 28px 14px;font-size:17px;line-height:24px}
 #close:focus-visible{box-shadow:var(--rim),inset 0 0 9px #fff4}
 .sort-options,.owned{display:flex;flex-direction:column;gap:7px}
 .sort-options button{width:100%}
-.owned{padding:7px 8px 10px;text-align:center;min-width:0}
+body:has(.owned) #frost{opacity:.91}
+.owned{padding:7px 8px 10px;text-align:center;min-width:0;background-color:#0410226b}
+.inventory-popup:has(.sale-confirm){background-color:#070f1c80}
+.inventory-popup:has(.sale-confirm)::backdrop{background:#000a}
 main .owned-details{font-weight:650;font-size:14px;padding:0 0 2px;flex:1}
 .owned .art{width:80%;margin:6px auto}
 .owned span:not(.art){overflow-wrap:anywhere}

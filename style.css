@@ -1,12 +1,12 @@
-/* Manrope variable, Cyrillic and Latin. Both subsets ship with the app. */
+/* Inter variable, Cyrillic and Latin. Both subsets ship with the app. */
 @font-face{
- font-family:Manrope;src:url(fonts/manrope-cyrillic.woff2) format("woff2");
- font-weight:200 800;font-display:swap;
+ font-family:Inter;src:url(fonts/inter-cyrillic.woff2) format("woff2");
+ font-weight:100 900;font-display:swap;
  unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116
 }
 @font-face{
- font-family:Manrope;src:url(fonts/manrope-latin.woff2) format("woff2");
- font-weight:200 800;font-display:swap;
+ font-family:Inter;src:url(fonts/inter-latin.woff2) format("woff2");
+ font-weight:100 900;font-display:swap;
  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -14,7 +14,7 @@
  --app-width:min(100vw,393px);
  --floor:max(12px,env(safe-area-inset-bottom),var(--tg-safe-area-inset-bottom,0px),var(--tg-content-safe-area-inset-bottom,0px));
  --ice:#e2f5ff;color-scheme:dark;background:#030b20;color:#fafbff;
- font:500 15px/1.35 Manrope,system-ui,sans-serif;font-synthesis:none;
+ font:15px/1.3 Inter,system-ui,sans-serif;font-synthesis:none;
  -webkit-text-size-adjust:100%;text-size-adjust:100%;
 }
 html,dialog{scrollbar-width:none}
@@ -24,7 +24,7 @@ button{-webkit-appearance:none;appearance:none;margin:0;font:inherit;color:inher
 button:disabled{opacity:.48;cursor:default}
 header,.row,#account,#fund,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
 
-h1,h2{line-height:1.22;font-weight:750;letter-spacing:-.02em}
+h1,h2{line-height:1.2;font-weight:700}
 h1{font-size:24px;letter-spacing:-.7px;margin:22px 0 16px}h2{font-size:18px;margin:22px 0 12px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .game{padding:0;aspect-ratio:445/362;border-radius:10%/12%;background:url(games.webp) 3.9% 16.65%/211.46% auto}
@@ -113,7 +113,7 @@ dialog{background:var(--sheen),#070f1c99;border:none}
 .hero .portrait{width:80px;margin:auto;font-size:30px}
 #user{overflow-wrap:anywhere}
 #account.selected{box-shadow:var(--rim),0 0 0 1px #66d3ffa6}
-#fund{padding:0 14px;gap:6px;min-height:40px;font-size:14px;font-weight:730;font-variant-numeric:tabular-nums}
+#fund{padding:0 14px;gap:6px;min-height:40px;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
 #fund:active svg{color:var(--ice);filter:drop-shadow(0 0 4px #e2f5ff60)}
 :is(main,dialog) .primary{min-height:44px}
 :is(main,dialog) button.on{
@@ -178,7 +178,7 @@ nav{
    inset 0 0 12px #c6ecff13,0 6px 22px #0005}
 nav button{
  display:grid;place-items:center;gap:3px;flex:1;min-width:0;background:none;color:#edf6ff;
- font-size:clamp(10.5px,2.9vw,11.5px);font-weight:600;line-height:14px;letter-spacing:-.1px;
+ font-size:clamp(10px,2.8vw,11px);font-weight:550;line-height:13px;letter-spacing:-.15px;
  padding:6px 0;transition:color .18s;text-shadow:0 1px 4px #000b}
 nav button .symbol{width:27px;height:27px}
 nav button:not([aria-current]){color:#bdc6cf}
@@ -226,7 +226,7 @@ dialog .case-art{max-width:260px;margin:auto}
 
 .case-price{
  position:relative;display:flex;align-items:center;justify-content:center;gap:5px;
- width:100%;min-height:34px;border-radius:60px;font-size:15px;font-weight:750;
+ width:100%;min-height:34px;border-radius:60px;font-size:15px;font-weight:800;
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
  --frost:blur(8px) saturate(155%);
  background:var(--surface);box-shadow:var(--rim)}
@@ -273,15 +273,14 @@ button.case-card,.empty-gift{
 .free-title{align-self:end;text-transform:uppercase;font-size:clamp(14px,4.6vw,18px)}
 .free .case-price{align-self:start}
 .free .free-title,main h1,main>h2,
-body main button:enabled:is([data-act="quick"],[data-act="fast"]){font-weight:760;letter-spacing:-.015em;color:var(--ice);text-shadow:0 0 7px #e2f5ff50,0 1px 3px #0008}
-body main button:enabled:is([data-act="quick"],[data-act="fast"]){font-weight:670;letter-spacing:0}
+body main button:enabled:is([data-act="quick"],[data-act="fast"]){font-weight:800;letter-spacing:-.015em;color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
 
 .case-card.farm{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round' d='M10 2h4l1 3 3-1 2 2-1 3 3 1v4l-3 1 1 3-2 2-3-1-1 3h-4l-1-3-3 1-2-2 1-3-3-1v-4l3-1-1-3 2-2 3 1ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0'/%3E%3C/svg%3E")}
 
 .case-card.telegram{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 10L21 2Q23 1 22 5L19 20Q18.6 22 17 21L10 16Q9 15 10 14L18 6L7 13L2 12Q0 11 2 10Z'/%3E%3C/svg%3E")}
 
 .case-head{position:relative;display:grid;place-items:center;margin:20px 0 16px;min-height:40px}
-.case-head h1{margin:0;font-size:21px;text-transform:uppercase;letter-spacing:.015em}
+.case-head h1{margin:0;font-size:22px;text-transform:uppercase}
 .empty-gift{aspect-ratio:1/1.16}
 /* One frosted window for the whole reel. Moving tiles only need inexpensive highlights. */
 .panel.reel{
@@ -293,17 +292,17 @@ body main button:enabled:is([data-act="quick"],[data-act="fast"]){font-weight:67
 }
 #reels{margin-inline:-8px}
 .strip{display:flex;width:100%}
-.reel-slot{flex:none;width:25%;padding:4px}
+.reel-slot{flex:none;width:25%;padding:4px;display:grid;place-items:center}
 .reel-slot .art{width:100%;aspect-ratio:1;border-radius:20px;mask-image:radial-gradient(ellipse closest-side,#000 66%,transparent 98%)}
-.reel:before,.reel.panel:after{content:"";position:absolute;inset:0 auto auto 50%;transform:translateX(-50%);width:18px;height:12px;background:var(--ice);clip-path:polygon(0 0,100% 0,50% 100%);mask:none;border-radius:0;padding:0}
+.reel:before,.reel.panel:after{content:"";position:absolute;z-index:2;inset:0 auto auto 50%;transform:translateX(-50%);width:18px;height:12px;background:var(--ice);clip-path:polygon(0 0,100% 0,50% 100%);mask:none;border-radius:0;padding:0;pointer-events:none}
 .reel.panel:after{top:auto;bottom:0;transform:translateX(-50%) rotate(180deg)}
 .landed{animation:win .44s ease-in-out both}
 @keyframes win{0%{transform:scale(1)}55%{transform:scale(1.09)}100%{transform:scale(1.045)}}
 .reel .strip{position:relative}
 .reel.spinning .strip{will-change:transform}
 .reel .reel-slot{
- border-radius:16px;background:linear-gradient(155deg,#ffffff17,transparent 60%,#ffffff0b);
- box-shadow:inset 0 1px 1px #ffffff36,inset 0 0 0 1px #ffffff1a,inset 0 0 12px #fff1
+ border-radius:16px;background:linear-gradient(155deg,#ffffff16,transparent 60%,#ffffff0b);
+ box-shadow:inset 0 1px 1px #ffffff45,inset 0 0 0 1px #e1efff1f,inset 0 0 12px #fff1
 }
 .reel .reel-slot.landed{box-shadow:inset 0 0 0 1.5px var(--ice),inset 0 0 16px #ffffff28,0 0 9px #fff3}
 .reel.spinning:before,.reel.spinning.panel:after{animation:icePulse .55s ease-in-out infinite alternate}
@@ -365,8 +364,12 @@ main .reward-stage.batch button.reward-slot[aria-pressed=true]{
 main .reward-stage.batch .reward-picks button.reward-slot{flex-basis:min(24%,14vh)}
 .reward-preview.swapping .reward-art{animation:previewIn .21s cubic-bezier(.2,.72,.24,1)}
 @keyframes previewIn{from{opacity:.48;transform:translateY(5px) scale(.93)}to{opacity:1;transform:none}}
-.reward-art{display:block;width:100%;aspect-ratio:1}
+.reward-art{display:block;position:relative;width:100%;aspect-ratio:1}
 .reward-art .art{width:100%;max-width:none;aspect-ratio:1}
+.gift-motion{position:absolute;inset:0;pointer-events:none;opacity:0}
+.gift-motion.playing{opacity:1}
+.gift-motion canvas,.gift-motion img{display:block;width:100%;height:100%;object-fit:contain}
+.reward-art:has(.gift-motion.playing)>.art{visibility:hidden}
 .reward-line::before{
  content:"";position:absolute;inset:-38% -6%;z-index:-1;pointer-events:none;
  background:radial-gradient(ellipse,#ffffff29,transparent 68%);
@@ -382,7 +385,7 @@ main .reward-stage.batch .reward-picks button.reward-slot{flex-basis:min(24%,14v
 .reward-info{text-shadow:0 1px 5px #0006}
 body .reward-stage .art.gram-drop{color:var(--ice)}
 body .reward-preview .art.gram-drop{font-size:clamp(22px,4vh,30px)}
-.batch .reward-info{margin-top:22px}
+.batch .reward-info{margin-top:clamp(10px,2.4vh,20px)}
 .batch .reward-info small{font-size:13px;font-weight:500;line-height:1.55}
 @keyframes rewardDetails{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
 .reward-info h2{margin:2px 0 20px;overflow-wrap:anywhere}
@@ -395,8 +398,33 @@ main .reward-stage .reward-info button{
 main .reward-stage .reward-info button::after{background:linear-gradient(135deg,#fff1,#ffffff99 14%,transparent 40%,#fff1 67%,#ffffff85)}
 main .reward-stage .reward-info button:active{color:white;text-shadow:0 0 8px #fff8}
 main .reward-stage .reward-info button:focus-visible{outline-color:var(--ice)}
-main .reward-stage .reward-info button[data-act^="keep"]{border-color:var(--ice)}
+main .reward-stage .reward-info .row button[data-act^="keep"]{border-color:var(--ice)}
 .batch .reward-info h2{min-height:2.4em;line-height:1.2;display:grid;align-items:center;margin-bottom:10px}
+.reward-bulk{
+ display:flex;align-items:stretch;position:relative;margin:12px auto 0;
+ border-radius:24px;background:var(--sheen),#e2eeff09;
+ box-shadow:var(--rim),inset 0 0 0 1px #e6f4ff24
+}
+.reward-bulk:has(button+button)::before{
+ content:"";position:absolute;left:50%;inset-block:13px;width:1px;
+ background:linear-gradient(transparent,#f1faff80 30%,#f1faff80 70%,transparent)
+}
+main .reward-stage .reward-info .reward-bulk button{
+ flex:1;background:none;box-shadow:none;border:0;min-height:56px;
+ font-size:clamp(12px,3.55vw,14px);line-height:1.25;
+ backdrop-filter:none;-webkit-backdrop-filter:none
+}
+main dialog.reward-stage .reward-info .reward-bulk button::after{content:none}
+.reward-info .reward-bulk button small{
+ display:block;margin-top:3px;color:#cbddee;font-size:12px;font-weight:550;
+ font-variant-numeric:tabular-nums;line-height:1.2
+}
+@media(max-height:620px){
+ .batch .reward-line{gap:10px}
+ .batch .reward-preview{width:min(50vw,30vh)}
+ .batch .reward-bulk{margin-top:8px}
+ .batch .reward-box{padding-block:10px}
+}
 @keyframes veil{from{opacity:0}to{opacity:1}}
 .inventory-popup[open]{animation:popupIn .25s .08s cubic-bezier(.2,.72,.24,1) both}
 .inventory-popup[open]:not(.closing)::backdrop{animation:veil .22s .075s ease-out both}
@@ -417,7 +445,7 @@ main .reward-stage .reward-info button[data-act^="keep"]{border-color:var(--ice)
 .spin-count.pressed::before{transition-duration:.065s;box-shadow:var(--rim),inset 0 0 0 1px #f0fbff99,0 0 12px #ceefff40}
 .spin-count.pressed button.on:not(.held){color:#bdc6cf;text-shadow:none}
 #spin-actions .spin-count button{
- min-height:44px;padding:0;font-size:14px;font-weight:670;font-variant-numeric:tabular-nums;
+ min-height:44px;padding:0;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;
  background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none
 }
 #spin-actions .spin-count button::after{content:none}
@@ -433,7 +461,7 @@ main .reward-stage .reward-info button[data-act^="keep"]{border-color:var(--ice)
  box-shadow:var(--rim),inset 0 0 0 1px #effaff55,inset 0 4px 13px #ecf8ff18
 }
 .spin-total{
- display:flex;align-items:center;gap:6px;font-size:14px;font-weight:660;
+ display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;
  font-variant-numeric:tabular-nums;padding-left:15px;border-left:1px solid #eefaff50
 }
 #spin-actions .spin-total svg{opacity:1;filter:drop-shadow(0 0 4px #e2f5ff80)}
@@ -442,16 +470,18 @@ main .reward-stage .reward-info button[data-act^="keep"]{border-color:var(--ice)
  .spin-options .symbol{width:15px;height:15px}
  #spin-actions .spin-count button{font-size:13px}
 }
-.multiple{display:grid;gap:5px}
-.multiple .panel.reel{margin:0;padding:4px 0;border-radius:16px}
-.multiple .reel-slot .art{max-width:clamp(48px,9vh,104px)}
-.multiple .reel:before,.multiple .reel.panel:after{width:12px;height:7px;animation:none}
+.multiple{
+ display:grid;gap:5px;
+ --room:calc((100vh - 298px - var(--floor))/var(--rows) - 5px);
+ --gutter:clamp(5px,calc((var(--room) - var(--app-width)/4)/2),18px)
+}
+.multiple .panel.reel{margin:0;padding:var(--gutter) 0}
+.multiple .reel-slot .art{max-width:clamp(40px,calc(var(--room) - 2*var(--gutter) - 8px),100%)}
+.multiple .reel:before,.multiple .reel.panel:after{
+ width:clamp(12px,calc(1.5*var(--gutter)),18px);height:clamp(7px,var(--gutter),12px);animation:none
+}
 @media(max-height:700px){
  .case-head:has(+ .multiple){margin:8px 0}
- .multiple .panel.reel{padding:1px 0}
- .multiple .reel-slot .art{max-width:clamp(38px,7.5vh,52px)}
- .multiple .reel-slot{padding:2px}
- .multiple .reel:before,.multiple .reel.panel:after{width:9px;height:5px}
  .multiple + #spin-actions .spin-options{margin:8px 0}
 }
 .gift-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
@@ -552,6 +582,8 @@ dialog:has(.sort-options) h2{margin:0 40px 15px 5px;text-align:left;font-size:18
  color:var(--ice);font-size:17px;font-weight:700
 }
 .bulk-preview .art{width:84%}
+.bulk-preview.single span{flex-basis:min(142px,28vh);border-radius:24px}
+.bulk-preview.single .art{width:91%}
 .bulk-preview .symbol{
  position:absolute;bottom:-3px;right:-2px;border-radius:50%;width:21px;height:21px;
  padding:3px;background:#1a293e;box-shadow:var(--rim)
@@ -570,12 +602,12 @@ body dialog .bulk-actions .sale-confirm:enabled{
  color:var(--ice);font-weight:750;background-color:#cdebff24;
  text-shadow:0 0 8px #def6ff66;box-shadow:var(--rim),inset 0 0 0 1px #e5f7ff99,inset 0 0 12px #ecf8ff21
 }
-main .owned-details{font-weight:680;font-size:14px;padding:0 0 2px;flex:1}
+main .owned-details{font-weight:650;font-size:14px;padding:0 0 2px;flex:1}
 .owned .art{width:80%;margin:6px auto}
 .owned span:not(.art){overflow-wrap:anywhere}
 .owned>b{color:var(--ice);font-size:14px;margin-bottom:3px}
 main .tile.owned button:not(.heart){
- font-size:13px;font-weight:680;padding:6px;min-height:36px;
+ font-size:13px;font-weight:750;padding:6px;min-height:36px;
  color:var(--ice);text-shadow:0 0 9px #def6ff66,0 1px 3px #0006;
  box-shadow:var(--rim),inset 0 0 0 1px #effaff88,inset 0 0 9px #ecf8ff20,0 0 7px #def6ff33
 }

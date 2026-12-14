@@ -44,7 +44,13 @@ const cloudKey='tylen_motion_off'
 let motionOff=false, motionRevision=0, motionStorage, writingMotion=false
 try{motionOff=localStorage.getItem(motionKey)==='1'}catch{}
 const snowPlayback=startSnow($('#sky'),()=>motionOff||!!$('.reward-stage[open]'))
+let rewardMotion
+function clearGiftMotion(){
+ rewardMotion?.destroy()
+ rewardMotion=null
+}
 function syncMotion(){
+ if(motionOff)clearGiftMotion()
  document.documentElement.classList.toggle('no-motion',motionOff)
  snowPlayback?.()
  const control=$('[data-act="motion"]')
@@ -188,6 +194,7 @@ function enterScreen(){
 }
 function go(i){
  const changed=i!==tab||currentCase!==null
+ clearGiftMotion()
  rolling?.cancel()
  rolling=null
  prize=null
@@ -322,10 +329,13 @@ let quantity=1, quick=false
 function prepareRows(){
  const area=$('#reels')
  area.className=quantity>1?'multiple':''
+ area.style.setProperty('--rows',quantity)
  area.innerHTML='<section class="reel panel"><div class="strip" aria-hidden="true"></div></section>'.repeat(quantity)
  reelStart=Array.from(area.children,(el,n)=>{
   const pool=caseList[currentCase].pool
-  return Array.from({length:5},(_,k)=>pool[(k+5*n)%pool.length])
+  // Four visible slots per row, plus a fifth waiting outside the right edge.
+  const stride=pool.length<20?3:4
+  return Array.from({length:5},(_,k)=>pool[(k+stride*n)%pool.length])
  })
  spinReady()
 }
@@ -410,6 +420,7 @@ function spin(){
    })
   }
  })
+ if(!motionOff)rewardMotion=giftMotion(winners.map(id=>gifts[id].file))
 }
 function rewardActions(id,index){
  const key=index===undefined?'':':'+index
@@ -417,12 +428,24 @@ function rewardActions(id,index){
  if(isCash(id))return btn('sell'+key,'На баланс')
  return btn('keep'+key,'Оставить')+btn('sell'+key,'Продать · '+demoValues[id]+' GRAM')
 }
+function batchActions(){
+ const left=prize.filter(id=>id!==null&&id!==emptyId)
+ if(left.length<2)return ''
+ const amount=money(left.reduce((n,id)=>n+demoValues[id],0)).toLocaleString('ru-RU',{maximumFractionDigits:4})
+ const count=left.filter(id=>!isCash(id)).length
+ if(!count)return '<div class="reward-bulk">'+btn('sellBatch','Всё на баланс <small>'+amount+' GRAM</small>')+'</div>'
+ const cash=money(left.filter(isCash).reduce((n,id)=>n+demoValues[id],0))
+ const detail=count+' '+giftNoun(count)+(cash?' + '+cash+' GRAM':'')
+ return '<div class="reward-bulk">'+btn('keepBatch','Оставить все<small>'+detail+'</small>')+
+  btn('sellBatch','Продать все<small>'+amount+' GRAM</small>')+'</div>'
+}
 function selectReward(index){
+ if(!Array.isArray(prize))return
  const id=prize[index]
  if(id==null)return
  const stage=$('.reward-stage')
  const slots=stage.querySelectorAll('.reward-slot')
- if(slots[index].getAttribute('aria-pressed')==='true')return
+ if(stage.classList.contains('closing')||slots[index].getAttribute('aria-pressed')==='true')return
  const preview=stage.querySelector('.reward-preview')
  if(preview.firstChild)preview.classList.add('swapping')
  preview.replaceChildren(slots[index].firstElementChild.cloneNode(true))
@@ -431,7 +454,8 @@ function selectReward(index){
   el.disabled=prize[i]===null
  })
  stage.querySelector('.reward-info').innerHTML='<small>Подарок '+(index+1)+' из '+prize.length+'</small><h2>'+names[id]+
-  '</h2><div class="row">'+rewardActions(id,index)+'</div>'
+  '</h2><div class="row">'+rewardActions(id,index)+'</div>'+batchActions()
+ if(stage.classList.contains('settled'))rewardMotion?.play(index,preview.firstElementChild)
 }
 function revealRewards(ids){
  const many=ids.length>1
@@ -457,6 +481,8 @@ function revealRewards(ids){
  const settle=()=>{
   stage.classList.add('settled')
   stage.querySelector('section').removeAttribute('inert')
+  const index=many?Array.from(stage.querySelectorAll('.reward-slot')).findIndex(b=>b.getAttribute('aria-pressed')==='true'):0
+  rewardMotion?.play(index,stage.querySelector('.reward-art'))
  }
  if(motionOff){
   rolling=null
@@ -474,26 +500,29 @@ function revealRewards(ids){
   settle()
  }
 }
-function resolvePrize(keep,index){
+function resolvePrize(keep,index,all=false){
  const stage=$('.reward-stage')
  if(prize===null||rolling||!stage||stage.classList.contains('closing'))return
  const multiple=Array.isArray(prize)
- const id=multiple?prize[index]:prize
- if(id==null)return
- if(id!==emptyId){
+ if(all&&!multiple)return
+ const pending=multiple?(all?prize.slice():[prize[index]]):[prize]
+ if(!pending.some(id=>id!=null))return
+ for(const id of pending){
+  if(id==null||id===emptyId)continue
   if(keep&&!isCash(id)){
    demo.kept.unshift({id,starred:false})
   }else{
    demo.balance=money(demo.balance+demoValues[id])
   }
-  saveDemo()
  }
- if(multiple){
+ saveDemo()
+ if(multiple&&!all){
   prize[index]=null
   const next=prize.findIndex(v=>v!==null&&v!==emptyId)
   if(next>=0)return selectReward(next)
  }
  dismissModal(stage,()=>{
+  clearGiftMotion()
   stage.remove()
   snowPlayback?.()
   prize=null
@@ -521,20 +550,27 @@ function inventoryTotal(){
  return money(demo.kept.reduce((sum,item)=>sum+demoValues[item.id],0))
 }
 const giftForms=new Intl.PluralRules('ru')
-function confirmInventorySale(){
- const count=demo.kept.length
+const giftNoun=n=>({one:'подарок',few:'подарка',many:'подарков'})[giftForms.select(n)]
+function confirmInventorySale(index){
+ const single=index!==undefined
+ if(single&&!demo.kept[index])return
+ const items=single?[demo.kept[index]]:demo.kept
+ const count=items.length
  if(!count)return
- const noun={one:'подарок',few:'подарка',many:'подарков'}[giftForms.select(count)]
- const starred=demo.kept.filter(item=>item.starred).length
- const preview=demo.kept.slice(0,count>4?3:4)
+ if(single)dialog.dataset.sale=String(index)
+ else delete dialog.dataset.sale
+ const starred=items.filter(item=>item.starred).length
+ const preview=items.slice(0,count>4?3:4)
  const cards=preview.map(item=>'<span>'+art(item.id)+(item.starred?icon('heart'):'')+'</span>').join('')
  const more=count>preview.length?'<span>+'+(count-preview.length)+'</span>':''
- const total=inventoryTotal().toLocaleString('ru-RU')
- popup('Продать всё?',
-  '<div class="bulk-summary">'+count+' '+noun+(starred?' · '+starred+' в избранном':'')+'</div>'+
-  '<div class="bulk-preview" aria-hidden="true">'+cards+more+'</div>'+
+ const total=(single?demoValues[items[0].id]:inventoryTotal()).toLocaleString('ru-RU')
+ const summary=single?names[items[0].id]:count+' '+giftNoun(count)+(starred?' · '+starred+' в избранном':'')
+ popup(single?'Продать подарок?':'Продать всё?',
+  '<div class="bulk-summary">'+summary+'</div>'+
+  '<div class="bulk-preview'+(single?' single':'')+'" aria-hidden="true">'+cards+more+'</div>'+
   '<div class="bulk-total">На баланс <strong>'+$('#fund svg').outerHTML+total+' GRAM</strong></div>'+
-  '<div class="bulk-actions">'+btn('cancelInventory','Отмена')+btn('confirmInventory','Продать всё','sale-confirm')+'</div>')
+  '<div class="bulk-actions">'+btn('cancelInventory','Отмена')+
+   btn(single?'confirmSale:'+index:'confirmInventory',single?'Продать':'Продать всё','sale-confirm')+'</div>')
 }
 function inventory(){
  const ids=demo.kept.map((_,index)=>index).filter(index=>!favorite||demo.kept[index].starred).sort((a,b)=>(demoValues[demo.kept[a].id]-demoValues[demo.kept[b].id])*(reverse?-1:1))
@@ -683,6 +719,7 @@ document.addEventListener('click',e=>{
  case 'spin':return spin()
  case 'reward':return selectReward(i)
  case 'keep':case 'sell':return resolvePrize(a==='keep',i)
+ case 'keepBatch':case 'sellBatch':return resolvePrize(a==='keepBatch',null,true)
  case 'game':return popup(games[i],'<div class="game g'+i+'"></div><p>Игровой режим ещё в разработке.</p>')
  case 'use':selected=[i,null];byBalance=false;return go(2)
  case 'star':{
@@ -715,11 +752,7 @@ document.addEventListener('click',e=>{
   favorite=false
   saveDemo()
   return dismissModal(dialog,()=>animateInventorySale(),95)
- case 'resell':{
-  const id=demo.kept[i].id
-  dialog.dataset.sale=String(i)
-  return popup('Продать подарок?',art(id)+'<p>'+names[id]+'</p>'+btn('confirmSale:'+i,'Продать · '+demoValues[id]+' GRAM','primary sale-confirm'))
- }
+ case 'resell':return confirmInventorySale(i)
  case 'confirmSale':return sellOwned(i)
  case 'pick':if(!i&&byBalance)return preview('Баланс')
  if(!i&&!demo.kept.length)return popup('Мои подарки','<p>Инвентарь пока пуст.</p>')

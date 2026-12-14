@@ -273,7 +273,7 @@ button.case-card,.empty-gift{
 .free-title{align-self:end;text-transform:uppercase;font-size:clamp(14px,4.6vw,18px)}
 .free .case-price{align-self:start}
 .free .free-title,main h1,main>h2,
-body main button:enabled:is([data-act="quick"],[data-act="fast"]){font-weight:800;letter-spacing:-.015em;color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
+body main button:enabled[data-act="fast"]{font-weight:800;letter-spacing:-.015em;color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
 
 .case-card.farm{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round' d='M10 2h4l1 3 3-1 2 2-1 3 3 1v4l-3 1 1 3-2 2-3-1-1 3h-4l-1-3-3 1-2-2 1-3-3-1v-4l3-1-1-3 2-2 3 1ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0'/%3E%3C/svg%3E")}
 
@@ -282,7 +282,7 @@ body main button:enabled:is([data-act="quick"],[data-act="fast"]){font-weight:80
 .case-head{position:relative;display:grid;place-items:center;margin:20px 0 16px;min-height:40px}
 .case-head h1{margin:0;font-size:22px;text-transform:uppercase}
 .empty-gift{aspect-ratio:1/1.16}
-/* One moving strip behind a fixed glass lens. */
+/* One moving strip behind a fixed center marker. */
 .panel.reel{
  overflow:hidden;padding:23px 0;position:relative;border-radius:25px;
  --frost:blur(15px) saturate(115%);
@@ -300,21 +300,32 @@ body main button:enabled:is([data-act="quick"],[data-act="fast"]){font-weight:80
  background:linear-gradient(90deg,#06133070,transparent 16%,transparent 84%,#06133070)
 }
 .reel-focus{
- position:absolute;z-index:2;pointer-events:none;top:11%;bottom:11%;
+ position:absolute;z-index:2;pointer-events:none;
  left:50%;transform:translateX(-50%);width:calc(100% / var(--slots) + 9px);
- border-radius:20px;border:1px solid #ecf8ff90;
+}
+.arrows{--min-gutter:14px}
+.arrows .reel-focus{inset-block:4px}
+.arrows .reel-focus::before,.arrows .reel-focus::after{
+ content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);
+ width:clamp(15px,var(--gutter,20px),20px);aspect-ratio:2;
+ background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M2 2 10 8 18 2' fill='none' stroke='%23effbff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ filter:drop-shadow(0 0 3px #c5eeffce) drop-shadow(0 0 7px #98dcff75)
+}
+.arrows .reel-focus::after{top:auto;bottom:0;transform:translateX(-50%) rotate(180deg)}
+#reels:not(.arrows) .reel-focus{
+ top:8%;bottom:8%;border-radius:14px;border:1px solid #ecf8ff90;
  background:linear-gradient(145deg,#fff2,transparent 34%,transparent 72%,#cbecff10);
  box-shadow:inset 0 0 12px #e1f3ff26,0 0 18px #98dcff26,inset 0 1px 1px #fff9
 }
-.reel-focus::before,.reel-focus::after{
+#reels:not(.arrows) .reel-focus::before,#reels:not(.arrows) .reel-focus::after{
  content:"";position:absolute;left:50%;width:18px;height:3px;border-radius:5px;
  transform:translateX(-50%);top:-2px;background:#effcff;box-shadow:0 0 6px #cbebff,0 0 14px #b4e7ff
 }
-.reel-focus::after{top:auto;bottom:-2px}
+#reels:not(.arrows) .reel-focus::after{top:auto;bottom:-2px}
 .reel:not(.spinning):not(:has(.landed)) .reel-slot:nth-child(3),.reel-slot.landed{transform:scale(1.1)}
 .landed{animation:win .44s ease-in-out both}
 @keyframes win{0%{transform:scale(1)}55%{transform:scale(1.15)}100%{transform:scale(1.1)}}
-.reel:has(.landed) .reel-focus{border-color:var(--ice);box-shadow:0 0 18px #caf3ff67,inset 0 0 12px #ebfbff2e}
+#reels:not(.arrows) .reel:has(.landed) .reel-focus{border-color:var(--ice);box-shadow:0 0 18px #caf3ff67,inset 0 0 12px #ebfbff2e}
 
 
 body:has(.reward-stage[open]){overflow:hidden}
@@ -455,11 +466,16 @@ main dialog.reward-stage .reward-info .reward-bulk button::after{content:none}
  background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none
 }
 #spin-actions .spin-count button::after{content:none}
-.spin-options > button{
- display:flex;align-items:center;justify-content:center;gap:5px;
- padding:0 10px;font-size:13px
+#spin-actions [data-act="quick"]{
+ display:grid;place-items:center;flex:0 0 44px;height:44px;padding:0;border-radius:50%;
+ transition:background-color .18s,box-shadow .18s
 }
-.spin-options .symbol{width:17px;height:17px}
+.spin-options .symbol{width:23px;height:23px;transition:opacity .18s,filter .18s}
+#spin-actions [data-act="quick"].on{
+ background-color:#ccefff28;
+ box-shadow:var(--rim),inset 0 0 0 1px #effaff99,inset 0 0 12px #dcefff35,0 0 9px #bdeaff38
+}
+.spin-options button.on .symbol{filter:drop-shadow(0 0 4px #dff6ffbb)}
 #spin-actions .spin-btn{
  display:flex;align-items:center;justify-content:center;gap:15px;min-height:50px;
  margin:0;padding:8px;color:var(--ice);font-size:15px;font-weight:700;
@@ -472,18 +488,15 @@ main dialog.reward-stage .reward-info .reward-bulk button::after{content:none}
 }
 #spin-actions .spin-total svg{opacity:1;filter:drop-shadow(0 0 4px #e2f5ff80)}
 @media(max-width:359px){
- .spin-options > button{font-size:12px;gap:3px;padding:0 6px}
- .spin-options .symbol{width:15px;height:15px}
  #spin-actions .spin-count button{font-size:13px}
 }
 .multiple{
  display:grid;gap:5px;
  --room:calc((100vh - 298px - var(--floor))/var(--rows) - 5px);
- --gutter:clamp(7px,calc((var(--room) - var(--app-width)/var(--slots))/2),19px)
+ --gutter:clamp(var(--min-gutter,7px),calc((var(--room) - var(--app-width)/var(--slots))/2),19px)
 }
 .multiple .panel.reel{margin:0;padding:var(--gutter) 0;border-radius:19px}
 .multiple .reel-slot .art{max-width:clamp(40px,calc(var(--room) - 2*var(--gutter) - 6px),100%)}
-.multiple .reel-focus{top:8%;bottom:8%;border-radius:14px}
 @media(max-height:700px){
  .case-head:has(+ .multiple){margin:8px 0}
  .multiple + #spin-actions .spin-options{margin:8px 0}
@@ -629,7 +642,7 @@ dialog:has(.sort-options) h2{margin:0 40px 15px 5px;text-align:left;font-size:18
 }
 .bulk-total strong{font-size:19px;color:var(--ice);text-shadow:0 0 10px #cef1ff44}
 .bulk-total svg{width:21px;height:21px;filter:drop-shadow(0 0 4px #dff6ff77)}
-.bulk-actions{display:grid;grid-template-columns:1fr 1.3fr;gap:9px}
+.bulk-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .bulk-actions button{min-height:46px;padding:8px 4px;font-size:14px}
 body dialog .bulk-actions .sale-confirm:enabled{
  color:var(--ice);font-weight:750;background-color:#cdebff24;

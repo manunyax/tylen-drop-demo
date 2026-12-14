@@ -332,6 +332,7 @@ const reelSlots=5, middleSlot=Math.floor(reelSlots/2)
 function prepareRows(){
  const area=$('#reels')
  area.className=quantity>1?'multiple':''
+ area.classList.toggle('arrows',quantity<=3)
  area.style.setProperty('--slots',reelSlots)
  area.style.setProperty('--rows',quantity)
  area.innerHTML='<section class="reel panel" aria-hidden="true"><div class="strip"></div><div class="reel-focus"></div></section>'.repeat(quantity)
@@ -362,7 +363,7 @@ function spinReady(){
  // Keep the original buttons alive so brief taps can finish on the same element.
  if(!controls.childElementCount){
   const modes=[1,2,3,4,5].map(n=>btn('count:'+n,'×'+n)).join('')
-  const toggle=btn('quick',icon('bolt')+'Быстро <span class="switch" aria-hidden="true"></span>')
+  const toggle='<button data-act="quick" aria-label="Быстрый режим" title="Быстрый режим">'+icon('bolt')+'</button>'
   controls.innerHTML='<div class="spin-options"><div class="panel spin-count" role="group" aria-label="Количество кейсов">'+modes+'</div>'+toggle+'</div>'+btn('spin','','primary spin-btn')
   bindLens(controls.querySelector('.spin-count'),()=>quantity-1,index=>chooseQuantity(index+1))
  }

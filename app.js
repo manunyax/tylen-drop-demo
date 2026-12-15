@@ -1,7 +1,11 @@
 const $=q=>document.querySelector(q), main=$('main'), dialog=$('dialog')
 const tabs=['Игры','Кейсы','Апгрейд','Инвентарь']
+const channelUrl='https://t.me/TylenDrop'
 // Shared two-tone glass fills. Keep paths in a 28×28 grid.
 const icons = {
+  telegram:'<path fill="currentColor" d="M2.6 12.7 23.8 4c1.8-.7 2.7.2 2.3 2.1l-3.6 17c-.3 1.7-1.6 2-3 1l-7.8-5.8c-1.1-.8-.8-1.7.1-2.5l8.4-7c.5-.5.1-.9-.5-.5L9 15.1c-1 .6-1.5.7-2.7.3l-3.7-1.1q-2.1-.7 0-1.6Z"/>',
+  history:'<path class="wire" d="M4 13a10 10 0 1 1 2.6 8M3 7l.5 6 6-1M14 8v6l4 2.5"/>',
+  motion:'<path class="wire" d="M8 3v8M4 7h8m7 4v13m-6.5-6.5h13M5 19v4m-2-2h4"/>',
   games: `<path class="glass-fill" fill-rule="evenodd" d="M8.2 5.3c-3.1 0-5.3 2-6 5.7L.95 18.5c-.74 4.77 3.64 6.46 6.42 3.46l2.2-2.27c.48-.5 1-.7 1.77-.7h5.32c.77 0 1.29.2 1.77.7l2.2 2.27c2.78 3 7.16 1.31 6.42-3.46L25.8 11c-.7-3.7-2.9-5.7-6-5.7C17 5.3 16.4 6 14 6s-3-.7-5.8-.7Z"/>
   <path class="shine" d="M3.3 11Q4.6 5 10 6.6M18 6.6q5.4-1.6 6.7 4.4"/>
   <path class="carve" d="M6 12.6h5.4M8.7 9.9v5.4"/>
@@ -31,13 +35,31 @@ const icons = {
 const icon = name => '<svg class="symbol" aria-hidden="true" viewBox="0 0 28 28">'+icons[name]+'</svg>'
 const tabIcons = ['games','gift','up','bag']
 $('#close').innerHTML=icon('close')
+$('#channel').innerHTML=icon('telegram')
 const names=['Plush Pepe','Durov’s Cap','Heart Locket','Diamond Ring']
-const games=['Rocket','Mines','Рыбалка']
-let tab=0,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBalance=false,mult=0
+const startTab=1
+let tab=startTab,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBalance=false,mult=0
 const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
 const art=i=>i>=4?rewardArt(i):'<span class="art" style="--x:'+(i%2?89:12)+'%;--y:'+(i<2?24:56.2)+'%"></span>'
 const note='<div class="note">Демоверсия · без реальных операций</div>'
-function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||tab?'show':'hide']()}
+function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||currentCase!==null||tab!==startTab?'show':'hide']()}
+function openChannel(){
+ if(tg?.isVersionAtLeast('6.1')&&tg.openTelegramLink){
+  try{return tg.openTelegramLink(channelUrl)}catch{}
+ }
+ window.open(channelUrl,'_blank','noopener,noreferrer')
+}
+function haptic(reveal=false){
+ const mobile=['ios','android','android_x'].includes(tg?.platform)
+ if(!mobile&&!matchMedia('(pointer: coarse)').matches)return
+ try{
+  if(mobile&&tg.isVersionAtLeast('6.1')&&tg.HapticFeedback){
+   tg.HapticFeedback.impactOccurred(reveal?'medium':'light')
+   return
+  }
+  navigator.vibrate?.(reveal?24:9)
+ }catch{} // Haptics may be blocked or unavailable in a WebView.
+}
 // One app preference across Telegram clients. The local value is the startup/offline fallback.
 const motionKey='tylen.motionOff'
 const cloudKey='tylen_motion_off'
@@ -249,18 +271,14 @@ const caseList=[
  {title:'Бедный',image:'poor-compact.webp',style:'poor',price:5,currency:'GRAM'},
  {title:'Фарм',image:'farm-v1.png',style:'farm',price:0.1}
 ]
-const caseArt=c=>'<img class="case-art" decoding="async" loading="lazy" src="'+c.image+'" alt="'+c.title+'">'
+const caseArt=c=>'<img class="case-art" decoding="async" loading="lazy" src="'+c.image+'" alt="">'
 let currentCase=null, rolling=null, prize=null, reelStart
 // see.tg model floors, 2026-12-12: Bavaria, Bluebird, Valentine, Goldfinger
 const demoValues=[58000,509,2650,66]
 const gifts=[]
 const money=n=>Math.round(n*10000)/10000
-// Append new pools in catalog order to preserve saved inventory IDs.
-for(const plan of giftCatalog){
- const c=caseList.find(c=>c.title===plan.name)
- const items=plan.items.slice()
- if(plan.cash)for(const x of [.25,.5,.75])items.push(['GRAM','На баланс',money(x*c.price),null])
- c.pool=items.map(([group,model,value,file])=>{
+function registerGifts(items){
+ return items.map(([group,model,value,file])=>{
   model=model.replace(/\bTON\b/g,'GRAM')
   const id=names.length
   names.push(file?group+' · '+model:value+' GRAM')
@@ -268,6 +286,15 @@ for(const plan of giftCatalog){
   gifts[id]={group,model,file}
   return id
  })
+}
+// casePool1 stores numeric IDs. Register the original 20 slots and their balance
+// cards in their original order, then append new models after the empty result.
+const originalSlots=20
+for(const plan of giftCatalog){
+ const c=caseList.find(c=>c.title===plan.name)
+ const items=plan.items.slice(0,originalSlots)
+ if(plan.cash)for(const x of [.25,.5,.75])items.push(['GRAM','На баланс',money(x*c.price),null])
+ c.pool=registerGifts(items)
 }
 // Append after existing rewards so inventory IDs remain stable.
 const emptyId=names.length
@@ -279,6 +306,11 @@ for(const c of caseList){
  c.pool=c.pool.map(id=>!gifts[id].file&&demoValues[id]===0?emptyId:id)
 }
 caseList.find(c=>c.style==='farm').pool.push(emptyId)
+for(const plan of giftCatalog){
+ const c=caseList.find(c=>c.title===plan.name)
+ c.pool.push(...registerGifts(plan.items.slice(originalSlots)))
+}
+caseList.find(c=>c.style==='poor').pool.push(...registerGifts([1,4].map(v=>['GRAM','На баланс',v,null])))
 const isCash=id=>id!==emptyId&&id>=4&&!gifts[id].file
 function rewardArt(id){
  const g=gifts[id]
@@ -286,13 +318,14 @@ function rewardArt(id){
  if(g.empty)return '<span class="art nft blank-drop" role="img" aria-label="Ничего"></span>'
  return '<span class="art nft gram-drop"><b>'+demoValues[id]+'</b></span>'
 }
+const giftLabel=g=>'<small>'+g.group+'</small><strong>'+g.model+'</strong>'
 function contents(c){
  const sorted=c.pool.slice().sort((a,b)=>demoValues[b]-demoValues[a])
  return '<div class="gift-grid">'+sorted.map(id=>{
   const g=gifts[id]
   if(g.empty)return '<div class="empty-gift pool-item special-drop">'+art(id)+'<strong>Ничего</strong></div>'
   if(isCash(id))return '<div class="empty-gift pool-item special-drop">'+art(id)+'<strong>'+demoValues[id]+' GRAM</strong><small>На баланс</small></div>'
-  return '<div class="empty-gift pool-item">'+art(id)+'<small>'+g.group+'</small><strong>'+g.model+'</strong><b>'+demoValues[id]+' GRAM</b></div>'
+  return '<div class="empty-gift pool-item">'+art(id)+giftLabel(g)+'<b>'+demoValues[id]+' GRAM</b></div>'
  }).join('')+'</div>'
 }
 let demo={kept:[],balance:0}
@@ -319,6 +352,7 @@ function updateDemoBalance(){
 }
 function enterCase(i){
  currentCase=i
+ backState()
  main.innerHTML='<div class="case-head"><h1>'+caseList[i].title+'</h1></div>'+
  '<div id="reels"></div>'+
  '<div id="spin-actions" aria-live="polite"></div>'+
@@ -468,6 +502,8 @@ function selectReward(index){
  if(!motionOff&&stage.classList.contains('settled'))rewardMotion?.play(index,preview.firstElementChild)
 }
 function revealRewards(ids){
+ haptic(true)
+ recordOpening(ids)
  const many=ids.length>1
  const stage=document.createElement('dialog')
  stage.className='reward-stage'+(many?' batch':'')
@@ -543,15 +579,15 @@ function resolvePrize(keep,index,all=false){
 const cardPattern='<span class="case-pattern" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'
 function cases(){
  const gram=$('#fund svg').outerHTML
- const cards=caseList.map((c,i)=>btn('case:'+i,cardPattern+caseArt(c)+(c.style==='free'?'<span class="free-title">'+c.title+'</span>':'')+'<span class="case-price">'+(c.price==null?c.title:c.price+gram)+'</span>','case-card '+c.style))
+ const cards=caseList.map((c,i)=>btn('case:'+i,cardPattern+caseArt(c)+'<span class="case-name">'+c.title+'</span><span class="case-price">'+c.price+gram+'</span>','case-card '+c.style))
  return '<h1>Кейсы</h1><div class="grid">'+cards.join('')+'</div>'+note
 }
-function home(){return '<div class="grid games" role="group" aria-label="Соло-игры">'+games.map((g,i)=>'<button aria-label="'+g+'" class="game g'+i+'" data-act="game:'+i+'"></button>').join('')+'</div>'+note}
+function home(){return ''}
 function tile(value,action){
  const index=action==='item'?value:null
  const i=index===null?value:demo.kept[index].id
- const details='<div class="owned-details">'+art(i)+'<span>'+names[i]+'</span></div>'
  if(action!=='item')return '<div class="tile">'+btn(action+':'+i,art(i)+names[i]+'<br>'+demoValues[i]+' GRAM')+'</div>'
+ const details='<div class="owned-details">'+art(i)+giftLabel(gifts[i])+'</div>'
  return '<div class="tile owned" data-copy="'+index+'">'+cardPattern+details+
   '<button aria-label="Избранное" aria-pressed="'+Boolean(demo.kept[index].starred)+'" data-act="star:'+index+'" class="heart">'+icon('heart')+'</button>'+
   '<b>'+demoValues[i]+' GRAM</b>'+btn('resell:'+index,'Продать')+btn('use:'+i,'Апгрейд')+'</div>'
@@ -589,8 +625,9 @@ function inventory(){
  return '<div class="row inventory-head" role="group" aria-label="Инвентарь, подарков: '+ids.length+'">'+
   (ids.length?btn('sellInventory','<span>Продать всё</span><span class="sale-price">'+$('#fund svg').outerHTML+inventoryTotal().toLocaleString('ru-RU')+' GRAM</span>','inventory-sale'):'')+
   '<button data-act="sort" aria-label="Сортировка: '+label+'" aria-haspopup="dialog">'+icon('sort')+'</button></div>'+
-  (ids.length?tiles(ids,'item'):'<p class="inventory-empty">'+(favorite?'Нажми на сердечко рядом с подарком, чтобы добавить его сюда.':'Инвентарь пока пуст.')+'</p>')+note
+  (ids.length?tiles(ids,'item'):'<div class="inventory-empty">'+(favorite&&demo.kept.length?'Нажми на сердечко рядом с подарком, чтобы добавить его сюда.':toCases())+'</div>')+note
 }
+const toCases=()=>btn('tab:1',icon('gift')+'Перейти к кейсам','browse-cases')
 function showSortedInventory(){
  render()
  if(motionOff)return
@@ -683,15 +720,51 @@ function profilePattern(kind){
 function back(){
  if($('.reward-stage'))return
  if(dialog.open)return dismissModal(dialog)
- go(currentCase===null?0:1)
+ go(startTab)
+}
+// Only completed demo openings are recorded. The result picker mutates its IDs.
+const historyKey=()=> 'tylen.history.v1.'+(tg?.initDataUnsafe?.user?.id||'guest')
+function readHistory(){
+ try{
+  return JSON.parse(localStorage.getItem(historyKey())||'[]').filter(entry=>
+   caseList.some(c=>c.style===entry?.style)&&Number.isFinite(entry.at)&&
+   Number.isFinite(new Date(entry.at).getTime())&&Number.isFinite(entry.cost)&&
+   Array.isArray(entry.ids)&&entry.ids.length>0&&entry.ids.length<=5&&
+   entry.ids.every(id=>Number.isInteger(id)&&gifts[id])
+  ).slice(0,50)
+ }catch{return []}
+}
+function recordOpening(ids){
+ const c=caseList[currentCase]
+ const entry={style:c.style,at:Date.now(),cost:money(c.price*ids.length),ids:ids.slice()}
+ try{localStorage.setItem(historyKey(),JSON.stringify([entry,...readHistory()].slice(0,50)))}catch{}
+}
+function showHistory(withdrawals=false){
+ const controls=['Игры','Выводы'].map((title,i)=>
+  '<button data-act="history:'+i+'" aria-pressed="'+(Boolean(i)===withdrawals)+'" class="'+(Boolean(i)===withdrawals?'on':'')+'">'+title+'</button>'
+ ).join('')
+ const time=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+ const rows=withdrawals?'':readHistory().map(({style,at,cost,ids})=>{
+  const c=caseList.find(c=>c.style===style)
+  const drops=ids.map(id=>'<li>'+art(id)+'<span>'+names[id]+'</span>'+
+   (gifts[id].file?'<b>'+demoValues[id]+' GRAM</b>':'')+'</li>').join('')
+  return '<li><div><b>'+c.title+(ids.length>1?' ×'+ids.length:'')+'</b><time>'+time.format(at)+'</time></div>'+
+   '<small>Открытие · '+cost+' GRAM</small><ul>'+drops+'</ul></li>'
+ }).join('')
+ const list=rows?'<ol class="history-list">'+rows+'</ol>':'<p>'+(withdrawals?'Выводов пока нет':'Открытий пока нет')+'</p>'
+ popup('История','<div class="history-tabs row">'+controls+'</div>'+list+
+  '<div class="note">'+(withdrawals?'Выводы в демоверсии недоступны':'Последние 50 открытий на этом устройстве')+'</div>')
 }
 function profile(){
  return '<section class="panel center hero" aria-label="Профиль">'+profilePattern('hero')+
   '<span class="portrait"></span><h2 id="user"></h2><div class="row">'+
   '<div><b>0</b><br><small>Общий объём</small></div><div><b>0</b><br><small>Лучший выигрыш</small></div></div></section>'+
   '<div class="row">'+btn('fund','Пополнить','profile-fund')+'</div>'+
+  '<h2>Настройки</h2><section class="panel preferences" aria-label="Настройки">'+
+  btn('channel',icon('telegram')+'Telegram-канал','with-arrow')+
   '<button class="motion-toggle'+(motionOff?' on':'')+'" data-act="motion" role="switch" aria-checked="'+motionOff+'">'+
-  'Отключить анимации<span class="switch" aria-hidden="true"></span></button>'+
+  icon('motion')+'Отключить анимации<span class="switch" aria-hidden="true"></span></button>'+
+  btn('history:0',icon('history')+'История игр и выводов','with-arrow')+'</section>'+
   '<h2>Реферальная программа</h2>'+
   '<div class="panel referrals">'+profilePattern('referrals')+
   '<div class="row"><div><small>Заработано</small><br><b>0</b></div><div><small>Рефералы</small><br><b>0</b></div></div>'+
@@ -718,10 +791,13 @@ document.addEventListener('click',e=>{
  if(e.detail===0)startPress(e.target.closest('button:enabled'))?.()
 },true)
 document.addEventListener('click',e=>{
+ if(e.target.closest('button:enabled')&&!e.target.closest('dialog.closing'))haptic()
  const b=e.target.closest('[data-act]');if(!b)return
  if(b.closest('dialog.closing'))return
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
  switch(a){
+ case 'channel':return openChannel()
+ case 'history':return showHistory(i===1)
  case 'motion':return toggleMotion()
  case 'tab':return go(i)
  case 'case':return enterCase(i)
@@ -731,7 +807,6 @@ document.addEventListener('click',e=>{
  case 'reward':return selectReward(i)
  case 'keep':case 'sell':return resolvePrize(a==='keep',i)
  case 'keepBatch':case 'sellBatch':return resolvePrize(a==='keepBatch',null,true)
- case 'game':return popup(games[i],'<div class="game g'+i+'"></div><p>Игровой режим ещё в разработке.</p>')
  case 'use':selected=[i,null];byBalance=false;return go(2)
  case 'star':{
   const item=demo.kept[i]
@@ -766,7 +841,7 @@ document.addEventListener('click',e=>{
  case 'resell':return confirmInventorySale(i)
  case 'confirmSale':return sellOwned(i)
  case 'pick':if(!i&&byBalance)return preview('Баланс')
- if(!i&&!demo.kept.length)return popup('Мои подарки','<p>Инвентарь пока пуст.</p>')
+ if(!i&&!demo.kept.length)return popup('Мои подарки',toCases())
  return popup(i?'Цель апгрейда':'Мои подарки',tiles((i?[0,1,2,3]:demo.kept.map(item=>item.id)).filter(j=>j!==selected[1-i]),i?'target':'source'))
  case 'source':case 'target':selected[+(a==='target')]=i;dialog.close();scrollTo(0,0);break
  case 'balance':case 'gifts':byBalance=a==='balance';selected[0]=null;break
@@ -851,7 +926,7 @@ function bindLens(bar,current,commit){
   if(!moved)return
   bar.classList.remove('pressed')
   bar.style.removeProperty('--light')
-  if(accepted){ignoreClick=true;commit(index)}
+  if(accepted){ignoreClick=true;haptic();commit(index)}
   else bar.style.setProperty('--pos',current()*100+'%')
  }
  for(const event of ['pointerup','lostpointercapture','pointercancel'])bar.addEventListener(event,finish)

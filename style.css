@@ -27,8 +27,6 @@ header,.row,#account,#fund,nav{display:flex;align-items:center;justify-content:s
 h1,h2{line-height:1.2;font-weight:700}
 h1{font-size:24px;letter-spacing:-.7px;margin:22px 0 16px}h2{font-size:18px;margin:22px 0 12px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.game{padding:0;aspect-ratio:445/362;border-radius:10%/12%;background:url(games.webp) 3.9% 16.65%/211.46% auto}
-.g1{background-position:96.35% 16.65%}.g2{grid-column:span 2;aspect-ratio:902/331;background-size:104.32% auto;background-position:50% 44.52%;border-radius:5%/14%}
 .panel,dialog{border-radius:21px;padding:16px;margin:12px 0}
 dialog{margin:auto;width:calc(var(--app-width) - 36px);max-width:100%;text-align:center;padding:24px;color:inherit}
 dialog::backdrop{background:#000b}
@@ -92,10 +90,10 @@ html.no-motion,html.no-motion *,html.no-motion *::before,html.no-motion *::after
 button{border-radius:26px;position:relative;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button:focus-visible{outline:2px solid #69dbff;outline-offset:2px}
 button:disabled{cursor:default}
-header button,.tile,.panel,nav,dialog,.primary,#close,main button:not(.game,.case-card),dialog button{
+header button,.tile,.panel,nav,dialog,.primary,#close,main button:not(.case-card,.preferences button),dialog button{
  background:var(--surface);box-shadow:var(--rim);
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
-header button::after,main button:not(.game,.case-card):not(.tile>button:first-child)::after,dialog button::after,
+header button::after,main button:not(.case-card,:where(.preferences button)):not(.tile>button:first-child)::after,dialog button::after,
 nav::after,.case-price::after,.panel::after,.tile::after{
  content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;
  background:linear-gradient(131deg,#fff1 1%,#f0fcffb0 10%,#ffffff04 30%,transparent 60%,#c4e6ff25 77%,#ffffff9e 94%,#fff1);
@@ -105,7 +103,14 @@ nav::after,.case-price::after,.panel::after,.tile::after{
 .panel,.tile{position:relative}
 .tile{background:var(--sheen),#04102280}
 dialog{background:var(--sheen),#070f1c99;border:none}
-#account{padding:5px;border-radius:50%}
+#account{padding:5px;border-radius:50%;flex:none}
+.wordmark{min-width:0;width:85px;margin-right:auto;filter:drop-shadow(0 2px 3px #00164b88)}
+.wordmark svg{display:block;width:100%;overflow:visible}
+#channel{
+ flex:none;width:40px;height:40px;border-radius:50%;padding:0;
+ display:grid;place-items:center;color:var(--ice)
+}
+#channel .symbol{opacity:1;width:22px;height:22px;transform:translateX(-1px);filter:drop-shadow(0 0 5px #bdefff77)}
 .portrait{display:grid;place-items:center;overflow:hidden;border-radius:50%;width:37px;aspect-ratio:1;
  background:radial-gradient(circle at 30% 14%,#d1ffff96,transparent 48%),linear-gradient(150deg,#43efdfd9,#0099c87a);
  box-shadow:inset 0 1px 2px #cfffffcd,inset 0 -1px 2px #009dff99;color:white;font-weight:700}
@@ -113,7 +118,10 @@ dialog{background:var(--sheen),#070f1c99;border:none}
 .hero .portrait{width:80px;margin:auto;font-size:30px}
 #user{overflow-wrap:anywhere}
 #account.selected{box-shadow:var(--rim),0 0 0 1px #66d3ffa6}
-#fund{padding:0 14px;gap:6px;min-height:40px;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+#fund{padding:0 12px;gap:6px;min-height:40px;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+@media(max-width:359px){
+ header{gap:6px}#fund{font-size:12px;padding:0 9px;gap:4px}#account .portrait{width:32px}
+}
 #fund:active svg{color:var(--ice);filter:drop-shadow(0 0 4px #e2f5ff60)}
 :is(main,dialog) .primary{min-height:44px}
 :is(main,dialog) button.on{
@@ -151,8 +159,6 @@ main .heart[aria-pressed=true]{background:var(--sheen),#e2f5ff30}
          radial-gradient(ellipse 16% 40% at 71% 53%,#000 89%,transparent 100%);
  -webkit-mask-image:var(--edges);mask-image:var(--edges)
 }
-.game{box-shadow:inset 0 1px 2px #fff5,inset 0 0 12px #fff1;overflow:hidden}
-.game:after{content:"";position:absolute;inset:0;background:linear-gradient(155deg,#e0f6ff12,transparent 42%);pointer-events:none}
 
 /* Symbols */
 .symbol{width:20px;height:20px;flex-shrink:0;overflow:visible;pointer-events:none;transform-origin:50% 50%;
@@ -206,9 +212,6 @@ body button:enabled:is(:active,:focus-visible,.on,.held,[aria-pressed=true],[ari
 main button[data-act="fund"]:active{
  color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008
 }
-/* Game titles are part of the artwork. Tint their region on press. */
-button.game:active::after{background:var(--ice);mix-blend-mode:multiply;inset:77% 12% 4%}
-button.g2:active::after{inset:30% 58% 49% 3%}
 button:is(.on,.held,[aria-pressed=true],:active) .symbol{filter:drop-shadow(0 0 4px #e2f5ff66)}
 /* Same resting state as inactive dock tabs. */
 body button:enabled:not(:is(:active,:focus-visible,.on,.held,[aria-pressed=true],[aria-current=page])){
@@ -221,15 +224,22 @@ body button:is(:active,.held) svg{opacity:1}
 button.case-card{background:none;padding:12px 9px 9px;border:1px solid #c1e3ff47;border-radius:22px;font-weight:750}
 .case-art{display:block;width:100%;aspect-ratio:1;object-fit:contain;pointer-events:none}
 .holiday{--offset:3%}
-.case-card .case-art{width:74%;margin:0 auto 10px;transform:translateX(var(--offset,0%))}
+.case-card .case-art{width:74%;margin:0 auto 6px;transform:translateX(var(--offset,0%))}
+.case-name{
+ display:block;margin:0 0 7px;font-size:clamp(12px,3.55vw,14px);line-height:1.2;
+ letter-spacing:.025em;font-weight:750;text-transform:uppercase;
+ color:#d5d9ea;text-shadow:0 1px 3px #041128b0
+}
 dialog .case-art{max-width:260px;margin:auto}
 
 .case-price{
+ color:var(--ice);text-shadow:0 0 8px #d5f3ff88,0 1px 3px #0008;
  position:relative;display:flex;align-items:center;justify-content:center;gap:5px;
  width:100%;min-height:34px;border-radius:60px;font-size:15px;font-weight:800;
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
  --frost:blur(8px) saturate(155%);
  background:var(--surface);box-shadow:var(--rim)}
+body main button.case-card:enabled .case-price svg{opacity:1;filter:drop-shadow(0 0 4px #d5f3ff9c)}
 
 /* Match both the tint and the blurred wallpaper across card collections. */
 body:has(.case-card,.owned,.hero,.referrals) #frost{opacity:.81}
@@ -270,9 +280,9 @@ button.case-card,.empty-gift{
 .case-card.free::before{width:9%;left:3%;top:9%}
 .case-card.free::after{width:8%;top:4%;right:2%}
 .free .case-art{grid-row:1/3;width:100%;aspect-ratio:1.2;max-height:162px;margin:0}
-.free-title{align-self:end;text-transform:uppercase;font-size:clamp(14px,4.6vw,18px)}
+.free .case-name{align-self:end;letter-spacing:0;font-size:clamp(14px,4.6vw,18px);font-weight:800;margin:0}
 .free .case-price{align-self:start}
-.free .free-title,main h1,main>h2,
+main h1,main>h2,
 body main button:enabled[data-act="fast"]{font-weight:800;letter-spacing:-.015em;color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
 
 .case-card.farm{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round' d='M10 2h4l1 3 3-1 2 2-1 3 3 1v4l-3 1 1 3-2 2-3-1-1 3h-4l-1-3-3 1-2-2 1-3-3-1v-4l3-1-1-3 2-2 3 1ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0'/%3E%3C/svg%3E")}
@@ -371,7 +381,7 @@ main .reward-stage.batch .reward-picks button.reward-slot{flex-basis:min(24%,14v
 .reward-art .art{width:100%;max-width:none;aspect-ratio:1}
 .gift-motion{position:absolute;inset:0;pointer-events:none;opacity:0}
 .gift-motion.playing{opacity:1}
-.gift-motion canvas,.gift-motion img{display:block;width:100%;height:100%;object-fit:contain}
+.gift-motion svg,.gift-motion img{display:block;width:100%;height:100%;object-fit:contain}
 html:not(.no-motion) .reward-art:has(.gift-motion.playing)>.art{visibility:hidden}
 .no-motion .gift-motion{display:none}
 .reward-line::before{
@@ -494,7 +504,8 @@ main dialog.reward-stage .reward-info .reward-bulk button::after{content:none}
  text-shadow:0 1px 3px #000a
 }
 body:has(.gift-grid) #frost{opacity:.82}
-.pool-item small{font-size:11px;color:#c5cfdf}
+.pool-item small,.owned-details small{display:block;font-size:11px;color:#c5cfdf;font-weight:400}
+.pool-item strong,.owned-details strong{display:block;font-weight:700}
 .pool-item b{margin-top:auto;padding-top:6px;color:var(--ice)}
 body .art.nft,body .reward-art .art.nft,body .reel-slot .art.nft{background:none;object-fit:contain;aspect-ratio:1;mask-image:none;-webkit-mask-image:none}
 .art:is(.gram-drop,.blank-drop){display:grid;place-items:center;position:relative}
@@ -532,7 +543,7 @@ body .art.nft,body .reward-art .art.nft,body .reel-slot .art.nft{background:none
 
 
 #fund svg{opacity:1;filter:drop-shadow(0 0 4px #e2f5ff99)}
-.games,.panel.hero{margin-top:16px}
+.panel.hero{margin-top:16px}
 .inventory-head .inventory-sale{
  min-width:0;min-height:46px;justify-content:space-between;gap:6px;flex-wrap:wrap;
  padding:6px 6px 6px 17px;font-size:14px;font-weight:690
@@ -634,7 +645,7 @@ body dialog .bulk-actions .sale-confirm:enabled{
  color:var(--ice);font-weight:750;background-color:#cdebff24;
  text-shadow:0 0 8px #def6ff66;box-shadow:var(--rim),inset 0 0 0 1px #e5f7ff99,inset 0 0 12px #ecf8ff21
 }
-main .owned-details{font-weight:650;font-size:14px;padding:0 0 2px;flex:1}
+main .owned-details{font-size:12px;padding:0 0 2px;flex:1;overflow-wrap:anywhere}
 .owned .art{width:80%;margin:6px auto}
 .owned span:not(.art){overflow-wrap:anywhere}
 .owned>b{color:var(--ice);font-size:14px;margin-bottom:3px}
@@ -662,8 +673,44 @@ main .inventory-empty{text-wrap:balance;padding-inline:12px;display:grid;place-i
 .referrals .profile-pattern svg:nth-child(3){left:60%;top:32%}
 .referrals .profile-pattern svg:nth-child(4){right:15%;top:36%}
 
-main button.motion-toggle{
- display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;
- margin-top:12px;padding:10px 16px;font-size:clamp(13px,4.1vw,15px)
+body main button.primary:disabled,body main button.primary:enabled,body main button.profile-fund:enabled,body button.browse-cases:enabled,
+body main .reward-info .row button:enabled,body main .reward-info .reward-bulk button:enabled{
+ color:var(--ice);text-shadow:0 0 9px #dcf4ff77,0 1px 3px #0008
 }
+body main button.primary:enabled,body main button.profile-fund:enabled,body button.browse-cases:enabled{
+ box-shadow:var(--rim),inset 0 0 0 1px #effaff88,inset 0 0 12px #ecf8ff21,0 0 10px #def6ff32
+}
+body main button.primary:disabled{opacity:.68}
+button.browse-cases{
+ display:flex;justify-content:center;align-items:center;gap:10px;
+ min-height:56px;width:min(100%,274px);margin:0 auto;border-radius:32px;font-size:17px;font-weight:750
+}
+body main .inventory-empty button.browse-cases svg{opacity:1;filter:drop-shadow(0 0 6px #dcefff66)}
+.browse-cases .glass-fill{fill:var(--ice)}
+main .preferences{padding:0 14px}
+body main .preferences button[data-act]{
+ display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 2px;
+ font-size:clamp(13px,3.85vw,15px);text-align:left;color:#e3ecf7;
+ background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0
+}
+body main .preferences button+button{border-top:1px solid #e8f4ff26}
+.preferences .switch,.preferences .with-arrow::before{margin-left:auto;order:1}
+.preferences .with-arrow::before{
+ content:"";width:8px;height:8px;margin-right:6px;flex:none;transform:rotate(45deg);
+ border-top:2px solid #e4f3ff9c;border-right:2px solid #e4f3ff9c
+}
+body main .preferences .symbol{color:var(--ice)}
 .motion-toggle .switch{--travel:16px;width:38px;height:22px;padding:3px}
+dialog:has(.history-tabs){padding:18px 16px;max-height:86dvh;background:var(--sheen),#081220cc}
+.history-tabs{margin:16px 0}
+.history-tabs button{min-height:38px}
+.history-tabs+p{margin:36px 0;color:var(--ice)}
+.history-list,.history-list ul{margin:0;padding:0;list-style:none;text-align:left}
+.history-list{overflow-y:auto;max-height:50dvh;overscroll-behavior:contain}
+.history-list>li{padding:12px 4px;border-top:1px solid #e3f4ff25}
+.history-list>li>div,.history-list ul li{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.history-list time,.history-list small{font-size:12px;color:#c9d6e8}
+.history-list ul li{margin-top:5px;font-size:12px;overflow-wrap:anywhere}
+.history-list ul li span:not(.art){flex:1}
+.history-list ul li b{flex:none;color:var(--ice)}
+.history-list .art{width:36px;flex:none;margin:0}

@@ -14,7 +14,7 @@ const giftMotion=(()=>{
  async function load(key,signal){
   const [response]=await Promise.all([
    fetch('case-animations/'+key+'.tgs',{signal}),
-   library('lottie_light_canvas.min.js')
+   library('lottie_light.min.js')
   ])
   if(!response.ok)throw new Error('Missing animation '+key)
   if(window.DecompressionStream&&response.body){
@@ -70,10 +70,12 @@ const giftMotion=(()=>{
    if(!raw||active!==current||!host.isConnected)return
    try{
     host.append(layer)
+    // SVG keeps the opacity stops and clipping paths of translucent Telegram gifts.
     const clip=current.clip=lottie.loadAnimation({
-     container:layer,renderer:'canvas',loop:false,autoplay:false,
-     animationData:JSON.parse(raw),rendererSettings:{dpr:Math.min(devicePixelRatio,2)}
+     container:layer,renderer:'svg',loop:false,autoplay:false,
+     animationData:JSON.parse(raw),rendererSettings:{preserveAspectRatio:'xMidYMid meet'}
     })
+    clip.setSubframe(false)
     const start=()=>{
      if(active!==current)return
      clip.goToAndPlay(positions.get(index)||0,true)

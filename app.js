@@ -280,6 +280,8 @@ const caseList=[
  {title:'Розовый',image:'pink-case.webp',style:'pink',price:35},
  {title:'Синий',image:'blue-case.webp',style:'blue',price:30},
  {title:'Чёрно-белый',image:'mono-case.webp',style:'mono',price:45},
+ {title:'Красный',image:'red-case.webp',style:'red',price:40},
+ {title:'Фиолетовый',image:'violet-case.webp',style:'violet',price:15},
  {title:'Космический',image:'space-rev3.webp',style:'space',price:25},
  {title:'Новогодний',image:'new-year-duo.webp',style:'holiday',price:20.27},
  {title:'Призрак',image:'ghost-rev3.webp',style:'ghost',price:20},

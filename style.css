@@ -221,7 +221,8 @@ body button:enabled:not(:is(:active,:focus-visible,.on,.held,[aria-pressed=true]
 body button:not(.on):not(:active):not([aria-pressed=true]) .shine{display:none}
 body button:is(:active,.held) svg{opacity:1}
 
-.section-title{font-size:22px;margin:17px 0 10px}
+main{--section-inset:17px}
+.section-title{font-size:22px;margin:17px 0 10px;padding-left:var(--section-inset)}
 .inventory-head .section-title{margin:0}
 .section-title+.inventory-head{margin-top:0}
 .case-categories{
@@ -627,7 +628,7 @@ dialog .topup .primary{color:var(--ice);margin-top:16px;text-shadow:0 0 8px #dcf
 .panel.hero{margin-top:16px}
 .inventory-head .inventory-sale{
  min-width:0;min-height:46px;justify-content:space-between;gap:6px;flex-wrap:wrap;
- padding:6px 6px 6px 17px;font-size:14px;font-weight:690
+ padding:6px 6px 6px var(--section-inset);font-size:14px;font-weight:690
 }
 body main .inventory-sale:enabled{color:var(--ice);text-shadow:0 0 7px #e2f5ff50}
 .sale-price{
@@ -646,7 +647,8 @@ body .inventory-head .sale-price,body .reward-info .reward-bulk button small,
  border-radius:22px;padding:7px 12px;font-size:16px;background:var(--surface)
 }
 @media(max-width:359px){
- .inventory-head .inventory-sale{padding-left:12px;font-size:13px}
+ main{--section-inset:12px}
+ .inventory-head .inventory-sale{font-size:13px}
  .sale-price{font-size:12px;padding-inline:8px;gap:3px}
 }
 .inventory-head{margin:16px 0;min-height:44px;justify-content:flex-end}

@@ -305,7 +305,11 @@ function registerGifts(items){
 }
 // casePool1 stores numeric IDs. Register the original 20 slots and their balance
 // cards in their original order, then append new models after the empty result.
-const originalSlots=20,originalCatalog=giftCatalog.slice(0,13)
+const originalSlots=20
+const originalCatalog=giftCatalog.slice(0,13).map(plan=>({
+ ...plan,
+ items:plan.items.map(item=>plan.retired?.[item[3]]??item)
+}))
 for(const plan of originalCatalog){
  const c=caseList.find(c=>c.title===plan.name)
  const items=plan.items.slice(0,originalSlots)
@@ -331,6 +335,18 @@ caseList.find(c=>c.style==='poor').pool.push(...registerGifts([1,4].map(v=>['GRA
 for(const plan of giftCatalog.slice(originalCatalog.length)){
  const c=caseList.find(c=>c.title===plan.name)
  c.pool=registerGifts(plan.items)
+}
+// Previously won gifts keep their IDs, artwork and value. Only new rolls use
+// the replacements. Match by file so the balance and empty slots stay intact.
+for(const plan of giftCatalog){
+ if(!plan.retired)continue
+ const c=caseList.find(c=>c.title===plan.name)
+ const replacements=new Map()
+ for(const item of plan.items){
+  const prior=plan.retired[item[3]]
+  if(prior)replacements.set(prior[3],registerGifts([item])[0])
+ }
+ c.pool=c.pool.map(id=>replacements.get(gifts[id].file)??id)
 }
 const isCash=id=>id!==emptyId&&id>=4&&!gifts[id].file
 function rewardArt(id){

@@ -42,7 +42,7 @@ const startTab=1
 let tab=startTab,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBalance=false,mult=0
 const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
 const art=i=>i>=4?rewardArt(i):'<span class="art" style="--x:'+(i%2?89:12)+'%;--y:'+(i<2?24:56.2)+'%"></span>'
-const note='<div class="note">Демоверсия · без реальных операций</div>'
+const note=()=>demoMode?'<div class="note">Демо · без реальных операций</div>':''
 function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||currentCase!==null||tab!==startTab?'show':'hide']()}
 function openChannel(){
  if(tg?.isVersionAtLeast('6.1')&&tg.openTelegramLink){
@@ -252,7 +252,7 @@ function go(i){
  if(changed)enterScreen()
 }
 function render(){
- updateDemoBalance()
+ updateBalance()
  if(currentCase!==null)return
  const bar=$('nav')
  if(tab!==4)bar.style.setProperty('--pos',tab*100+'%')
@@ -397,27 +397,68 @@ function contents(c){
   return '<div class="empty-gift pool-item">'+art(id)+giftLabel(g)+'<b>'+demoValues[id]+' GRAM</b></div>'
  }).join('')+'</div>'
 }
-let demo={kept:[],balance:0}
+// Only the demo inventory is stored on the device. Never seed the regular
+// balance or inventory from demo winnings, including older casePool1 sessions.
+const regularAccount={balance:0,funded:false,kept:[],history:[]}
+const demoAccount={balance:0,kept:[]}
+const demoKey=()=> 'tylen.demo.v1.'+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'guest')
+let demoMode=false
+function loadMode(){
+ try{return localStorage.getItem(demoKey())==='1'}catch{return false}
+}
+function setMode(enabled){
+ demoMode=enabled
+ selected=[null,null]
+ favorite=reverse=byBalance=false
+ mult=0
+ try{localStorage.setItem(demoKey(),enabled?'1':'0')}catch{}
+ const control=$('[data-act="demo"]')
+ control?.setAttribute('aria-checked',enabled)
+ control?.classList.toggle('on',enabled)
+ updateBalance()
+}
+function account(){return demoMode?demoAccount:regularAccount}
+function needsTopUp(total=0){
+ if(demoMode)return false
+ const {balance,funded}=regularAccount
+ return (!funded&&balance<=0)||balance<total
+}
 try{
  const saved=JSON.parse(sessionStorage.casePool1||'null')
  if(saved){
   // Old favorites were model-wide. Preserve one mark per previously starred model.
   const legacy=new Set()
   try{for(const id of JSON.parse(localStorage.tylenStars||'[]'))legacy.add(id)}catch{}
-  demo={balance:saved.balance,kept:saved.kept.map(item=>
+  demoAccount.kept=saved.kept.map(item=>
    typeof item==='number'?{id:item,starred:legacy.delete(item)}:item
-  ).filter(item=>item.id>=4)}
+  ).filter(item=>item.id>=4)
+  demoAccount.balance=saved.balance
  }
 }catch{}
 
-function saveDemo(){
- try{sessionStorage.casePool1=JSON.stringify(demo)}catch{}
- updateDemoBalance()
+function saveAccount(){
+ if(demoMode){
+  try{sessionStorage.casePool1=JSON.stringify(demoAccount)}catch{}
+ }
+ updateBalance()
 }
-function updateDemoBalance(){
+function updateBalance(){
  const fund=$('#fund')
- fund.lastChild.textContent=demo.balance+' GRAM'
- fund.setAttribute('aria-label','Демобаланс '+demo.balance+' GRAM, пополнить')
+ const amount=account().balance+' GRAM'
+ fund.lastChild.textContent=amount
+ fund.classList.toggle('demo-balance',demoMode)
+ fund.setAttribute('aria-label',(demoMode?'Демобаланс ':'Баланс ')+amount+', пополнить')
+}
+const openingPrice=()=>money(caseList[currentCase].price*quantity)
+// TODO: connect the header, profile, upgrade and locked case buttons to the
+// balance top-up menu here. Refresh the server balance before unlocking play.
+function openTopUp(){
+ const cost=currentCase===null?0:openingPrice()
+ const price=cost>0&&!demoMode?'<p class="topup-cost">Стоимость открытия <b>'+cost+' GRAM</b></p>':''
+ const hint=demoMode?'Пополнение пока недоступно. В демо можно открывать кейсы без пополнения.':
+  'Пополнение пока недоступно. Чтобы попробовать кейсы, включи «Демо» в профиле.'
+ popup('Пополнить баланс','<div class="topup">'+price+'<p>'+hint+'</p>'+
+  (!demoMode&&tab!==4?btn('tab:4','Перейти в профиль','primary'):'')+'</div>')
 }
 function enterCase(i){
  currentCase=i
@@ -476,14 +517,17 @@ function spinReady(){
  controls.querySelectorAll('button').forEach(b=>b.disabled=false)
  controls.querySelector('.spin-count').style.setProperty('--pos',(quantity-1)*100+'%')
  controls.querySelectorAll('.spin-options button').forEach(b=>updateOption(b,b.dataset.act==='quick'?quick:b.dataset.act==='count:'+quantity))
- const total=money(caseList[currentCase].price*quantity)
+ const total=openingPrice()
  const spinButton=$('.spin-btn')
- spinButton.setAttribute('aria-label','Открыть за '+total+' GRAM')
- spinButton.innerHTML='<span class="spin-total">'+$('#fund svg').outerHTML+total+' GRAM</span>'
+ const locked=needsTopUp(total)
+ spinButton.dataset.act=locked?'fund':'spin'
+ spinButton.setAttribute('aria-label',locked?'Пополнить баланс':'Открыть за '+total+' GRAM')
+ spinButton.innerHTML=locked?'Пополнить баланс':'<span class="spin-total">'+$('#fund svg').outerHTML+total+' GRAM</span>'
  trackGlass()
 }
 function spin(){
  if(rolling||prize!==null||currentCase===null)return
+ if(needsTopUp(openingPrice()))return openTopUp()
  document.querySelectorAll('#spin-actions button').forEach(b=>b.disabled=true)
  const animations=[]
  let hold
@@ -572,6 +616,19 @@ function selectReward(index){
  if(!motionPref.off&&stage.classList.contains('settled'))rewardMotion?.play(index,preview.firstElementChild)
 }
 function revealRewards(ids){
+ // Only settle a completed roll. This prototype has no payment provider.
+ // Replace local settlement and random selection with one server operation before accepting payments.
+ if(!demoMode){
+  if(needsTopUp(openingPrice())){
+   rolling=null
+   clearGiftMotion()
+   spinReady()
+   return openTopUp()
+  }
+  regularAccount.funded=true
+  regularAccount.balance=money(regularAccount.balance-openingPrice())
+  updateBalance()
+ }
  haptic(true)
  recordOpening(ids)
  const many=ids.length>1
@@ -627,12 +684,12 @@ function resolvePrize(keep,index,all=false){
  for(const id of pending){
   if(id==null||id===emptyId)continue
   if(keep&&!isCash(id)){
-   demo.kept.unshift({id,starred:false})
+   account().kept.unshift({id,starred:false})
   }else{
-   demo.balance=money(demo.balance+demoValues[id])
+   account().balance=money(account().balance+demoValues[id])
   }
  }
- saveDemo()
+ saveAccount()
  if(multiple&&!all){
   prize[index]=null
   const next=prize.findIndex(v=>v!==null&&v!==emptyId)
@@ -704,11 +761,11 @@ function cases(){
  const filters=caseFilters.map(([id,label])=>
   '<button data-act="caseFilter:'+id+'" aria-pressed="'+(caseFilter===id)+'">'+(id==='saved'?icon('heart'):'')+label+'</button>')
  const page=buttons=>'<div class="category-page">'+buttons.join('')+'</div>'
- return '<h1 class="cases-title">Кейсы</h1><div class="case-categories" role="group" aria-label="Категории кейсов">'+
+ return '<h1 class="section-title cases-title">КЕЙСЫ</h1><div class="case-categories" role="group" aria-label="Категории кейсов">'+
   '<button data-act="caseScroll:-1" aria-label="Предыдущие категории">'+arrow+'</button>'+
   '<div class="category-list">'+page(filters.slice(0,3))+page(filters.slice(3))+'</div>'+
   '<button data-act="caseScroll:1" aria-label="Следующие категории">'+arrow+'</button></div>'+
-  '<div class="grid case-grid">'+caseCards()+'</div>'+note
+  '<div class="grid case-grid">'+caseCards()+'</div>'+note()
 }
 function setupCategories(){
  const list=$('.category-list')
@@ -831,23 +888,24 @@ function showHeart(button,on){
 function home(){return ''}
 function tile(value,action){
  const index=action==='item'?value:null
- const i=index===null?value:demo.kept[index].id
+ const i=index===null?value:account().kept[index].id
  if(action!=='item')return '<div class="tile">'+btn(action+':'+i,art(i)+names[i]+'<br>'+demoValues[i]+' GRAM')+'</div>'
  const details='<div class="owned-details">'+art(i)+giftLabel(gifts[i])+'</div>'
  return '<div class="tile owned" data-copy="'+index+'">'+cardPattern+details+
-  '<button aria-label="Избранное" aria-pressed="'+Boolean(demo.kept[index].starred)+'" data-act="star:'+index+'" class="heart">'+icon('heart')+'</button>'+
+  '<button aria-label="Избранное" aria-pressed="'+Boolean(account().kept[index].starred)+'" data-act="star:'+index+'" class="heart">'+icon('heart')+'</button>'+
   '<b>'+demoValues[i]+' GRAM</b>'+btn('resell:'+index,'Продать')+btn('use:'+i,'Апгрейд')+'</div>'
 }
 function tiles(ids,action){return '<div class="grid">'+ids.map(i=>tile(i,action)).join('')+'</div>'}
 function inventoryTotal(){
- return money(demo.kept.reduce((sum,item)=>sum+demoValues[item.id],0))
+ return money(account().kept.reduce((sum,item)=>sum+demoValues[item.id],0))
 }
 const giftForms=new Intl.PluralRules('ru')
 const giftNoun=n=>({one:'подарок',few:'подарка',many:'подарков'})[giftForms.select(n)]
 function confirmInventorySale(index){
  const single=index!==undefined
- if(single&&!demo.kept[index])return
- const items=single?[demo.kept[index]]:demo.kept
+ const {kept}=account()
+ if(single&&!kept[index])return
+ const items=single?[kept[index]]:kept
  const count=items.length
  if(!count)return
  if(single)dialog.dataset.sale=String(index)
@@ -866,12 +924,15 @@ function confirmInventorySale(index){
    btn(single?'confirmSale:'+index:'confirmInventory',single?'Продать':'Продать всё','sale-confirm')+'</div>')
 }
 function inventory(){
- const ids=demo.kept.map((_,index)=>index).filter(index=>!favorite||demo.kept[index].starred).sort((a,b)=>(demoValues[demo.kept[a].id]-demoValues[demo.kept[b].id])*(reverse?-1:1))
+ const {kept}=account()
+ const ids=kept.map((_,index)=>index).filter(index=>!favorite||kept[index].starred).sort((a,b)=>(demoValues[kept[a].id]-demoValues[kept[b].id])*(reverse?-1:1))
  const label=(favorite?'Избранные':'Цена')+(reverse?' ↓':' ↑')
- return '<div class="row inventory-head" role="group" aria-label="Инвентарь, подарков: '+ids.length+'">'+
+ const title='<h1 class="section-title">ИНВЕНТАРЬ</h1>'
+ return (ids.length?title:'')+'<div class="row inventory-head" role="group" aria-label="Инвентарь, подарков: '+ids.length+'">'+
+  (ids.length?'':title)+
   (ids.length?btn('sellInventory','<span>Продать всё</span><span class="sale-price">'+$('#fund svg').outerHTML+inventoryTotal().toLocaleString('ru-RU')+' GRAM</span>','inventory-sale'):'')+
   '<button data-act="sort" aria-label="Сортировка: '+label+'" aria-haspopup="dialog">'+icon('sort')+'</button></div>'+
-  (ids.length?tiles(ids,'item'):'<div class="inventory-empty">'+(favorite&&demo.kept.length?'Нажми на сердечко рядом с подарком, чтобы добавить его сюда.':toCases())+'</div>')+note
+  (ids.length?tiles(ids,'item'):'<div class="inventory-empty">'+(favorite&&kept.length?'Нажми на сердечко рядом с подарком, чтобы добавить его сюда.':toCases())+'</div>')+note()
 }
 const toCases=()=>btn('tab:1',icon('gift')+'Перейти к кейсам','browse-cases')
 function showSortedInventory(){
@@ -940,17 +1001,25 @@ function animateInventorySale(index){
  }
 }
 function sellOwned(index){
- if(!demo.kept[index]||!dialog.open||dialog.dataset.sale!==String(index))return
- const i=demo.kept[index].id
+ const wallet=account()
+ if(needsTopUp()||!wallet.kept[index]||!dialog.open||dialog.dataset.sale!==String(index))return
+ const i=wallet.kept[index].id
  delete dialog.dataset.sale
- demo.kept.splice(index,1)
- if(!demo.kept.some(item=>item.id===i)&&selected[0]===i)selected[0]=null
- demo.balance=money(demo.balance+demoValues[i])
- saveDemo()
+ wallet.kept.splice(index,1)
+ if(!wallet.kept.some(item=>item.id===i)&&selected[0]===i)selected[0]=null
+ wallet.balance=money(wallet.balance+demoValues[i])
+ saveAccount()
  dismissModal(dialog,()=>animateInventorySale(index),95)
 }
 function upgrade(){
- return '<div class="dial" role="img" aria-label="Демонстрация, шанс не рассчитан"></div><div class="grid">'+selected.map((id,i)=>btn('pick:'+i,byBalance&&!i?'Баланс · 0.00':id===null?(i?icon('up')+'Выбери цель':icon('gift')+'Выбери подарок'):art(id)+names[id],id!==null||(byBalance&&!i)?'pick on':'pick')).join('')+'</div><button class="primary" disabled>Улучшить</button><div class="row filters">'+btn('gifts',icon('gift')+'Подарки',byBalance?'':'on')+btn('balance',icon('wallet')+'Баланс',byBalance?'on':'')+'</div><div class="row">'+[1.5,2,3,4,5].map(x=>btn('multi:'+x,'×'+x,mult===x?'on':'')).join('')+'</div><div class="row filters"><button disabled>Демо-режим</button>'+btn('fast',icon('bolt')+'Быстро <span class="switch"></span>',fast?'on':'')+'</div>'+note+'<h2>Цель апгрейда</h2>'+tiles([0,1,2,3].filter(i=>byBalance||selected[0]!==i),'target')
+ const action=needsTopUp()?btn('fund','Пополнить баланс','primary'):'<button class="primary" disabled>Улучшить</button>'
+ const picks=selected.map((id,i)=>btn('pick:'+i,byBalance&&!i?'Баланс · '+account().balance+' GRAM':id===null?
+  (i?icon('up')+'Выбери цель':icon('gift')+'Выбери подарок'):art(id)+names[id],id!==null||(byBalance&&!i)?'pick on':'pick'))
+ return '<div class="dial" role="img" aria-label="Шанс не рассчитан"></div><div class="grid">'+picks.join('')+'</div>'+action+
+  '<div class="row filters">'+btn('gifts',icon('gift')+'Подарки',byBalance?'':'on')+btn('balance',icon('wallet')+'Баланс',byBalance?'on':'')+'</div>'+
+  '<div class="row">'+[1.5,2,3,4,5].map(x=>btn('multi:'+x,'×'+x,mult===x?'on':'')).join('')+'</div>'+
+  '<div class="row filters">'+btn('fast',icon('bolt')+'Быстро <span class="switch"></span>',fast?'on':'')+'</div>'+note()+
+  '<h2>Цель апгрейда</h2>'+tiles([0,1,2,3].filter(i=>byBalance||selected[0]!==i),'target')
 }
 function profilePattern(kind){
  const marks=kind==='hero'?[
@@ -968,9 +1037,10 @@ function back(){
  if(dialog.open)return dismissModal(dialog)
  go(startTab)
 }
-// Only completed demo openings are recorded. The result picker mutates its IDs.
+// Only demo history persists locally. The result picker mutates its IDs.
 const historyKey=()=> 'tylen.history.v1.'+(tg?.initDataUnsafe?.user?.id||'guest')
 function readHistory(){
+ if(!demoMode)return regularAccount.history
  try{
   return JSON.parse(localStorage.getItem(historyKey())||'[]').filter(entry=>
    caseList.some(c=>c.style===entry?.style)&&Number.isFinite(entry.at)&&
@@ -983,7 +1053,9 @@ function readHistory(){
 function recordOpening(ids){
  const c=caseList[currentCase]
  const entry={style:c.style,at:Date.now(),cost:money(c.price*ids.length),ids:ids.slice()}
- try{localStorage.setItem(historyKey(),JSON.stringify([entry,...readHistory()].slice(0,50)))}catch{}
+ const entries=[entry,...readHistory()].slice(0,50)
+ if(!demoMode){regularAccount.history=entries;return}
+ try{localStorage.setItem(historyKey(),JSON.stringify(entries))}catch{}
 }
 function showHistory(withdrawals=false){
  const controls=['Игры','Выводы'].map((title,i)=>
@@ -999,7 +1071,7 @@ function showHistory(withdrawals=false){
  }).join('')
  const list=rows?'<ol class="history-list">'+rows+'</ol>':'<p>'+(withdrawals?'Выводов пока нет':'Открытий пока нет')+'</p>'
  popup('История','<div class="history-tabs row">'+controls+'</div>'+list+
-  '<div class="note">'+(withdrawals?'Выводы в демоверсии недоступны':'Последние 50 открытий на этом устройстве')+'</div>')
+  (demoMode?'<div class="note">'+(withdrawals?'Выводы в демоверсии недоступны':'Последние 50 открытий на этом устройстве')+'</div>':''))
 }
 function profile(){
  return '<section class="panel center hero" aria-label="Профиль">'+profilePattern('hero')+
@@ -1007,15 +1079,17 @@ function profile(){
   '<div><b>0</b><br><small>Общий объём</small></div><div><b>0</b><br><small>Лучший выигрыш</small></div></div></section>'+
   '<div class="row">'+btn('fund','Пополнить','profile-fund')+'</div>'+
   '<h2>Настройки</h2><section class="panel preferences" aria-label="Настройки">'+
+  '<button data-act="demo" class="demo-toggle'+(demoMode?' on':'')+'" role="switch" aria-checked="'+demoMode+'">'+
+   icon('games')+'Демо<span class="switch" aria-hidden="true"></span></button>'+
   btn('channel',icon('telegram')+'Telegram-канал','with-arrow')+
   motionPref.render()+vibration.render()+
   btn('history:0',icon('history')+'История игр и выводов','with-arrow')+'</section>'+
   '<h2>Реферальная программа</h2>'+
   '<div class="panel referrals">'+profilePattern('referrals')+
   '<div class="row"><div><small>Заработано</small><br><b>0</b></div><div><small>Рефералы</small><br><b>0</b></div></div>'+
-  '<p>Объём рефералов · <b>0</b></p>'+btn('invite','Пригласить друзей','primary')+'</div>'+note
+  '<p>Объём рефералов · <b>0</b></p>'+btn('invite','Пригласить друзей','primary')+'</div>'
 }
-function preview(title){popup(title,'<p>Этот раздел пока доступен только для просмотра.</p>'+note)}
+function preview(title){popup(title,'<p>Этот раздел пока доступен только для просмотра.</p>'+note())}
 let activePress
 document.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0||e.target.closest('nav,.spin-count,.category-list'))return
@@ -1040,7 +1114,9 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return
  if(b.closest('dialog.closing'))return
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
+ if(needsTopUp()&&['use','pick','target','source','multi','fast','gifts','balance','sellInventory','resell','confirmInventory','confirmSale'].includes(a))return openTopUp()
  switch(a){
+ case 'demo':return setMode(!demoMode)
  case 'channel':return openChannel()
  case 'history':return showHistory(i===1)
  case 'motion':return motionPref.toggle()
@@ -1061,9 +1137,10 @@ document.addEventListener('click',e=>{
  case 'keepBatch':case 'sellBatch':return resolvePrize(a==='keepBatch',null,true)
  case 'use':selected=[i,null];byBalance=false;return go(2)
  case 'star':{
-  const item=demo.kept[i]
+  const item=account().kept[i]
+  if(!item)return
   item.starred=!item.starred
-  saveDemo()
+  saveAccount()
   if(favorite)return showSortedInventory()
   return showHeart(b,item.starred)
  }
@@ -1079,18 +1156,18 @@ document.addEventListener('click',e=>{
  case 'sellInventory':return confirmInventorySale()
  case 'cancelInventory':return dismissModal(dialog)
  case 'confirmInventory':
-  if(!dialog.open||!dialog.contains(b)||!demo.kept.length)return
-  demo.balance=money(demo.balance+inventoryTotal())
-  demo.kept=[]
+  if(!dialog.open||!dialog.contains(b)||!account().kept.length)return
+  account().balance=money(account().balance+inventoryTotal())
+  account().kept=[]
   selected[0]=null
   favorite=false
-  saveDemo()
+  saveAccount()
   return dismissModal(dialog,()=>animateInventorySale(),95)
  case 'resell':return confirmInventorySale(i)
  case 'confirmSale':return sellOwned(i)
  case 'pick':if(!i&&byBalance)return preview('Баланс')
- if(!i&&!demo.kept.length)return popup('Мои подарки',toCases())
- return popup(i?'Цель апгрейда':'Мои подарки',tiles((i?[0,1,2,3]:demo.kept.map(item=>item.id)).filter(j=>j!==selected[1-i]),i?'target':'source'))
+ if(!i&&!account().kept.length)return popup('Мои подарки',toCases())
+ return popup(i?'Цель апгрейда':'Мои подарки',tiles((i?[0,1,2,3]:account().kept.map(item=>item.id)).filter(j=>j!==selected[1-i]),i?'target':'source'))
  case 'source':case 'target':selected[+(a==='target')]=i;dialog.close();scrollTo(0,0);break
  case 'balance':case 'gifts':byBalance=a==='balance';selected[0]=null;break
  case 'multi':
@@ -1099,7 +1176,7 @@ document.addEventListener('click',e=>{
   return
  case 'fast':fast=!fast;return updateOption(b,fast)
  case 'invite':return preview('Пригласить друзей')
- case 'fund':return preview('Пополнение')
+ case 'fund':return openTopUp()
  }
  render()
 })
@@ -1110,7 +1187,10 @@ dialog.onclose=backState
 function connect(){
  tg=window.Telegram?.WebApp
  if(!tg)return
- if(tg.initDataUnsafe?.user?.id)savedCases=readCaseFavorites()
+ if(tg.initDataUnsafe?.user?.id){
+  savedCases=readCaseFavorites()
+  demoMode=loadMode()
+ }
  tg.ready();tg.expand()
  if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(back)
  if(tg.isVersionAtLeast('6.9')){
@@ -1124,6 +1204,7 @@ function connect(){
  }
  render()
 }
+demoMode=loadMode()
 syncMotion()
 render()
 if(document.readyState==='complete')connect();else window.addEventListener('load',connect,{once:true})

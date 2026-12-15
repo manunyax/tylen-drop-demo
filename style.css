@@ -221,7 +221,9 @@ body button:enabled:not(:is(:active,:focus-visible,.on,.held,[aria-pressed=true]
 body button:not(.on):not(:active):not([aria-pressed=true]) .shine{display:none}
 body button:is(:active,.held) svg{opacity:1}
 
-.cases-title{font-size:22px;margin:17px 0 10px}
+.section-title{font-size:22px;margin:17px 0 10px}
+.inventory-head .section-title{margin:0}
+.section-title+.inventory-head{margin-top:0}
 .case-categories{
  display:flex;align-items:center;margin:0 0 12px;border-radius:26px;
  background:var(--sheen),#09132e78;box-shadow:var(--rim),inset 0 0 0 1px #daeeff22;
@@ -598,6 +600,19 @@ body .art.nft,body .reward-art .art.nft,body .reel-slot .art.nft{background:none
 .free .case-pattern i:nth-child(3){bottom:6%;left:5%}
 
 #fund{color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
+#fund.demo-balance::before{
+ content:"ДЕМО";position:absolute;top:-6px;left:50%;transform:translateX(-50%);
+ padding:1px 7px;border-radius:12px;background:#233957;color:var(--ice);
+ font-size:9px;line-height:1.2;font-weight:800;letter-spacing:.07em;
+ box-shadow:inset 0 0 0 1px #e2f5ff5c,0 2px 6px #05123380
+}
+.topup p{font-size:14px;color:#d4dfef;margin:14px 0 4px;text-wrap:pretty}
+.topup .topup-cost{
+ display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;
+ border-radius:18px;background:var(--surface);box-shadow:var(--rim);padding:12px;font-size:13px
+}
+.topup-cost b{color:var(--ice);text-shadow:0 0 8px #dcf4ff77}
+dialog .topup .primary{color:var(--ice);margin-top:16px;text-shadow:0 0 8px #dcf4ff77}
 #fund svg{color:var(--ice);filter:drop-shadow(0 0 4px #e2f5ff60)}
 
 

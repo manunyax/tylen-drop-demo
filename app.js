@@ -272,7 +272,7 @@ function render(){
 }
 const caseList=[
  {title:'Бесплатный',image:'free-smile.webp',style:'free',price:0},
- {title:'Телеграм',image:'telegram-flight.webp',style:'telegram',price:200},
+ {title:'Telegram',image:'telegram-flight.webp',style:'telegram',price:200},
  {title:'Богатый',image:'rich-bag.webp',style:'rich',price:100},
  {title:'Ангел',image:'angel-rev3.webp',style:'angel',price:11},
  {title:'Демон',image:'demon-gifts.webp',style:'demon',price:66},
@@ -334,7 +334,11 @@ function rewardArt(id){
 }
 const giftLabel=g=>'<small>'+g.group+'</small><strong>'+g.model+'</strong>'
 function contents(c){
- const sorted=c.pool.slice().sort((a,b)=>demoValues[b]-demoValues[a])
+ const sorted=c.pool.slice().sort((a,b)=>{
+  const aGift=Boolean(gifts[a].file),bGift=Boolean(gifts[b].file)
+  if(aGift!==bGift)return aGift?-1:1
+  return demoValues[b]-demoValues[a]
+ })
  return '<div class="gift-grid">'+sorted.map(id=>{
   const g=gifts[id]
   if(g.empty)return '<div class="empty-gift pool-item special-drop">'+art(id)+'<strong>Ничего</strong></div>'

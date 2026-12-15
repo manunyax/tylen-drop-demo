@@ -428,8 +428,9 @@ main .reward-stage .reward-info .reward-bulk button{
 }
 main dialog.reward-stage .reward-info .reward-bulk button::after{content:none}
 .reward-info .reward-bulk button small{
- display:block;margin-top:3px;color:#cbddee;font-size:12px;font-weight:550;
- font-variant-numeric:tabular-nums;line-height:1.2
+ display:block;width:fit-content;max-width:100%;margin:4px auto 0;padding:4px 12px;
+ border-radius:16px;background:var(--surface);font-size:12px;font-weight:700;
+ font-variant-numeric:tabular-nums;line-height:1.2;text-wrap:balance
 }
 @media(max-height:620px){
  .batch .reward-line{gap:10px}
@@ -558,7 +559,7 @@ body main .inventory-sale:enabled{color:var(--ice);text-shadow:0 0 7px #e2f5ff50
  font-size:13px;font-weight:720;font-variant-numeric:tabular-nums
 }
 .sale-price svg{width:16px;height:16px;filter:drop-shadow(0 0 4px #dbf5ff70)}
-body .inventory-head .sale-price,body .reward-info .reward-bulk [data-act="sellBatch"] small,
+body .inventory-head .sale-price,body .reward-info .reward-bulk button small,
 .inventory-popup:has([data-act="confirmInventory"]) .bulk-total strong{
  color:var(--ice);text-shadow:0 0 9px #def6ff88,0 1px 3px #0006;
  box-shadow:var(--rim),inset 0 0 0 1px #effaff88,inset 0 0 9px #ecf8ff20,0 0 7px #def6ff33
@@ -566,11 +567,6 @@ body .inventory-head .sale-price,body .reward-info .reward-bulk [data-act="sellB
 .inventory-popup:has([data-act="confirmInventory"]) .bulk-total strong{
  border-radius:22px;padding:7px 12px;font-size:16px;background:var(--surface)
 }
-.reward-info .reward-bulk [data-act="sellBatch"] small{
- width:fit-content;max-width:100%;margin:4px auto 0;padding:4px 12px;
- border-radius:16px;background:var(--surface);font-weight:700
-}
-.reward-info .reward-bulk [data-act="keepBatch"] small{padding-block:4px}
 @media(max-width:359px){
  .inventory-head .inventory-sale{padding-left:12px;font-size:13px}
  .sale-price{font-size:12px;padding-inline:8px;gap:3px}
@@ -647,7 +643,8 @@ body dialog .bulk-actions .sale-confirm:enabled{
  color:var(--ice);font-weight:750;background-color:#cdebff24;
  text-shadow:0 0 8px #def6ff66;box-shadow:var(--rim),inset 0 0 0 1px #e5f7ff99,inset 0 0 12px #ecf8ff21
 }
-main .owned-details{font-size:12px;padding:0 0 2px;flex:1;overflow-wrap:anywhere}
+main .owned-details{font-size:14px;padding:0 0 2px;flex:1;overflow-wrap:anywhere}
+.owned-details small{font-size:13px}
 .owned .art{width:80%;margin:6px auto}
 .owned span:not(.art){overflow-wrap:anywhere}
 .owned>b{color:var(--ice);font-size:14px;margin-bottom:3px}

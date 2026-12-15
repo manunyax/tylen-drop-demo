@@ -220,7 +220,7 @@ const resizeGlass=new ResizeObserver(()=>{
 function trackGlass(){
  resizeGlass.disconnect()
  resizeGlass.observe(document.body)
- const panels=main.querySelectorAll('.case-card,.empty-gift,.panel,.tile,:scope > button,:scope > .row button:not([data-act="sort"]),.spin-options > button,.spin-btn,.pick')
+ const panels=main.querySelectorAll('.case-card,.empty-gift,.panel,.tile,:scope > button,:scope > .row button:not([data-act="sort"]),.spin-options > button,.daily-rule,.spin-btn,.pick')
  panels.forEach(el=>{
   el.classList.add('frosted')
   resizeGlass.observe(el)
@@ -585,7 +585,7 @@ function spinReady(){
  const controls=$('#spin-actions')
  // Keep the original buttons alive so brief taps can finish on the same element.
  if(!controls.childElementCount){
-  const modes=isDaily()?'<div class="daily-rule">'+icon('history')+'Раз в 24 часа</div>':
+  const modes=isDaily()?'<div class="primary daily-rule">'+icon('history')+'Раз в 24 часа</div>':
    '<div class="panel spin-count" role="group" aria-label="Количество кейсов">'+[1,2,3,4,5].map(n=>btn('count:'+n,'×'+n)).join('')+'</div>'
   const toggle='<button data-act="quick" aria-label="Быстрый режим" title="Быстрый режим">'+icon('bolt')+'</button>'
   controls.innerHTML='<div class="spin-options">'+modes+toggle+'</div>'+btn('spin','','primary spin-btn')

@@ -94,7 +94,7 @@ header button,.tile,.panel,nav,dialog,.primary,#close,main button:not(.case-card
  background:var(--surface);box-shadow:var(--rim);
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
 header button::after,main button:not(.case-card,:where(.preferences button,.case-categories button)):not(.tile>button:first-child)::after,dialog button::after,
-nav::after,.case-price::after,.panel::after,.tile::after{
+nav::after,.case-price::after,.daily-rule::after,.panel::after,.tile::after{
  content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;
  background:linear-gradient(131deg,#fff1 1%,#f0fcffb0 10%,#ffffff04 30%,transparent 60%,#c4e6ff25 77%,#ffffff9e 94%,#fff1);
  -webkit-mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);
@@ -509,14 +509,11 @@ main dialog.reward-stage .reward-info .reward-bulk button::after{content:none}
 }
 
 .spin-options{display:flex;gap:8px;margin:12px 0 10px}
-.daily-rule{
- display:flex;align-items:center;justify-content:center;flex:1;gap:8px;
- color:var(--ice);font-size:14px;font-weight:650;border-radius:26px;
- background:var(--surface);box-shadow:var(--rim);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)
-}
+.daily-rule{position:relative;flex:1;gap:8px}
+.spin-options:has(.daily-rule){align-items:center}
 .spin-options .daily-rule .symbol{width:18px;height:18px}
-.spin-options:has(.daily-rule)+.spin-btn{font-variant-numeric:tabular-nums}
-#spin-actions:has(.daily-rule) .spin-btn:disabled{opacity:.9}
+#spin-actions:has(.daily-rule) :is(.daily-rule,.spin-btn){font-variant-numeric:tabular-nums}
+#spin-actions:has(.daily-rule):has(.spin-btn:disabled) :is(.daily-rule,.spin-btn){opacity:.9}
 .spin-count{
  display:grid;grid-template-columns:repeat(5,1fr);flex:1;margin:0;padding:0 4px;
  border-radius:24px;background-color:#08132450;touch-action:pan-y;
@@ -540,7 +537,7 @@ main dialog.reward-stage .reward-info .reward-bulk button::after{content:none}
  box-shadow:var(--rim),inset 0 0 0 1px #effaff99,inset 0 0 12px #dcefff35,0 0 9px #bdeaff38
 }
 .spin-options button.on .symbol{filter:drop-shadow(0 0 4px #dff6ffbb)}
-#spin-actions .spin-btn{
+#spin-actions :is(.spin-btn,.daily-rule){
  display:flex;align-items:center;justify-content:center;min-height:50px;
  margin:0;padding:8px;color:var(--ice);font-size:15px;font-weight:700;
  background-color:#dfefff18;text-shadow:0 0 9px #def6ff66,0 1px 3px #0006;

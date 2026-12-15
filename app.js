@@ -276,6 +276,8 @@ const caseList=[
  {title:'Богатый',image:'rich-bag.webp',style:'rich',price:100},
  {title:'Ангел',image:'angel-rev3.webp',style:'angel',price:11},
  {title:'Демон',image:'demon-gifts.webp',style:'demon',price:66},
+ {title:'Зелёный',image:'green-case.webp',style:'green',price:15},
+ {title:'Розовый',image:'pink-case.webp',style:'pink',price:35},
  {title:'Космический',image:'space-rev3.webp',style:'space',price:25},
  {title:'Новогодний',image:'new-year-duo.webp',style:'holiday',price:20.27},
  {title:'Призрак',image:'ghost-rev3.webp',style:'ghost',price:20},
@@ -303,8 +305,8 @@ function registerGifts(items){
 }
 // casePool1 stores numeric IDs. Register the original 20 slots and their balance
 // cards in their original order, then append new models after the empty result.
-const originalSlots=20
-for(const plan of giftCatalog){
+const originalSlots=20,originalCatalog=giftCatalog.slice(0,13)
+for(const plan of originalCatalog){
  const c=caseList.find(c=>c.title===plan.name)
  const items=plan.items.slice(0,originalSlots)
  if(plan.cash)for(const x of [.25,.5,.75])items.push(['GRAM','На баланс',money(x*c.price),null])
@@ -316,15 +318,20 @@ names.push('Ничего')
 demoValues.push(0)
 gifts[emptyId]={empty:true}
 // Reuse the empty result for zero payouts without renumbering inventory items.
-for(const c of caseList){
+for(const c of caseList.filter(c=>c.pool)){
  c.pool=c.pool.map(id=>!gifts[id].file&&demoValues[id]===0?emptyId:id)
 }
 caseList.find(c=>c.style==='farm').pool.push(emptyId)
-for(const plan of giftCatalog){
+for(const plan of originalCatalog){
  const c=caseList.find(c=>c.title===plan.name)
  c.pool.push(...registerGifts(plan.items.slice(originalSlots)))
 }
 caseList.find(c=>c.style==='poor').pool.push(...registerGifts([1,4].map(v=>['GRAM','На баланс',v,null])))
+// New collections follow all legacy IDs, independent of their position in the UI.
+for(const plan of giftCatalog.slice(originalCatalog.length)){
+ const c=caseList.find(c=>c.title===plan.name)
+ c.pool=registerGifts(plan.items)
+}
 const isCash=id=>id!==emptyId&&id>=4&&!gifts[id].file
 function rewardArt(id){
  const g=gifts[id]

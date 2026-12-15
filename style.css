@@ -270,6 +270,8 @@ button.case-card,.empty-gift{
 .case-card.ghost{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M4 21V10a8 8 0 0 1 16 0v11l-4-3-4 3-4-3ZM9 10v2M15 10v2'/%3E%3C/svg%3E")}
 .case-card.fisher{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M2 12Q10 1 18 10L22 6V18L18 14Q10 23 2 12ZM8 11v1M17 10v4'/%3E%3C/svg%3E")}
 .case-card.thief{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M14 13a6 6 0 1 0-3-3L2 19v3h4v-3h4v-3ZM16 7h1'/%3E%3C/svg%3E")}
+.case-card.green{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round' d='M11 10C2 4 9 0 12 4C16 0 22 5 13 10C20 2 24 9 20 12C24 16 19 21 13 14C21 22 14 24 12 20C8 24 3 19 11 14C3 21 0 15 4 12C0 8 5 3 11 10ZM13 13Q16 18 22 21'/%3E%3C/svg%3E")}
+.case-card.pink{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 21C9 18 2 14 2 8.5C2 3 9 1 12 6C15 1 22 3 22 8.5C22 14 15 18 12 21ZM5.5 9Q5.5 6.7 7.5 6.7'/%3E%3C/svg%3E")}
 .case-card.free{
  grid-column:1/-1;display:grid;grid-template-columns:50% 1fr;grid-template-rows:1fr 1fr;
  align-items:center;gap:10px;padding:8px 5% 8px 3%;

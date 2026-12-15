@@ -472,14 +472,14 @@ main dialog.reward-stage .reward-info .reward-bulk button::after{content:none}
 }
 .spin-options button.on .symbol{filter:drop-shadow(0 0 4px #dff6ffbb)}
 #spin-actions .spin-btn{
- display:flex;align-items:center;justify-content:center;gap:15px;min-height:50px;
+ display:flex;align-items:center;justify-content:center;min-height:50px;
  margin:0;padding:8px;color:var(--ice);font-size:15px;font-weight:700;
  background-color:#dfefff18;text-shadow:0 0 9px #def6ff66,0 1px 3px #0006;
  box-shadow:var(--rim),inset 0 0 0 1px #effaff55,inset 0 4px 13px #ecf8ff18
 }
 .spin-total{
  display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;
- font-variant-numeric:tabular-nums;padding-left:15px;border-left:1px solid #eefaff50
+ font-variant-numeric:tabular-nums
 }
 #spin-actions .spin-total svg{opacity:1;filter:drop-shadow(0 0 4px #e2f5ff80)}
 @media(max-width:359px){

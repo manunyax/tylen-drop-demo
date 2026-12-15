@@ -426,13 +426,14 @@ function spinReady(){
  controls.querySelector('.spin-count').style.setProperty('--pos',(quantity-1)*100+'%')
  controls.querySelectorAll('.spin-options button').forEach(b=>updateOption(b,b.dataset.act==='quick'?quick:b.dataset.act==='count:'+quantity))
  const total=money(caseList[currentCase].price*quantity)
- $('.spin-btn').innerHTML='<span>Крутить</span><span class="spin-total">'+$('#fund svg').outerHTML+total+' GRAM</span>'
+ const spinButton=$('.spin-btn')
+ spinButton.setAttribute('aria-label','Открыть за '+total+' GRAM')
+ spinButton.innerHTML='<span class="spin-total">'+$('#fund svg').outerHTML+total+' GRAM</span>'
  trackGlass()
 }
 function spin(){
  if(rolling||prize!==null||currentCase===null)return
  document.querySelectorAll('#spin-actions button').forEach(b=>b.disabled=true)
- $('.spin-btn').textContent='Крутим…'
  const animations=[]
  let hold
  const batch=rolling={cancel:()=>{

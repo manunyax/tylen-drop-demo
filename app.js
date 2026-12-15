@@ -278,6 +278,8 @@ const caseList=[
  {title:'Демон',image:'demon-gifts.webp',style:'demon',price:66},
  {title:'Зелёный',image:'green-case.webp',style:'green',price:15},
  {title:'Розовый',image:'pink-case.webp',style:'pink',price:35},
+ {title:'Синий',image:'blue-case.webp',style:'blue',price:30},
+ {title:'Чёрно-белый',image:'mono-case.webp',style:'mono',price:45},
  {title:'Космический',image:'space-rev3.webp',style:'space',price:25},
  {title:'Новогодний',image:'new-year-duo.webp',style:'holiday',price:20.27},
  {title:'Призрак',image:'ghost-rev3.webp',style:'ghost',price:20},
@@ -331,11 +333,15 @@ for(const plan of originalCatalog){
  c.pool.push(...registerGifts(plan.items.slice(originalSlots)))
 }
 caseList.find(c=>c.style==='poor').pool.push(...registerGifts([1,4].map(v=>['GRAM','На баланс',v,null])))
-// New collections follow all legacy IDs, independent of their position in the UI.
-for(const plan of giftCatalog.slice(originalCatalog.length)){
- const c=caseList.find(c=>c.title===plan.name)
- c.pool=registerGifts(plan.items)
+// Green and pink were added before the themed replacements. Keep that ID order.
+const preRefreshCount=15
+function registerCases(plans){
+ for(const plan of plans){
+  const c=caseList.find(c=>c.title===plan.name)
+  c.pool=registerGifts(plan.items)
+ }
 }
+registerCases(giftCatalog.slice(originalCatalog.length,preRefreshCount))
 // Previously won gifts keep their IDs, artwork and value. Only new rolls use
 // the replacements. Match by file so the balance and empty slots stay intact.
 for(const plan of giftCatalog){
@@ -348,6 +354,8 @@ for(const plan of giftCatalog){
  }
  c.pool=c.pool.map(id=>replacements.get(gifts[id].file)??id)
 }
+// Append new pools after all previously issued IDs, regardless of UI order.
+registerCases(giftCatalog.slice(preRefreshCount))
 const isCash=id=>id!==emptyId&&id>=4&&!gifts[id].file
 function rewardArt(id){
  const g=gifts[id]

@@ -504,7 +504,9 @@ main dialog.reward-stage .reward-info .reward-bulk button::after{content:none}
  text-shadow:0 1px 3px #000a
 }
 body:has(.gift-grid) #frost{opacity:.82}
-.pool-item small,.owned-details small{display:block;font-size:11px;color:#c5cfdf;font-weight:400}
+.pool-item small,.owned-details small{display:block;font-size:11px;font-weight:400}
+.pool-item small{color:#c5cfdf}
+.owned-details,.owned-details small{color:var(--ice)}
 .pool-item strong,.owned-details strong{display:block;font-weight:700}
 .pool-item b{margin-top:auto;padding-top:6px;color:var(--ice)}
 body .art.nft,body .reward-art .art.nft,body .reel-slot .art.nft{background:none;object-fit:contain;aspect-ratio:1;mask-image:none;-webkit-mask-image:none}
@@ -700,7 +702,7 @@ body main .preferences button+button{border-top:1px solid #e8f4ff26}
  border-top:2px solid #e4f3ff9c;border-right:2px solid #e4f3ff9c
 }
 body main .preferences .symbol{color:var(--ice)}
-.motion-toggle .switch{--travel:16px;width:38px;height:22px;padding:3px}
+.preferences .switch{--travel:16px;width:38px;height:22px;padding:3px}
 dialog:has(.history-tabs){padding:18px 16px;max-height:86dvh;background:var(--sheen),#081220cc}
 .history-tabs{margin:16px 0}
 .history-tabs button{min-height:38px}

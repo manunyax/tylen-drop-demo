@@ -6,6 +6,7 @@ const icons = {
   telegram:'<path fill="currentColor" d="M2.6 12.7 23.8 4c1.8-.7 2.7.2 2.3 2.1l-3.6 17c-.3 1.7-1.6 2-3 1l-7.8-5.8c-1.1-.8-.8-1.7.1-2.5l8.4-7c.5-.5.1-.9-.5-.5L9 15.1c-1 .6-1.5.7-2.7.3l-3.7-1.1q-2.1-.7 0-1.6Z"/>',
   history:'<path class="wire" d="M4 13a10 10 0 1 1 2.6 8M3 7l.5 6 6-1M14 8v6l4 2.5"/>',
   motion:'<path class="wire" d="M8 3v8M4 7h8m7 4v13m-6.5-6.5h13M5 19v4m-2-2h4"/>',
+  vibration:'<rect class="wire" x="8.5" y="4" width="11" height="20" rx="3"/><path class="wire" d="M4.5 9v10m-3-7v4M23.5 9v10m3-7v4M13 20.5h2"/>',
   games: `<path class="glass-fill" fill-rule="evenodd" d="M8.2 5.3c-3.1 0-5.3 2-6 5.7L.95 18.5c-.74 4.77 3.64 6.46 6.42 3.46l2.2-2.27c.48-.5 1-.7 1.77-.7h5.32c.77 0 1.29.2 1.77.7l2.2 2.27c2.78 3 7.16 1.31 6.42-3.46L25.8 11c-.7-3.7-2.9-5.7-6-5.7C17 5.3 16.4 6 14 6s-3-.7-5.8-.7Z"/>
   <path class="shine" d="M3.3 11Q4.6 5 10 6.6M18 6.6q5.4-1.6 6.7 4.4"/>
   <path class="carve" d="M6 12.6h5.4M8.7 9.9v5.4"/>
@@ -50,6 +51,7 @@ function openChannel(){
  window.open(channelUrl,'_blank','noopener,noreferrer')
 }
 function haptic(reveal=false){
+ if(vibration.off)return
  const mobile=['ios','android','android_x'].includes(tg?.platform)
  if(!mobile&&!matchMedia('(pointer: coarse)').matches)return
  try{
@@ -60,65 +62,77 @@ function haptic(reveal=false){
   navigator.vibrate?.(reveal?24:9)
  }catch{} // Haptics may be blocked or unavailable in a WebView.
 }
-// One app preference across Telegram clients. The local value is the startup/offline fallback.
-const motionKey='tylen.motionOff'
-const cloudKey='tylen_motion_off'
-let motionOff=false, motionRevision=0, motionStorage, writingMotion=false
-try{motionOff=localStorage.getItem(motionKey)==='1'}catch{}
-const snowPlayback=startSnow($('#sky'),()=>motionOff||!!$('.reward-stage[open]'))
+// Each preference has its own pending reads and writes, with a local offline fallback.
+function optOut(action,label,changed){
+ const localKey='tylen.'+action+'Off',cloudKey='tylen_'+action+'_off'
+ let off=false,revision=0,storage,writing=false
+ try{off=localStorage.getItem(localKey)==='1'}catch{}
+ function apply(value){
+  off=value
+  try{localStorage.setItem(localKey,off?'1':'0')}catch{}
+  const control=$('[data-act="'+action+'"]')
+  if(control){
+   control.setAttribute('aria-checked',String(off))
+   control.classList.toggle('on',off)
+  }
+  changed?.()
+ }
+ function read(){
+  if(!storage||writing||document.hidden)return
+  const request=++revision
+  try{
+   storage.getItem(cloudKey,(error,value)=>{
+    if(error||request!==revision)return
+    if(value===''&&off)return write()
+    if(value!=='0'&&value!=='1')return
+    if(off!==(value==='1'))apply(value==='1')
+   })
+  }catch{}
+ }
+ function write(){
+  if(!storage||writing)return
+  const value=off
+  writing=true
+  try{
+   storage.setItem(cloudKey,value?'1':'0',()=>{
+    writing=false
+    if(value!==off)write()
+   })
+  }catch{writing=false}
+ }
+ return {
+  get off(){return off},
+  toggle(){++revision;apply(!off);write()},
+  connect(cloud){
+   storage=cloud
+   if(revision)write()
+   else read()
+   document.addEventListener('visibilitychange',read)
+  },
+  render(){
+   return '<button class="'+action+'-toggle'+(off?' on':'')+'" data-act="'+action+'" role="switch" aria-checked="'+off+'">'+
+    icon(action)+label+'<span class="switch" aria-hidden="true"></span></button>'
+  }
+ }
+}
+const motionPref=optOut('motion','Отключить анимации',syncMotion)
+const vibration=optOut('vibration','Отключить вибрацию')
+const snowPlayback=startSnow($('#sky'),()=>motionPref.off||!!$('.reward-stage[open]'))
 let rewardMotion
 function clearGiftMotion(){
  rewardMotion?.destroy()
  rewardMotion=null
 }
 function syncMotion(){
- if(motionOff)clearGiftMotion()
- document.documentElement.classList.toggle('no-motion',motionOff)
+ if(motionPref.off)clearGiftMotion()
+ document.documentElement.classList.toggle('no-motion',motionPref.off)
  snowPlayback?.()
- const control=$('[data-act="motion"]')
- if(control){
-  control.setAttribute('aria-checked',String(motionOff))
-  control.classList.toggle('on',motionOff)
- }
  // A preference change can arrive while a dialog, sale or roll is in progress.
- if(motionOff)for(const animation of document.getAnimations()){
+ if(motionPref.off)for(const animation of document.getAnimations()){
   if(animation.id==='case-roll')continue
   if(animation.id?.endsWith('-press')){animation.cancel();continue}
   if(animation.playState==='running'&&animation.effect?.getTiming().iterations!==Infinity)animation.finish()
  }
-}
-function applyMotion(off){
- motionOff=off
- try{localStorage.setItem(motionKey,motionOff?'1':'0')}catch{}
- syncMotion()
-}
-function readMotion(){
- if(!motionStorage||writingMotion||document.hidden)return
- const revision=++motionRevision
- try{
-  motionStorage.getItem(cloudKey,(error,value)=>{
-   if(error||revision!==motionRevision)return
-   if(value===''&&motionOff)return writeMotion() // Migrate an existing explicit opt-out.
-   if(value!=='0'&&value!=='1')return
-   if(motionOff!==(value==='1'))applyMotion(value==='1')
-  })
- }catch{} // Older WebViews may expose the SDK without the native storage bridge.
-}
-function writeMotion(){
- if(!motionStorage||writingMotion)return
- const off=motionOff
- writingMotion=true
- try{
-  motionStorage.setItem(cloudKey,off?'1':'0',()=>{
-   writingMotion=false
-   if(off!==motionOff)writeMotion()
-  })
- }catch{writingMotion=false}
-}
-function toggleMotion(){
- ++motionRevision
- applyMotion(!motionOff)
- writeMotion()
 }
 function popup(title,body=''){
  dialog.classList.toggle('inventory-popup',tab===3)
@@ -137,7 +151,7 @@ function dismissModal(modal,after,delay=0){
   modal.classList.remove('closing')
   after?.()
  }
- if(motionOff||(modal===dialog&&!modal.classList.contains('inventory-popup')))return finish()
+ if(motionPref.off||(modal===dialog&&!modal.classList.contains('inventory-popup')))return finish()
  modal.style.setProperty('--dismiss-delay',delay+'ms')
  modal.classList.add('closing')
  const panel=modal.querySelector('.reward-box')||modal
@@ -151,7 +165,7 @@ function dismissModal(modal,after,delay=0){
 // settle on release. Long presses stay at the peak without a timer or repeat.
 const settleEase='cubic-bezier(.2,.72,.24,1)'
 function startPress(button){
- if(motionOff||!button)return
+ if(motionPref.off||!button)return
  const icon=button.closest('nav')&&button.querySelector('.symbol')
  const target=icon||button
  const peak=icon?'translateY(-2px) scale(1.17)':'scale(.95)'
@@ -166,7 +180,7 @@ function startPress(button){
   button.classList.remove('held')
   const elapsed=Math.min(rise,down.currentTime||0)
   down.cancel()
-  if(cancelled||motionOff||!target.isConnected)return
+  if(cancelled||motionPref.off||!target.isConnected)return
   // Continue from the exact press position on a single compositor timeline.
   target.animate([start,
    {transform:peak,offset:rise/duration,easing:settleEase},
@@ -206,7 +220,7 @@ let pageMotions=[]
 function enterScreen(){
  pageMotions.forEach(a=>a.cancel())
  pageMotions=[]
- if(motionOff)return
+ if(motionPref.off)return
  // The dial blends with the wallpaper. Transforming its parent isolates that blend.
  const targets=main.querySelector('.dial')?[...main.children]:[main]
  pageMotions=targets.map(el=>el.animate([
@@ -464,7 +478,7 @@ function spin(){
    })
   }
  })
- if(!motionOff)rewardMotion=giftMotion(winners.map(id=>gifts[id].file))
+ if(!motionPref.off)rewardMotion=giftMotion(winners.map(id=>gifts[id].file))
 }
 function rewardActions(id,index){
  const key=index===undefined?'':':'+index
@@ -499,7 +513,7 @@ function selectReward(index){
  })
  stage.querySelector('.reward-info').innerHTML='<small>Подарок '+(index+1)+' из '+prize.length+'</small><h2>'+names[id]+
   '</h2><div class="row">'+rewardActions(id,index)+'</div>'+batchActions()
- if(!motionOff&&stage.classList.contains('settled'))rewardMotion?.play(index,preview.firstElementChild)
+ if(!motionPref.off&&stage.classList.contains('settled'))rewardMotion?.play(index,preview.firstElementChild)
 }
 function revealRewards(ids){
  haptic(true)
@@ -527,11 +541,11 @@ function revealRewards(ids){
  const settle=()=>{
   stage.classList.add('settled')
   stage.querySelector('section').removeAttribute('inert')
-  if(motionOff)return
+  if(motionPref.off)return
   const index=many?Array.from(stage.querySelectorAll('.reward-slot')).findIndex(b=>b.getAttribute('aria-pressed')==='true'):0
   rewardMotion?.play(index,stage.querySelector('.reward-art'))
  }
- if(motionOff){
+ if(motionPref.off){
   rolling=null
   return settle()
  }
@@ -630,7 +644,7 @@ function inventory(){
 const toCases=()=>btn('tab:1',icon('gift')+'Перейти к кейсам','browse-cases')
 function showSortedInventory(){
  render()
- if(motionOff)return
+ if(motionPref.off)return
  const items=main.querySelector('.grid,.inventory-empty')
  items.animate([{opacity:.32,transform:'translate3d(0,10px,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],
   {id:'inventory-filter',duration:290,easing:settleEase})
@@ -646,7 +660,7 @@ function animateInventorySale(index){
  const grid=main.querySelector('.grid')
  const bulk=index===undefined
  const leaving=bulk?grid:grid?.querySelector('[data-copy="'+index+'"]')
- if(!leaving||motionOff){
+ if(!leaving||motionPref.off){
   render()
   if(bulk)scrollTo(0,0)
   return
@@ -677,7 +691,7 @@ function animateInventorySale(index){
   if(!grid.isConnected)return
   const before=rects.filter((_,i)=>i!==sold)
   render()
-  if(motionOff)return
+  if(motionPref.off)return
   if(empty){
    scrollTo(0,0)
    main.querySelector('.inventory-empty').animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],enter)
@@ -762,8 +776,7 @@ function profile(){
   '<div class="row">'+btn('fund','Пополнить','profile-fund')+'</div>'+
   '<h2>Настройки</h2><section class="panel preferences" aria-label="Настройки">'+
   btn('channel',icon('telegram')+'Telegram-канал','with-arrow')+
-  '<button class="motion-toggle'+(motionOff?' on':'')+'" data-act="motion" role="switch" aria-checked="'+motionOff+'">'+
-  icon('motion')+'Отключить анимации<span class="switch" aria-hidden="true"></span></button>'+
+  motionPref.render()+vibration.render()+
   btn('history:0',icon('history')+'История игр и выводов','with-arrow')+'</section>'+
   '<h2>Реферальная программа</h2>'+
   '<div class="panel referrals">'+profilePattern('referrals')+
@@ -791,14 +804,15 @@ document.addEventListener('click',e=>{
  if(e.detail===0)startPress(e.target.closest('button:enabled'))?.()
 },true)
 document.addEventListener('click',e=>{
- if(e.target.closest('button:enabled')&&!e.target.closest('dialog.closing'))haptic()
+ if(e.target.closest('button:enabled')&&!e.target.closest('dialog.closing,[data-act="vibration"]'))haptic()
  const b=e.target.closest('[data-act]');if(!b)return
  if(b.closest('dialog.closing'))return
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
  switch(a){
  case 'channel':return openChannel()
  case 'history':return showHistory(i===1)
- case 'motion':return toggleMotion()
+ case 'motion':return motionPref.toggle()
+ case 'vibration':vibration.toggle();return haptic()
  case 'tab':return go(i)
  case 'case':return enterCase(i)
  case 'count':return chooseQuantity(i)
@@ -814,7 +828,7 @@ document.addEventListener('click',e=>{
   saveDemo()
   if(favorite)return showSortedInventory()
   b.setAttribute('aria-pressed',String(item.starred))
-  if(!motionOff)b.querySelector('svg').animate([
+  if(!motionPref.off)b.querySelector('svg').animate([
    {transform:'scale(.72)'},{transform:'scale(1.22)',offset:.44},{transform:'scale(1)'}
   ],{id:'favorite',duration:300,easing:'ease-out'})
   return
@@ -868,10 +882,8 @@ function connect(){
   tg.setHeaderColor('#030b20')
   tg.setBackgroundColor('#030b20')
   if(tg.CloudStorage?.getItem&&tg.CloudStorage?.setItem){
-   motionStorage=tg.CloudStorage
-   if(motionRevision)writeMotion()
-   else readMotion()
-   document.addEventListener('visibilitychange',readMotion)
+   motionPref.connect(tg.CloudStorage)
+   vibration.connect(tg.CloudStorage)
   }
  }
  render()
@@ -905,7 +917,7 @@ function bindLens(bar,current,commit){
   drag.moved=true
   const x=position(e.clientX),index=Math.round(x)
   bar.classList.add('pressed')
-  bar.style.setProperty('--pos',(motionOff?index:x)*100+'%')
+  bar.style.setProperty('--pos',(motionPref.off?index:x)*100+'%')
   bar.style.setProperty('--light',18+(x%1)*64+'%')
   if(index!==drag.index){
    drag.release?.(true)

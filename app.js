@@ -239,6 +239,7 @@ function enterScreen(){
  ],{id:'tab-enter',duration:290,easing:'cubic-bezier(.28,.48,.26,1)'}))
 }
 function go(i){
+ clearTimeout(dailyTick)
  const changed=i!==tab||currentCase!==null
  clearGiftMotion()
  rolling?.cancel()
@@ -261,7 +262,10 @@ function render(){
  bar.querySelector('[aria-current]')?.removeAttribute('aria-current')
  bar.children[tab]?.setAttribute('aria-current','page')
  main.innerHTML=[home,cases,upgrade,inventory,profile][tab]()
- if(tab===1)setupCategories()
+ if(tab===1){
+  setupCategories()
+  refreshDaily()
+ }
  trackGlass()
  const user=tg?.initDataUnsafe?.user
  const label=user?.username?'@'+user.username:user?.first_name||'@polar_guest'
@@ -421,8 +425,77 @@ function account(){return demoMode?demoAccount:regularAccount}
 function needsTopUp(total=0){
  if(demoMode)return false
  const {balance,funded}=regularAccount
- return (!funded&&balance<=0)||balance<total
+ return !funded||balance<total
 }
+// One completed free opening per rolling 24 hours, shared across modes.
+// The server must enforce this when rewards are no longer local previews.
+const dailyPeriod=24*60*60*1000
+const isDaily=()=>caseList[currentCase]?.style==='free'
+const dailyKey=()=> 'tylen.freeUntil.v1.'+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'guest')
+const dailyCloudKey='tylen_free_until_v1'
+let dailyUntil=0,dailyTick,dailyCloud,dailyCheck,dailyOwner
+function readDaily(){
+ const key=dailyKey()
+ if(dailyOwner!==key){
+  dailyOwner=key
+  dailyUntil=0
+ }
+ try{
+  const saved=Number(localStorage.getItem(key))
+  if(Number.isSafeInteger(saved))dailyUntil=Math.max(dailyUntil,saved)
+ }catch{}
+}
+function saveDaily(){
+ try{localStorage.setItem(dailyOwner,String(dailyUntil))}catch{}
+ if(dailyCloud){
+  try{dailyCloud.setItem(dailyCloudKey,String(dailyUntil),()=>{})}catch{}
+ }
+}
+function syncDaily(){
+ readDaily()
+ if(!dailyCloud||document.hidden)return refreshDaily()
+ clearTimeout(dailyCheck)
+ const owner=dailyOwner
+ function finish(error,value){
+  if(owner!==dailyOwner)return
+  clearTimeout(dailyCheck)
+  dailyCheck=null
+  const remote=Number(value)
+  if(!error&&Number.isSafeInteger(remote)&&remote!==dailyUntil&&Math.max(remote,dailyUntil)>Date.now()){
+   dailyUntil=Math.max(remote,dailyUntil)
+   saveDaily()
+  }
+  refreshDaily()
+ }
+ dailyCheck=setTimeout(()=>finish(true),3000)
+ refreshDaily()
+ try{dailyCloud.getItem(dailyCloudKey,finish)}catch{finish(true)}
+}
+function refreshDaily(){
+ clearTimeout(dailyTick)
+ if(document.hidden)return
+ const badge=$('.case-card.free .case-price')
+ const button=isDaily()&&!rolling&&prize===null?$('.spin-btn'):null
+ if(!badge&&!button)return
+ const left=Math.max(0,dailyUntil-Date.now())
+ const seconds=Math.ceil(left/1000)
+ const time=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+ if(badge){
+  if(left){
+   if(!badge.querySelector('time'))badge.innerHTML=icon('history')+'<time></time>'
+   badge.querySelector('time').textContent=time
+  }else if(badge.querySelector('time'))badge.innerHTML='0'+$('#fund svg').outerHTML
+ }
+ if(button){
+  button.disabled=!!(left||dailyCheck)
+  button.textContent=left?'Открыть через '+time:dailyCheck?'Проверяем доступность…':'Открыть бесплатно'
+ }
+ if(left)dailyTick=setTimeout(refreshDaily,(left-1)%1000+1)
+}
+window.addEventListener('storage',e=>{
+ if(e.key===dailyKey()){readDaily();refreshDaily()}
+})
+document.addEventListener('visibilitychange',syncDaily)
 try{
  const saved=JSON.parse(sessionStorage.casePool1||'null')
  if(saved){
@@ -461,7 +534,10 @@ function openTopUp(){
   (!demoMode&&tab!==4?btn('tab:4','Перейти в профиль','primary'):'')+'</div>')
 }
 function enterCase(i){
+ clearTimeout(dailyTick)
  currentCase=i
+ quantity=isDaily()?1:paidQuantity
+ if(isDaily())readDaily()
  backState()
  main.innerHTML='<div class="case-head"><h1>'+caseList[i].title+'</h1></div>'+
  '<div id="reels"></div>'+
@@ -475,7 +551,7 @@ function fillStrip(strip,ids){
  strip.innerHTML=ids.map(id=>'<div class="reel-slot">'+art(id)+'</div>').join('')
  strip.style.removeProperty('transform')
 }
-let quantity=1, quick=false
+let quantity=1,paidQuantity=1,quick=false
 const reelSlots=5, middleSlot=Math.floor(reelSlots/2)
 function prepareRows(){
  const area=$('#reels')
@@ -498,8 +574,8 @@ function updateOption(button,on){
  button.setAttribute('aria-pressed',on)
 }
 function chooseQuantity(n){
- if(rolling||prize!==null||currentCase===null)return
- quantity=n
+ if(rolling||prize!==null||currentCase===null||isDaily())return
+ quantity=paidQuantity=n
  prepareRows()
  const overlap=$('.spin-btn').getBoundingClientRect().bottom+14-$('nav').getBoundingClientRect().top
  if(overlap>0)scrollBy(0,overlap)
@@ -509,25 +585,33 @@ function spinReady(){
  const controls=$('#spin-actions')
  // Keep the original buttons alive so brief taps can finish on the same element.
  if(!controls.childElementCount){
-  const modes=[1,2,3,4,5].map(n=>btn('count:'+n,'×'+n)).join('')
+  const modes=isDaily()?'<div class="daily-rule">'+icon('history')+'Раз в 24 часа</div>':
+   '<div class="panel spin-count" role="group" aria-label="Количество кейсов">'+[1,2,3,4,5].map(n=>btn('count:'+n,'×'+n)).join('')+'</div>'
   const toggle='<button data-act="quick" aria-label="Быстрый режим" title="Быстрый режим">'+icon('bolt')+'</button>'
-  controls.innerHTML='<div class="spin-options"><div class="panel spin-count" role="group" aria-label="Количество кейсов">'+modes+'</div>'+toggle+'</div>'+btn('spin','','primary spin-btn')
-  bindLens(controls.querySelector('.spin-count'),()=>quantity-1,index=>chooseQuantity(index+1))
+  controls.innerHTML='<div class="spin-options">'+modes+toggle+'</div>'+btn('spin','','primary spin-btn')
+  if(!isDaily())bindLens(controls.querySelector('.spin-count'),()=>quantity-1,index=>chooseQuantity(index+1))
  }
  controls.querySelectorAll('button').forEach(b=>b.disabled=false)
- controls.querySelector('.spin-count').style.setProperty('--pos',(quantity-1)*100+'%')
+ controls.querySelector('.spin-count')?.style.setProperty('--pos',(quantity-1)*100+'%')
  controls.querySelectorAll('.spin-options button').forEach(b=>updateOption(b,b.dataset.act==='quick'?quick:b.dataset.act==='count:'+quantity))
+ trackGlass()
+ if(isDaily()){
+  controls.setAttribute('aria-live','off')
+  return refreshDaily()
+ }
  const total=openingPrice()
  const spinButton=$('.spin-btn')
  const locked=needsTopUp(total)
  spinButton.dataset.act=locked?'fund':'spin'
  spinButton.setAttribute('aria-label',locked?'Пополнить баланс':'Открыть за '+total+' GRAM')
  spinButton.innerHTML=locked?'Пополнить баланс':'<span class="spin-total">'+$('#fund svg').outerHTML+total+' GRAM</span>'
- trackGlass()
 }
 function spin(){
  if(rolling||prize!==null||currentCase===null)return
- if(needsTopUp(openingPrice()))return openTopUp()
+ if(isDaily()){
+  readDaily()
+  if(dailyCheck||dailyUntil>Date.now()||quantity!==1)return refreshDaily()
+ }else if(needsTopUp(openingPrice()))return openTopUp()
  document.querySelectorAll('#spin-actions button').forEach(b=>b.disabled=true)
  const animations=[]
  let hold
@@ -618,7 +702,16 @@ function selectReward(index){
 function revealRewards(ids){
  // Only settle a completed roll. This prototype has no payment provider.
  // Replace local settlement and random selection with one server operation before accepting payments.
- if(!demoMode){
+ if(isDaily()){
+  readDaily()
+  if(ids.length!==1||dailyUntil>Date.now()){
+   rolling=null
+   clearGiftMotion()
+   return spinReady()
+  }
+  dailyUntil=Date.now()+dailyPeriod
+  saveDaily()
+ }else if(!demoMode){
   if(needsTopUp(openingPrice())){
    rolling=null
    clearGiftMotion()
@@ -712,7 +805,7 @@ const caseFilters=[
  ['saved','Избранные',c=>savedCases.has(c.style)],
  ['theme','Тематические',c=>!colorCases.has(c.style)],
  ['color','Цветные',c=>colorCases.has(c.style)],
- ['cheap','Дешёвые',c=>c.price<=10],
+ ['cheap','Дешёвые',c=>c.price>0&&c.price<=10],
  ['costly','Дорогие',c=>c.price>=45]
 ]
 const casesKey=()=> 'tylen.cases.v1.'+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'guest')
@@ -784,10 +877,37 @@ function moveCategoryLens(list,button,x){
  list.style.setProperty('--pos',left+'px')
  list.style.setProperty('--lens-width',width+'px')
 }
+// Drive the strip on the same timeline on WebKit and Chromium. Suspend snapping
+// while the strip is moving so the browser cannot jump straight to the next page.
+function slideCategories(list,end,animate=true){
+ cancelAnimationFrame(list.slideFrame)
+ const start=list.scrollLeft
+ const distance=end-start
+ const duration=180+160*Math.min(1,Math.abs(distance)/list.clientWidth)
+ let previous=performance.now(),elapsed=0
+ function step(now){
+  if(!list.isConnected)return
+  // A slow first paint while covers decode should not skip the whole slide.
+  elapsed+=Math.max(0,Math.min(64,now-previous))
+  previous=now
+  const t=motionPref.off||!animate||Math.abs(distance)<1?1:Math.min(1,elapsed/duration)
+  const eased=t*t*(3-2*t)
+  list.scrollLeft=start+distance*eased
+  if(t===1){
+   list.style.removeProperty('opacity')
+   list.classList.remove('sliding')
+   return
+  }
+  list.style.opacity=String(1-.24*Math.sin(Math.PI*t))
+  list.slideFrame=requestAnimationFrame(step)
+ }
+ list.classList.add('sliding')
+ step(previous)
+}
 function centerCategory(animate){
  const list=$('.category-list'),active=list.querySelector('[aria-pressed=true]')
  moveCategoryLens(list,active)
- list.scrollTo({left:active.parentElement.offsetLeft,behavior:animate&&!motionPref.off?'smooth':'auto'})
+ slideCategories(list,active.parentElement.offsetLeft,animate)
 }
 // Drag the selected segment or hold any label to pick. A short swipe on the
 // rest of the strip scrolls between pages without changing the filter.
@@ -831,7 +951,7 @@ function bindCategoryDrag(list){
    edgeTimer=setTimeout(()=>{
     if(!list.isConnected)return
     drag.page=drag.page?0:list.lastElementChild.offsetLeft
-    list.scrollTo({left:drag.page,behavior:motionPref.off?'auto':'smooth'})
+    slideCategories(list,drag.page)
     preview(clientX)
    },260)
   }
@@ -857,27 +977,32 @@ function bindCategoryDrag(list){
   clearTimeout(edgeTimer)
   edgeTimer=null
   target?.classList.remove('held')
-  list.classList.remove(mode)
   const accept=e.type==='pointerup'
   if(mode==='panning'){
    const flip=accept&&Math.abs(e.clientX-x)>list.clientWidth*.17
-   list.scrollTo({left:flip?(page?0:list.lastElementChild.offsetLeft):start,behavior:motionPref.off?'auto':'smooth'})
+   slideCategories(list,flip?(page?0:list.lastElementChild.offsetLeft):start)
   }else if(accept){
    haptic()
    selectCategory(target.dataset.act.split(':')[1])
   }else centerCategory(true)
+  list.classList.remove(mode)
  }
  for(const event of ['pointerup','pointercancel','lostpointercapture'])list.addEventListener(event,end)
 }
 function refreshCaseGrid(){
  $('.case-grid').innerHTML=caseCards()
+ refreshDaily()
  trackGlass()
 }
 function selectCategory(id){
+ const direction=Math.sign(caseFilters.findIndex(f=>f[0]===id)-caseFilters.findIndex(f=>f[0]===caseFilter))
  caseFilter=id
  main.querySelectorAll('.category-list button').forEach(el=>updateOption(el,el.dataset.act==='caseFilter:'+id))
  centerCategory(true)
  refreshCaseGrid()
+ if(direction&&!motionPref.off)$('.case-grid').animate([
+  {opacity:.55,transform:'translateX('+direction*9+'px)'},{opacity:1,transform:'none'}
+ ],{id:'category-change',duration:245,easing:settleEase})
 }
 function showHeart(button,on){
  button.setAttribute('aria-pressed',String(on))
@@ -1126,7 +1251,7 @@ document.addEventListener('click',e=>{
  case 'caseStar':return toggleCaseFavorite(v,b)
  case 'caseScroll':{
   const list=$('.category-list')
-  return list.scrollBy({left:i*list.clientWidth,behavior:motionPref.off?'auto':'smooth'})
+  return slideCategories(list,i>0?list.lastElementChild.offsetLeft:0)
  }
  case 'case':return enterCase(i)
  case 'count':return chooseQuantity(i)
@@ -1199,12 +1324,17 @@ function connect(){
   if(tg.CloudStorage?.getItem&&tg.CloudStorage?.setItem){
    motionPref.connect(tg.CloudStorage)
    vibration.connect(tg.CloudStorage)
-   if(tg.initDataUnsafe?.user?.id)caseSync.connect(tg.CloudStorage)
+   if(tg.initDataUnsafe?.user?.id){
+    caseSync.connect(tg.CloudStorage)
+    dailyCloud=tg.CloudStorage
+   }
   }
  }
+ syncDaily()
  render()
 }
 demoMode=loadMode()
+readDaily()
 syncMotion()
 render()
 if(document.readyState==='complete')connect();else window.addEventListener('load',connect,{once:true})

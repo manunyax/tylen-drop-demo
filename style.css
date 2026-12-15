@@ -192,7 +192,7 @@ nav button:not([aria-current]) .symbol{opacity:.79}
 nav [aria-current=page]{color:var(--ice);--ink:#f4fcff;font-weight:680}
 nav [aria-current=page] .glass-fill{fill:#e2f5ff;stroke:white}
 nav [aria-current=page] .symbol{filter:drop-shadow(0 0 3px #e2f5ff85) drop-shadow(0 1px 8px #cdeeff59)}
-nav::before,.spin-count::before{
+nav::before,.spin-count::before,.category-list::before{
  content:"";position:absolute;left:5px;top:5px;bottom:5px;width:calc(25% - 2.5px);border-radius:50px;
  transform:translateX(var(--pos));pointer-events:none;
  transition:transform .29s cubic-bezier(.2,.72,.24,1),opacity .18s;
@@ -221,8 +221,9 @@ body button:enabled:not(:is(:active,:focus-visible,.on,.held,[aria-pressed=true]
 body button:not(.on):not(:active):not([aria-pressed=true]) .shine{display:none}
 body button:is(:active,.held) svg{opacity:1}
 
+.cases-title{font-size:22px;margin:17px 0 10px}
 .case-categories{
- display:flex;align-items:center;margin:15px 0 12px;border-radius:26px;
+ display:flex;align-items:center;margin:0 0 12px;border-radius:26px;
  background:var(--sheen),#09132e78;box-shadow:var(--rim),inset 0 0 0 1px #daeeff22;
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)
 }
@@ -237,18 +238,23 @@ main .case-categories>button:disabled{opacity:.24}
 .case-categories>button:first-child svg{transform:rotate(180deg)}
 .category-list{
  position:relative;display:flex;align-items:center;flex:1;overflow-x:auto;
- scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain
+ scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;
+ touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
 }
 .category-page{display:flex;align-items:center;flex:0 0 100%;scroll-snap-align:start;padding:4px;gap:1px}
-main .category-page:last-child button{flex:1 1 0;flex-direction:column;gap:0;line-height:1.2}
+main .category-page:last-child button{flex:1 1 0}
 .category-list::-webkit-scrollbar{display:none}
 .category-list button:focus-visible{outline-offset:-2px}
-main .category-list button[aria-pressed=true]{
- background:radial-gradient(ellipse 75% 55% at 20% 0%,#fff5,transparent),linear-gradient(155deg,#eff9ff38,#a3ddff1a);
- box-shadow:inset 1px 1px 1px #fff9,inset -1px -1px 1px #bde1ff59,inset 0 0 9px #f7ffff20,0 2px 6px #0003
+.category-list::before{
+ inset:4px auto 4px 0;width:var(--lens-width,0px);
+ transition:transform .26s cubic-bezier(.2,.72,.24,1),width .21s ease-out
 }
+.category-list.panning{scroll-snap-type:none}
+.category-list button[aria-pressed=true]{cursor:grab}
+.category-list:is(.picking,.panning) button{cursor:grabbing}
+.category-list.picking::before{transition-duration:.065s;box-shadow:var(--rim),inset 0 0 0 1px #f0fbff99,0 0 12px #ceefff40}
+body main .category-list.picking button:enabled:not(.held){color:#bdc6cf;text-shadow:none}
 .category-list .symbol{width:15px;height:15px}
-.category-list span{font-size:10px;font-weight:550;opacity:.87}
 @media(max-width:350px){.category-list .symbol{display:none}}
 .case-entry{position:relative;min-width:0}
 .case-entry.wide,.empty-cases{grid-column:1/-1}

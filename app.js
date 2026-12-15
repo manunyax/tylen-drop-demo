@@ -651,12 +651,12 @@ const cardPattern='<span class="case-pattern" aria-hidden="true"><i></i><i></i><
 const colorCases=new Set(['mono','red','pink','blue','green','violet'])
 let caseFilter='all'
 const caseFilters=[
- ['all','Все кейсы',()=>true],
+ ['all','Все',()=>true],
  ['saved','Избранные',c=>savedCases.has(c.style)],
  ['theme','Тематические',c=>!colorCases.has(c.style)],
  ['color','Цветные',c=>colorCases.has(c.style)],
- ['cheap','Дешёвые',c=>c.price<=10,'до 10'],
- ['costly','Дорогие',c=>c.price>=45,'от 45']
+ ['cheap','Дешёвые',c=>c.price<=10],
+ ['costly','Дорогие',c=>c.price>=45]
 ]
 const casesKey=()=> 'tylen.cases.v1.'+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'guest')
 function parseCaseFavorites(raw){
@@ -701,11 +701,10 @@ function caseCards(){
 }
 function cases(){
  const arrow='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>'
- const filters=caseFilters.map(([id,label,,limit])=>
-  '<button data-act="caseFilter:'+id+'" aria-pressed="'+(caseFilter===id)+'">'+(id==='saved'?icon('heart'):'')+label+
-  (limit?'<span>'+limit+' GRAM</span>':'')+'</button>')
+ const filters=caseFilters.map(([id,label])=>
+  '<button data-act="caseFilter:'+id+'" aria-pressed="'+(caseFilter===id)+'">'+(id==='saved'?icon('heart'):'')+label+'</button>')
  const page=buttons=>'<div class="category-page">'+buttons.join('')+'</div>'
- return '<div class="case-categories" role="group" aria-label="Категории кейсов">'+
+ return '<h1 class="cases-title">Кейсы</h1><div class="case-categories" role="group" aria-label="Категории кейсов">'+
   '<button data-act="caseScroll:-1" aria-label="Предыдущие категории">'+arrow+'</button>'+
   '<div class="category-list">'+page(filters.slice(0,3))+page(filters.slice(3))+'</div>'+
   '<button data-act="caseScroll:1" aria-label="Следующие категории">'+arrow+'</button></div>'+
@@ -719,11 +718,99 @@ function setupCategories(){
  }
  list.addEventListener('scroll',syncEdges,{passive:true})
  centerCategory(false)
+ bindCategoryDrag(list)
  syncEdges()
+}
+function moveCategoryLens(list,button,x){
+ const width=button.offsetWidth,page=button.parentElement.offsetLeft
+ const left=x===undefined||motionPref.off?button.offsetLeft:page+Math.max(4,Math.min(list.clientWidth-width-4,x-width/2))
+ list.style.setProperty('--pos',left+'px')
+ list.style.setProperty('--lens-width',width+'px')
 }
 function centerCategory(animate){
  const list=$('.category-list'),active=list.querySelector('[aria-pressed=true]')
+ moveCategoryLens(list,active)
  list.scrollTo({left:active.parentElement.offsetLeft,behavior:animate&&!motionPref.off?'smooth':'auto'})
+}
+// Drag the selected segment or hold any label to pick. A short swipe on the
+// rest of the strip scrolls between pages without changing the filter.
+function bindCategoryDrag(list){
+ const buttons=[...list.querySelectorAll('button')]
+ const selected=()=>list.querySelector('[aria-pressed=true]')
+ let drag,edgeTimer,ignoreClick=false
+ const observer=new ResizeObserver(()=>{
+  if(!list.isConnected)return observer.disconnect()
+  if(!drag)moveCategoryLens(list,selected())
+ })
+ buttons.forEach(el=>observer.observe(el))
+ list.addEventListener('click',e=>{
+  if(ignoreClick&&e.detail>0)e.stopPropagation()
+  ignoreClick=false
+ })
+ list.addEventListener('pointerdown',e=>{
+  const item=e.target.closest('button')
+  if(!item||!e.isPrimary||e.button!==0||drag)return
+  ignoreClick=false
+  drag={id:e.pointerId,item,x:e.clientX,y:e.clientY,time:e.timeStamp,left:list.getBoundingClientRect().left,
+   start:list.scrollLeft,page:item.parentElement.offsetLeft}
+  item.setPointerCapture(e.pointerId)
+ })
+ function preview(clientX){
+  const local=clientX-drag.left
+  const x=local+drag.page
+  const row=drag.page?list.lastElementChild:list.firstElementChild
+  const button=[...row.children].find(el=>x<el.offsetLeft+el.offsetWidth)||row.lastElementChild
+  if(button!==drag.preview){
+   drag.preview?.classList.remove('held')
+   drag.preview=button
+   button.classList.add('held')
+  }
+  moveCategoryLens(list,button,local)
+  const atEdge=drag.page?local<12:local>list.clientWidth-12
+  if(!atEdge){
+   clearTimeout(edgeTimer)
+   edgeTimer=null
+  }else if(!edgeTimer){
+   edgeTimer=setTimeout(()=>{
+    if(!list.isConnected)return
+    drag.page=drag.page?0:list.lastElementChild.offsetLeft
+    list.scrollTo({left:drag.page,behavior:motionPref.off?'auto':'smooth'})
+    preview(clientX)
+   },260)
+  }
+ }
+ list.addEventListener('pointermove',e=>{
+  if(drag?.id!==e.pointerId)return
+  const dx=e.clientX-drag.x
+  if(!drag.mode){
+   if(Math.abs(dx)<=Math.max(6,Math.abs(e.clientY-drag.y)))return
+   const pageSwipe=drag.page?dx>0:dx<0
+   drag.mode=pageSwipe&&drag.item!==selected()&&e.timeStamp-drag.time<160?'panning':'picking'
+   list.classList.add(drag.mode)
+  }
+  if(drag.mode==='panning')list.scrollLeft=drag.start-dx
+  else preview(e.clientX)
+ })
+ function end(e){
+  if(drag?.id!==e.pointerId)return
+  const {mode,preview:target,start,x,page}=drag
+  drag=null
+  if(!mode)return
+  ignoreClick=true
+  clearTimeout(edgeTimer)
+  edgeTimer=null
+  target?.classList.remove('held')
+  list.classList.remove(mode)
+  const accept=e.type==='pointerup'
+  if(mode==='panning'){
+   const flip=accept&&Math.abs(e.clientX-x)>list.clientWidth*.17
+   list.scrollTo({left:flip?(page?0:list.lastElementChild.offsetLeft):start,behavior:motionPref.off?'auto':'smooth'})
+  }else if(accept){
+   haptic()
+   selectCategory(target.dataset.act.split(':')[1])
+  }else centerCategory(true)
+ }
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])list.addEventListener(event,end)
 }
 function refreshCaseGrid(){
  $('.case-grid').innerHTML=caseCards()
@@ -931,7 +1018,7 @@ function profile(){
 function preview(title){popup(title,'<p>Этот раздел пока доступен только для просмотра.</p>'+note)}
 let activePress
 document.addEventListener('pointerdown',e=>{
- if(!e.isPrimary||e.button!==0||e.target.closest('nav,.spin-count'))return
+ if(!e.isPrimary||e.button!==0||e.target.closest('nav,.spin-count,.category-list'))return
  const button=e.target.closest('button:enabled')
  if(!button)return
  activePress?.end?.(true)

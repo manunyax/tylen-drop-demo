@@ -62,10 +62,45 @@ function haptic(reveal=false){
   navigator.vibrate?.(reveal?24:9)
  }catch{} // Haptics may be blocked or unavailable in a WebView.
 }
-// Each preference has its own pending reads and writes, with a local offline fallback.
+// Ignore stale reads and coalesce rapid taps while Telegram is storing a value.
+function cloudPreference(cloudKey,serialize,restore,initial){
+ let revision=0,storage,writing=false
+ function read(){
+  if(!storage||writing||document.hidden)return
+  const request=++revision
+  try{
+   storage.getItem(cloudKey,(error,value)=>{
+    if(error||request!==revision)return
+    if(value===''){
+     if(serialize()!==initial)write()
+    }else if(value!==serialize())restore(value)
+   })
+  }catch{}
+ }
+ function write(){
+  if(!storage||writing)return
+  const value=serialize()
+  writing=true
+  try{
+   storage.setItem(cloudKey,value,()=>{
+    writing=false
+    if(value!==serialize())write()
+   })
+  }catch{writing=false}
+ }
+ return {
+  save(){++revision;write()},
+  connect(cloud){
+   storage=cloud
+   if(revision)write()
+   else read()
+   document.addEventListener('visibilitychange',read)
+  }
+ }
+}
 function optOut(action,label,changed){
- const localKey='tylen.'+action+'Off',cloudKey='tylen_'+action+'_off'
- let off=false,revision=0,storage,writing=false
+ const localKey='tylen.'+action+'Off'
+ let off=false
  try{off=localStorage.getItem(localKey)==='1'}catch{}
  function apply(value){
   off=value
@@ -77,38 +112,13 @@ function optOut(action,label,changed){
   }
   changed?.()
  }
- function read(){
-  if(!storage||writing||document.hidden)return
-  const request=++revision
-  try{
-   storage.getItem(cloudKey,(error,value)=>{
-    if(error||request!==revision)return
-    if(value===''&&off)return write()
-    if(value!=='0'&&value!=='1')return
-    if(off!==(value==='1'))apply(value==='1')
-   })
-  }catch{}
- }
- function write(){
-  if(!storage||writing)return
-  const value=off
-  writing=true
-  try{
-   storage.setItem(cloudKey,value?'1':'0',()=>{
-    writing=false
-    if(value!==off)write()
-   })
-  }catch{writing=false}
- }
+ const sync=cloudPreference('tylen_'+action+'_off',()=>off?'1':'0',value=>{
+  if(value==='0'||value==='1')apply(value==='1')
+ },'0')
  return {
   get off(){return off},
-  toggle(){++revision;apply(!off);write()},
-  connect(cloud){
-   storage=cloud
-   if(revision)write()
-   else read()
-   document.addEventListener('visibilitychange',read)
-  },
+  toggle(){apply(!off);sync.save()},
+  connect:sync.connect,
   render(){
    return '<button class="'+action+'-toggle'+(off?' on':'')+'" data-act="'+action+'" role="switch" aria-checked="'+off+'">'+
     icon(action)+label+'<span class="switch" aria-hidden="true"></span></button>'
@@ -251,6 +261,7 @@ function render(){
  bar.querySelector('[aria-current]')?.removeAttribute('aria-current')
  bar.children[tab]?.setAttribute('aria-current','page')
  main.innerHTML=[home,cases,upgrade,inventory,profile][tab]()
+ if(tab===1)setupCategories()
  trackGlass()
  const user=tg?.initDataUnsafe?.user
  const label=user?.username?'@'+user.username:user?.first_name||'@polar_guest'
@@ -276,19 +287,19 @@ const caseList=[
  {title:'Богатый',image:'rich-bag.webp',style:'rich',price:100},
  {title:'Ангел',image:'angel-rev3.webp',style:'angel',price:11},
  {title:'Демон',image:'demon-gifts.webp',style:'demon',price:66},
- {title:'Зелёный',image:'green-lily.webp',style:'green',price:15},
- {title:'Розовый',image:'pink-case.webp',style:'pink',price:35},
- {title:'Синий',image:'blue-wave.webp',style:'blue',price:30},
  {title:'Чёрно-белый',image:'mono-case.webp',style:'mono',price:45},
  {title:'Красный',image:'red-case.webp',style:'red',price:40},
- {title:'Фиолетовый',image:'violet-case.webp',style:'violet',price:15},
+ {title:'Розовый',image:'pink-dj.webp',style:'pink',price:35},
+ {title:'Синий',image:'blue-wave.webp',style:'blue',price:30},
  {title:'Космический',image:'space-rev3.webp',style:'space',price:25},
  {title:'Новогодний',image:'new-year-duo.webp',style:'holiday',price:20.27},
  {title:'Призрак',image:'ghost-rev3.webp',style:'ghost',price:20},
+ {title:'Зелёный',image:'green-lily.webp',style:'green',price:15},
+ {title:'Фиолетовый',image:'violet-case.webp',style:'violet',price:15},
  {title:'Рыбак',image:'fisher-gifts.webp',style:'fisher',price:10},
  {title:'Вор',image:'thief-gifts.webp',style:'thief',price:10},
  {title:'Ледяной',image:'ice-short.webp',style:'ice',price:10},
- {title:'Бедный',image:'poor-compact.webp',style:'poor',price:5,currency:'GRAM'},
+ {title:'Бедный',image:'poor-traveler.webp',style:'poor',price:5,currency:'GRAM'},
  {title:'Фарм',image:'farm-v1.png',style:'farm',price:0.1}
 ]
 const caseArt=c=>'<img class="case-art" decoding="async" loading="lazy" src="'+c.image+'" alt="">'
@@ -310,10 +321,13 @@ function registerGifts(items){
 // casePool1 stores numeric IDs. Register the original 20 slots and their balance
 // cards in their original order, then append new models after the empty result.
 const originalSlots=20
-const originalCatalog=giftCatalog.slice(0,13).map(plan=>({
- ...plan,
- items:plan.items.map(item=>plan.retired?.[item[3]]??item)
-}))
+function beforeReplacements(plans,key){
+ return plans.map(plan=>plan[key]?{
+  ...plan,items:plan.items.map(item=>plan[key][item[3]]??item)
+ }:plan)
+}
+const priorCatalog=beforeReplacements(giftCatalog,'refresh')
+const originalCatalog=beforeReplacements(priorCatalog.slice(0,13),'retired')
 for(const plan of originalCatalog){
  const c=caseList.find(c=>c.title===plan.name)
  const items=plan.items.slice(0,originalSlots)
@@ -343,21 +357,25 @@ function registerCases(plans){
   c.pool=registerGifts(plan.items)
  }
 }
-registerCases(giftCatalog.slice(originalCatalog.length,preRefreshCount))
+registerCases(priorCatalog.slice(originalCatalog.length,preRefreshCount))
 // Previously won gifts keep their IDs, artwork and value. Only new rolls use
 // the replacements. Match by file so the balance and empty slots stay intact.
-for(const plan of giftCatalog){
- if(!plan.retired)continue
- const c=caseList.find(c=>c.title===plan.name)
- const replacements=new Map()
- for(const item of plan.items){
-  const prior=plan.retired[item[3]]
-  if(prior)replacements.set(prior[3],registerGifts([item])[0])
+function applyReplacements(plans,key){
+ for(const plan of plans){
+  if(!plan[key])continue
+  const c=caseList.find(c=>c.title===plan.name)
+  const replacements=new Map()
+  for(const item of plan.items){
+   const prior=plan[key][item[3]]
+   if(prior)replacements.set(prior[3],registerGifts([item])[0])
+  }
+  c.pool=c.pool.map(id=>replacements.get(gifts[id].file)??id)
  }
- c.pool=c.pool.map(id=>replacements.get(gifts[id].file)??id)
 }
 // Append new pools after all previously issued IDs, regardless of UI order.
-registerCases(giftCatalog.slice(preRefreshCount))
+applyReplacements(priorCatalog,'retired')
+registerCases(priorCatalog.slice(preRefreshCount))
+applyReplacements(giftCatalog,'refresh')
 const isCash=id=>id!==emptyId&&id>=4&&!gifts[id].file
 function rewardArt(id){
  const g=gifts[id]
@@ -629,10 +647,99 @@ function resolvePrize(keep,index,all=false){
  })
 }
 const cardPattern='<span class="case-pattern" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'
-function cases(){
+// Case favorites follow the stable style keys, independent of order and inventory.
+const colorCases=new Set(['mono','red','pink','blue','green','violet'])
+let caseFilter='all'
+const caseFilters=[
+ ['all','Все кейсы',()=>true],
+ ['saved','Избранные',c=>savedCases.has(c.style)],
+ ['theme','Тематические',c=>!colorCases.has(c.style)],
+ ['color','Цветные',c=>colorCases.has(c.style)],
+ ['cheap','Дешёвые',c=>c.price<=10,'до 10'],
+ ['costly','Дорогие',c=>c.price>=45,'от 45']
+]
+const casesKey=()=> 'tylen.cases.v1.'+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'guest')
+function parseCaseFavorites(raw){
+ const keys=JSON.parse(raw)
+ if(!Array.isArray(keys))throw new Error('Invalid case favorites')
+ return new Set(keys.filter(key=>caseList.some(c=>c.style===key)))
+}
+function readCaseFavorites(){
+ try{
+  return parseCaseFavorites(localStorage.getItem(casesKey())||'[]')
+ }catch{return new Set()}
+}
+let savedCases=readCaseFavorites()
+const serializeCases=()=>JSON.stringify([...savedCases])
+function cacheFavorites(){
+ try{localStorage.setItem(casesKey(),serializeCases())}catch{}
+}
+const caseSync=cloudPreference('tylen_case_favorites',serializeCases,value=>{
+ try{savedCases=parseCaseFavorites(value)}catch{return}
+ cacheFavorites()
+ if($('.case-grid'))refreshCaseGrid()
+},'[]')
+function toggleCaseFavorite(key,button){
+ if(savedCases.has(key))savedCases.delete(key)
+ else savedCases.add(key)
+ cacheFavorites()
+ caseSync.save()
+ if(caseFilter==='saved')return refreshCaseGrid()
+ showHeart(button,savedCases.has(key))
+}
+function caseCards(){
  const gram=$('#fund svg').outerHTML
- const cards=caseList.map((c,i)=>btn('case:'+i,cardPattern+caseArt(c)+'<span class="case-name">'+c.title+'</span><span class="case-price">'+c.price+gram+'</span>','case-card '+c.style))
- return '<h1>Кейсы</h1><div class="grid">'+cards.join('')+'</div>'+note
+ const matches=caseFilters.find(([id])=>id===caseFilter)[2]
+ const cards=caseList.map((c,i)=>{
+  if(!matches(c))return ''
+  const heart='<button class="heart case-star" data-act="caseStar:'+c.style+'" aria-label="Избранное · '+c.title+
+   '" aria-pressed="'+savedCases.has(c.style)+'">'+icon('heart')+'</button>'
+  const card=btn('case:'+i,cardPattern+caseArt(c)+'<span class="case-name">'+c.title+'</span><span class="case-price">'+c.price+gram+'</span>','case-card '+c.style)
+  return '<div class="case-entry'+(c.style==='free'?' wide':'')+'">'+card+heart+'</div>'
+ }).join('')
+ return cards||'<div class="empty-cases">'+icon('heart')+'<strong>В избранном пока пусто</strong>Нажми на сердечко на обложке кейса.'+btn('caseFilter:all','Ко всем кейсам')+'</div>'
+}
+function cases(){
+ const arrow='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>'
+ const filters=caseFilters.map(([id,label,,limit])=>
+  '<button data-act="caseFilter:'+id+'" aria-pressed="'+(caseFilter===id)+'">'+(id==='saved'?icon('heart'):'')+label+
+  (limit?'<span>'+limit+' GRAM</span>':'')+'</button>')
+ const page=buttons=>'<div class="category-page">'+buttons.join('')+'</div>'
+ return '<div class="case-categories" role="group" aria-label="Категории кейсов">'+
+  '<button data-act="caseScroll:-1" aria-label="Предыдущие категории">'+arrow+'</button>'+
+  '<div class="category-list">'+page(filters.slice(0,3))+page(filters.slice(3))+'</div>'+
+  '<button data-act="caseScroll:1" aria-label="Следующие категории">'+arrow+'</button></div>'+
+  '<div class="grid case-grid">'+caseCards()+'</div>'+note
+}
+function setupCategories(){
+ const list=$('.category-list')
+ function syncEdges(){
+  list.previousElementSibling.disabled=list.scrollLeft<=1
+  list.nextElementSibling.disabled=list.scrollLeft+list.clientWidth>=list.scrollWidth-1
+ }
+ list.addEventListener('scroll',syncEdges,{passive:true})
+ centerCategory(false)
+ syncEdges()
+}
+function centerCategory(animate){
+ const list=$('.category-list'),active=list.querySelector('[aria-pressed=true]')
+ list.scrollTo({left:active.parentElement.offsetLeft,behavior:animate&&!motionPref.off?'smooth':'auto'})
+}
+function refreshCaseGrid(){
+ $('.case-grid').innerHTML=caseCards()
+ trackGlass()
+}
+function selectCategory(id){
+ caseFilter=id
+ main.querySelectorAll('.category-list button').forEach(el=>updateOption(el,el.dataset.act==='caseFilter:'+id))
+ centerCategory(true)
+ refreshCaseGrid()
+}
+function showHeart(button,on){
+ button.setAttribute('aria-pressed',String(on))
+ if(!motionPref.off)button.querySelector('svg').animate([
+  {transform:'scale(.72)'},{transform:'scale(1.22)',offset:.44},{transform:'scale(1)'}
+ ],{id:'favorite',duration:300,easing:'ease-out'})
 }
 function home(){return ''}
 function tile(value,action){
@@ -852,6 +959,12 @@ document.addEventListener('click',e=>{
  case 'motion':return motionPref.toggle()
  case 'vibration':vibration.toggle();return haptic()
  case 'tab':return go(i)
+ case 'caseFilter':return selectCategory(v)
+ case 'caseStar':return toggleCaseFavorite(v,b)
+ case 'caseScroll':{
+  const list=$('.category-list')
+  return list.scrollBy({left:i*list.clientWidth,behavior:motionPref.off?'auto':'smooth'})
+ }
  case 'case':return enterCase(i)
  case 'count':return chooseQuantity(i)
  case 'quick':if(!rolling&&prize===null){quick=!quick;updateOption(b,quick)}return
@@ -865,11 +978,7 @@ document.addEventListener('click',e=>{
   item.starred=!item.starred
   saveDemo()
   if(favorite)return showSortedInventory()
-  b.setAttribute('aria-pressed',String(item.starred))
-  if(!motionPref.off)b.querySelector('svg').animate([
-   {transform:'scale(.72)'},{transform:'scale(1.22)',offset:.44},{transform:'scale(1)'}
-  ],{id:'favorite',duration:300,easing:'ease-out'})
-  return
+  return showHeart(b,item.starred)
  }
  case 'sort':return sortOptions()
  case 'order':
@@ -914,6 +1023,7 @@ dialog.onclose=backState
 function connect(){
  tg=window.Telegram?.WebApp
  if(!tg)return
+ if(tg.initDataUnsafe?.user?.id)savedCases=readCaseFavorites()
  tg.ready();tg.expand()
  if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(back)
  if(tg.isVersionAtLeast('6.9')){
@@ -922,6 +1032,7 @@ function connect(){
   if(tg.CloudStorage?.getItem&&tg.CloudStorage?.setItem){
    motionPref.connect(tg.CloudStorage)
    vibration.connect(tg.CloudStorage)
+   if(tg.initDataUnsafe?.user?.id)caseSync.connect(tg.CloudStorage)
   }
  }
  render()

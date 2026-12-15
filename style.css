@@ -90,10 +90,10 @@ html.no-motion,html.no-motion *,html.no-motion *::before,html.no-motion *::after
 button{border-radius:26px;position:relative;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button:focus-visible{outline:2px solid #69dbff;outline-offset:2px}
 button:disabled{cursor:default}
-header button,.tile,.panel,nav,dialog,.primary,#close,main button:not(.case-card,.preferences button),dialog button{
+header button,.tile,.panel,nav,dialog,.primary,#close,main button:not(.case-card,.preferences button,.case-categories button),dialog button{
  background:var(--surface);box-shadow:var(--rim);
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
-header button::after,main button:not(.case-card,:where(.preferences button)):not(.tile>button:first-child)::after,dialog button::after,
+header button::after,main button:not(.case-card,:where(.preferences button,.case-categories button)):not(.tile>button:first-child)::after,dialog button::after,
 nav::after,.case-price::after,.panel::after,.tile::after{
  content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;
  background:linear-gradient(131deg,#fff1 1%,#f0fcffb0 10%,#ffffff04 30%,transparent 60%,#c4e6ff25 77%,#ffffff9e 94%,#fff1);
@@ -221,7 +221,52 @@ body button:enabled:not(:is(:active,:focus-visible,.on,.held,[aria-pressed=true]
 body button:not(.on):not(:active):not([aria-pressed=true]) .shine{display:none}
 body button:is(:active,.held) svg{opacity:1}
 
-button.case-card{background:none;padding:12px 9px 9px;border:1px solid #c1e3ff47;border-radius:22px;font-weight:750}
+.case-categories{
+ display:flex;align-items:center;margin:15px 0 12px;border-radius:26px;
+ background:var(--sheen),#09132e78;box-shadow:var(--rim),inset 0 0 0 1px #daeeff22;
+ -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)
+}
+main .case-categories button{
+ flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:4px;height:38px;
+ font-size:clamp(11px,3.35vw,13px);font-weight:680;letter-spacing:-.02em;white-space:nowrap;padding:0 3px;
+ background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none
+}
+main .case-categories>button{flex:none;width:clamp(25px,7vw,30px);height:44px;padding:0}
+main .case-categories>button:disabled{opacity:.24}
+.case-categories>button svg{width:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.case-categories>button:first-child svg{transform:rotate(180deg)}
+.category-list{
+ position:relative;display:flex;align-items:center;flex:1;overflow-x:auto;
+ scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain
+}
+.category-page{display:flex;align-items:center;flex:0 0 100%;scroll-snap-align:start;padding:4px;gap:1px}
+main .category-page:last-child button{flex:1 1 0;flex-direction:column;gap:0;line-height:1.2}
+.category-list::-webkit-scrollbar{display:none}
+.category-list button:focus-visible{outline-offset:-2px}
+main .category-list button[aria-pressed=true]{
+ background:radial-gradient(ellipse 75% 55% at 20% 0%,#fff5,transparent),linear-gradient(155deg,#eff9ff38,#a3ddff1a);
+ box-shadow:inset 1px 1px 1px #fff9,inset -1px -1px 1px #bde1ff59,inset 0 0 9px #f7ffff20,0 2px 6px #0003
+}
+.category-list .symbol{width:15px;height:15px}
+.category-list span{font-size:10px;font-weight:550;opacity:.87}
+@media(max-width:350px){.category-list .symbol{display:none}}
+.case-entry{position:relative;min-width:0}
+.case-entry.wide,.empty-cases{grid-column:1/-1}
+main .case-entry .case-star{
+ top:6px;right:6px;width:32px;height:32px;border-radius:50%;
+ background:var(--sheen),#05102452;box-shadow:var(--rim)
+}
+.case-star .symbol{width:18px;height:18px}
+.case-star::before{content:"";position:absolute;inset:-5px}
+.case-entry .case-card:not(.free) .case-pattern i:first-child,.case-entry .free::after{display:none}
+.empty-cases{
+ display:flex;flex-direction:column;align-items:center;gap:8px;
+ padding:clamp(54px,18vh,140px) 8px;text-align:center;color:#cddced;font-size:13px
+}
+.empty-cases .symbol{width:36px;height:36px;margin-bottom:6px}
+.empty-cases strong{font-size:17px;color:var(--ice);text-shadow:0 0 9px #d5f3ff70}
+.empty-cases button{margin-top:12px;min-width:180px}
+button.case-card{width:100%;height:100%;background:none;padding:12px 9px 9px;border:1px solid #c1e3ff47;border-radius:22px;font-weight:750}
 .case-art{display:block;width:100%;aspect-ratio:1;object-fit:contain;pointer-events:none}
 .holiday{--offset:3%}
 .case-card.blue{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='1.9' stroke-linejoin='round' d='M12 2l3 6.5 7 .9-5.2 5 1.4 7L12 18l-6.2 3.4 1.4-7-5.2-5 7-.9Z'/%3E%3C/svg%3E")}
@@ -277,7 +322,7 @@ button.case-card,.empty-gift{
 .case-card.green{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round' d='M11 10C2 4 9 0 12 4C16 0 22 5 13 10C20 2 24 9 20 12C24 16 19 21 13 14C21 22 14 24 12 20C8 24 3 19 11 14C3 21 0 15 4 12C0 8 5 3 11 10ZM13 13Q16 18 22 21'/%3E%3C/svg%3E")}
 .case-card.pink{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 21C9 18 2 14 2 8.5C2 3 9 1 12 6C15 1 22 3 22 8.5C22 14 15 18 12 21ZM5.5 9Q5.5 6.7 7.5 6.7'/%3E%3C/svg%3E")}
 .case-card.free{
- grid-column:1/-1;display:grid;grid-template-columns:50% 1fr;grid-template-rows:1fr 1fr;
+ display:grid;grid-template-columns:50% 1fr;grid-template-rows:1fr 1fr;
  align-items:center;gap:10px;padding:8px 5% 8px 3%;
 }
 .case-card.free,.owned{
@@ -546,7 +591,6 @@ body .art.nft,body .reward-art .art.nft,body .reel-slot .art.nft{background:none
 .free .case-pattern i:last-child{bottom:8%;right:-10%}
 .free .case-pattern i:nth-child(3){bottom:6%;left:5%}
 
-.case-card.poor .case-art{width:94%;aspect-ratio:94/74;transform:scale(1.11);filter:drop-shadow(0 4px 4px #0006)}
 #fund{color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
 #fund svg{color:var(--ice);filter:drop-shadow(0 0 4px #e2f5ff60)}
 

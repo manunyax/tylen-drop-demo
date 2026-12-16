@@ -3,6 +3,7 @@ const tabs=['Игры','Кейсы','Апгрейд','Инвентарь']
 const channelUrl='https://t.me/TylenDrop'
 // Shared two-tone glass fills. Keep paths in a 28×28 grid.
 const icons = {
+  settings:'<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M11.5 2h5l.8 3.1 2.2 1.3 3.1-.9 2.5 4.3-2.3 2.2v4l2.3 2.2-2.5 4.3-3.1-.9-2.2 1.3-.8 3.1h-5l-.8-3.1-2.2-1.3-3.1.9-2.5-4.3L5.2 16v-4L2.9 9.8l2.5-4.3 3.1.9 2.2-1.3Z"/><circle cx="14" cy="14" r="4.3"/></g>',
   telegram:'<path fill="currentColor" d="M2.6 12.7 23.8 4c1.8-.7 2.7.2 2.3 2.1l-3.6 17c-.3 1.7-1.6 2-3 1l-7.8-5.8c-1.1-.8-.8-1.7.1-2.5l8.4-7c.5-.5.1-.9-.5-.5L9 15.1c-1 .6-1.5.7-2.7.3l-3.7-1.1q-2.1-.7 0-1.6Z"/>',
   history:'<path class="wire" d="M4 13a10 10 0 1 1 2.6 8M3 7l.5 6 6-1M14 8v6l4 2.5"/>',
   motion:'<path class="wire" d="M8 3v8M4 7h8m7 4v13m-6.5-6.5h13M5 19v4m-2-2h4"/>',
@@ -419,6 +420,7 @@ function setMode(enabled){
  const control=$('[data-act="demo"]')
  control?.setAttribute('aria-checked',enabled)
  control?.classList.toggle('on',enabled)
+ if(tab===4)$('#profile-stats').innerHTML=profileStats()
  updateBalance()
 }
 function account(){return demoMode?demoAccount:regularAccount}
@@ -1146,17 +1148,6 @@ function upgrade(){
   '<div class="row filters">'+btn('fast',icon('bolt')+'Быстро <span class="switch"></span>',fast?'on':'')+'</div>'+note()+
   '<h2>Цель апгрейда</h2>'+tiles([0,1,2,3].filter(i=>byBalance||selected[0]!==i),'target')
 }
-function profilePattern(kind){
- const marks=kind==='hero'?[
-  'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4M18 19l-1-4 4-1M6 19l1-4-4-1M21 10l-4-1 1-4',
-  'M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3q0 7 5 7m9-7h4q0 7-5 7m-4 2v5m-4 2h8'
- ]:[
-  'M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 21v-2q0-5 8-5t8 5v2M20 5v6m-3-3h6',
-  'M2 10 22 2l-5 20-6-7-5 3 1-6-5-2ZM7 12l9-5-5 8'
- ]
- return '<div class="profile-pattern" aria-hidden="true">'+[0,1,1,0].map(n=>
-  '<svg viewBox="0 0 24 24"><path d="'+marks[n]+'"/></svg>').join('')+'</div>'
-}
 function back(){
  if($('.reward-stage'))return
  if(dialog.open)return dismissModal(dialog)
@@ -1198,21 +1189,40 @@ function showHistory(withdrawals=false){
  popup('История','<div class="history-tabs row">'+controls+'</div>'+list+
   (demoMode?'<div class="note">'+(withdrawals?'Выводы в демоверсии недоступны':'Последние 50 открытий на этом устройстве')+'</div>':''))
 }
+function profileStats(){
+ const history=readHistory()
+ const volume=money(history.reduce((total,row)=>total+row.cost,0))
+ const best=Math.max(0,...history.flatMap(row=>row.ids.map(id=>demoValues[id])))
+ const amount=n=>'<strong>'+n.toLocaleString('ru-RU')+$('#fund svg').outerHTML+'</strong>'
+ return '<div class="profile-metrics"><div>'+amount(volume)+'Общий объём</div><div>'+amount(best)+'Лучший выигрыш</div></div>'+
+  '<small>'+(demoMode?'Демо · ':'')+'Последние 50 открытий</small>'
+}
 function profile(){
- return '<section class="panel center hero" aria-label="Профиль">'+profilePattern('hero')+
-  '<span class="portrait"></span><h2 id="user"></h2><div class="row">'+
-  '<div><b>0</b><br><small>Общий объём</small></div><div><b>0</b><br><small>Лучший выигрыш</small></div></div></section>'+
-  '<div class="row">'+btn('fund','Пополнить','profile-fund')+'</div>'+
-  '<h2>Настройки</h2><section class="panel preferences" aria-label="Настройки">'+
+ return '<section class="panel hero" aria-label="Профиль">'+
+  '<div class="identity"><span class="portrait"></span><div><small>ПРОФИЛЬ</small><h1 id="user"></h1></div>'+
+  '<button class="gear" data-act="settings" aria-label="Настройки" aria-haspopup="dialog">'+icon('settings')+'</button></div>'+
+  '<div id="profile-stats">'+profileStats()+'</div>'+
+  btn('fund','Пополнить баланс','primary profile-fund')+'</section>'+
+  '<section class="panel preferences" aria-label="Быстрые ссылки">'+
+  btn('history:0',icon('history')+'История игр и выводов','with-arrow')+
+  btn('channel',icon('telegram')+'Telegram-канал','with-arrow')+'</section>'+
+  '<section class="panel referrals"><img src="free-heart.webp" alt=""><h2>Реферальная программа</h2>'+
+  '<dl><div><dt>Рефералы</dt><dd>0</dd></div><div><dt>Заработано</dt><dd>0 GRAM</dd></div>'+
+  '<div><dt>Объём рефералов</dt><dd>0 GRAM</dd></div></dl>'+
+  btn('invite','Пригласить друзей','primary')+'</section>'+
+  '<footer class="policies">'+btn('terms','Соглашение')+'<span aria-hidden="true">·</span>'+btn('privacy','Конфиденциальность')+'</footer>'
+}
+function showSettings(){
+ popup('Настройки','<section class="preferences settings-list">'+
   '<button data-act="demo" class="demo-toggle'+(demoMode?' on':'')+'" role="switch" aria-checked="'+demoMode+'">'+
-   icon('games')+'Демо<span class="switch" aria-hidden="true"></span></button>'+
-  btn('channel',icon('telegram')+'Telegram-канал','with-arrow')+
-  motionPref.render()+vibration.render()+
-  btn('history:0',icon('history')+'История игр и выводов','with-arrow')+'</section>'+
-  '<h2>Реферальная программа</h2>'+
-  '<div class="panel referrals">'+profilePattern('referrals')+
-  '<div class="row"><div><small>Заработано</small><br><b>0</b></div><div><small>Рефералы</small><br><b>0</b></div></div>'+
-  '<p>Объём рефералов · <b>0</b></p>'+btn('invite','Пригласить друзей','primary')+'</div>'
+  icon('games')+'Демо<span class="switch" aria-hidden="true"></span></button>'+
+  motionPref.render()+vibration.render()+'</section>'+
+  '<p class="settings-help">В демо можно открывать платные кейсы без пополнения. Баланс и подарки хранятся отдельно.</p>')
+}
+function showPolicy(id){
+ const doc=$('#'+id)
+ popup(doc.dataset.title,'<div class="policy-copy" tabindex="0">'+doc.innerHTML+'</div>')
+ dialog.scrollTop=0
 }
 function preview(title){popup(title,'<p>Этот раздел пока доступен только для просмотра.</p>'+note())}
 let activePress
@@ -1241,6 +1251,8 @@ document.addEventListener('click',e=>{
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
  if(needsTopUp()&&['use','pick','target','source','multi','fast','gifts','balance','sellInventory','resell','confirmInventory','confirmSale'].includes(a))return openTopUp()
  switch(a){
+ case 'settings':return showSettings()
+ case 'terms':case 'privacy':return showPolicy(a)
  case 'demo':return setMode(!demoMode)
  case 'channel':return openChannel()
  case 'history':return showHistory(i===1)
@@ -1337,6 +1349,8 @@ demoMode=loadMode()
 readDaily()
 syncMotion()
 render()
+const requestedPolicy=new URLSearchParams(location.search).get('document')
+if(requestedPolicy==='privacy'||requestedPolicy==='terms')showPolicy(requestedPolicy)
 if(document.readyState==='complete')connect();else window.addEventListener('load',connect,{once:true})
 // Both selectors preview the drag and commit only on release. Taps use normal clicks.
 function bindLens(bar,current,commit){

@@ -1073,8 +1073,8 @@ function home(){
   '<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'+
   '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span>','daily-banner')+
   '<div class="grid home-offers">'+
-   btn('tab:2','<strong>Улучши подарок</strong><span class="offer-cta">'+icon('up')+'Апгрейд</span>','upgrade-banner')+
-   btn('fund:promo','<strong>Получи бонусы</strong><span class="offer-cta">Ввести промокод</span>','promo-banner')+
+   btn('tab:2','<span>Апгрейд</span>','upgrade-banner')+
+   btn('fund:promo','<span>Промокод</span>','promo-banner')+
   '</div>'
 }
 function inventoryTile(index){

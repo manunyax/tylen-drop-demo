@@ -96,7 +96,7 @@ header button,.tile,.panel,nav,dialog,.primary,#close,main button:not(.case-card
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
 header button::after,main button:not(.case-card,:where(.preferences button,.case-categories button,.policies button)):not(.tile>button:first-child)::after,dialog button::after,
 nav::after,.case-price::after,.daily-rule::after,.panel::after,.tile::after,
-.daily-cta::before,.offer-cta::before{
+.daily-cta::before{
  content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;
  background:linear-gradient(131deg,#fff1 1%,#f0fcffb0 10%,#ffffff04 30%,transparent 60%,#c4e6ff25 77%,#ffffff9e 94%,#fff1);
  -webkit-mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);
@@ -1143,7 +1143,7 @@ body main button.daily-banner{
 .daily-when{display:flex;align-items:center;gap:5px;color:#a6eaff;font-size:12px;font-weight:720;font-variant-numeric:tabular-nums}
 .daily-when svg{height:15px;width:15px}
 .daily-banner strong{margin:6px 0 12px;color:white;font-size:clamp(20px,6.7vw,28px);line-height:1;letter-spacing:-.04em;font-weight:850;text-shadow:0 2px 6px #00133e80}
-.daily-cta,.offer-cta{
+.daily-cta{
  position:relative;display:flex;align-items:center;justify-content:center;
  border-radius:24px;color:var(--ice);font-weight:800;
  text-shadow:0 0 8px #d4f4ff99,0 1px 3px #020e27;
@@ -1151,7 +1151,7 @@ body main button.daily-banner{
  background:var(--sheen),linear-gradient(180deg,#e1f6ff21,#0c183d40),#14234742;
  box-shadow:var(--rim),inset 0 0 0 1px #effaff91,inset 0 0 12px #ecf8ff21,0 0 10px #def6ff3d
 }
-button:is(:active,.held) :is(.daily-cta,.offer-cta){
+button:is(:active,.held) .daily-cta{
  background:var(--sheen),#d6f5ff36;color:white;
  box-shadow:var(--rim),inset 0 0 0 1px #f4fcffcf,0 0 14px #def6ff66
 }
@@ -1161,29 +1161,21 @@ button:is(:active,.held) :is(.daily-cta,.offer-cta){
 
 /* Home · upgrade and promo */
 .home-offers{margin-top:10px}
-.home-offers .upgrade-banner{
- --scene:url("upgrade-jeweller.webp");--shade:#190c50
-}
-.home-offers .promo-banner{
- --scene:url("promo-seal.webp");--shade:#00243b
-}
+.home-offers .upgrade-banner{--scene:url("upgrade-aurora.webp")}
+.home-offers .promo-banner{--scene:url("promo-aurora.webp")}
 body main .home-offers button{
- display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
- width:100%;min-width:0;aspect-ratio:1;padding:0 0 4.7%;gap:clamp(4px,1.1vw,5px);
+ display:flex;align-items:flex-end;justify-content:center;
+ width:100%;min-width:0;aspect-ratio:4/5;padding:0 4% 8%;
  border-radius:21px;overflow:hidden;
- background:linear-gradient(transparent 54%,var(--shade) 71%),var(--scene) center top/100% 94% no-repeat,var(--shade);
- box-shadow:inset 0 0 0 1px #e6deff65,inset 0 2px 6px #d5bbff33,0 6px 16px #0003
+ background:linear-gradient(transparent 69%,#02237080 82%,#031746f2),
+            var(--scene) center top/cover no-repeat,#082553;
+ box-shadow:inset 0 0 0 1px #bdefff5c,inset 0 2px 6px #b5ebff22,0 6px 16px #0003
 }
-.home-offers strong{
- font-weight:800;font-size:clamp(12px,3.8vw,15px);letter-spacing:-.02em;
- line-height:1.15;color:white;text-shadow:0 1px 5px #02061f
+.home-offers span{
+ color:#f4fbff;text-transform:uppercase;font-size:clamp(16px,5.2vw,20px);
+ font-weight:850;line-height:1.1;letter-spacing:-.02em;
+ text-shadow:0 2px 4px #00133ec9,0 0 10px #d4f4ff77
 }
-.offer-cta{
- gap:6px;width:88%;height:clamp(28px,8.3vw,34px);
- font-size:clamp(11px,3.35vw,13px);letter-spacing:-.02em
-}
-body main .home-offers .offer-cta .symbol{width:16px;height:16px;opacity:1;filter:drop-shadow(0 0 4px #d4f4ff88)}
-.offer-cta .symbol .glass-fill{fill:currentColor;stroke:none}
 .promo-draft input{
  width:100%;padding:13px 15px;border-radius:16px;font:inherit;font-size:16px;
  -webkit-user-select:text;user-select:text;background:#01153166;color:var(--ice);

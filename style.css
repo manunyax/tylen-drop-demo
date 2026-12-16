@@ -40,7 +40,7 @@ p,small,.muted{color:#a7afc1;line-height:1.55}.center{text-align:center}.row>*{f
 .tile>button:first-child{width:100%;background:none;font-size:14px;padding:4px 4px 14px}
 .art{display:block;width:90%;max-width:210px;aspect-ratio:1.08;margin:auto;background:url(items.webp) var(--x) var(--y)/259.94% auto;mask-image:radial-gradient(ellipse closest-side,#000 76%,transparent 103%)}
 .filters{margin:12px 0}.filters button{border-radius:24px}
-.dial{width:min(90%,340px);aspect-ratio:656/407;margin:12px auto;position:relative;left:8%;background:url(upgrade.webp) 72% 8.67%/143.45% auto}
+.dial{width:min(90%,340px);aspect-ratio:656/407;margin:12px auto;position:relative;left:8%;container-type:inline-size}
 .pick .art{width:65px}.note{font-size:12px;text-align:center;margin:15px 0;color:#8f99ab}
 html.no-motion,html.no-motion *,html.no-motion *::before,html.no-motion *::after,html.no-motion dialog::backdrop{
  animation:none!important;transition:none!important;scroll-behavior:auto!important
@@ -154,11 +154,31 @@ main .heart[aria-pressed=true]{background:var(--sheen),#e2f5ff30}
 .on .switch::before{transform:translateX(var(--travel));background:#f6fcff;box-shadow:0 0 6px #ebfaff99,0 1px 3px #00102c66}
 .dial{
  mix-blend-mode:screen;
+}
+.dial::before{
+ content:"";position:absolute;inset:0;background:url(upgrade.webp) 72% 8.67%/143.45% auto;
  --edges:radial-gradient(ellipse 35% 54% at 33% 50%,#000 92%,transparent 100%),
          radial-gradient(ellipse 24% 38% at 77% 31%,#000 93%,transparent 100%),
          radial-gradient(ellipse 16% 40% at 71% 53%,#000 89%,transparent 100%);
  -webkit-mask-image:var(--edges);mask-image:var(--edges)
 }
+.dial:has(.live-chance)::before{
+ /* Mask only the printed percentage, keeping the original ring and seal. */
+ --cut:radial-gradient(ellipse 24.3% 39.2% at 38.65% 49.8%,transparent 74%,black);
+ -webkit-mask-image:var(--cut),var(--edges);mask-image:var(--cut),var(--edges);
+ -webkit-mask-composite:source-in,source-over,source-over;mask-composite:intersect,add,add
+}
+.chance-ring{
+ position:absolute;top:49.9%;left:38.65%;width:58.84%;aspect-ratio:1;
+ transform:translate(-50%,-50%);display:grid;place-items:center
+}
+.chance-ring svg,.upgrade-pointer{position:absolute;inset:0;width:100%;height:100%}
+.chance-ring svg{filter:drop-shadow(0 0 4px #35ceff)}
+.chance-ring strong{font-size:clamp(22px,9vw,34px);font-size:9.25cqw;letter-spacing:-.04em;font-weight:900;color:#fff;text-shadow:0 0 12px #aee4ff5c}
+.chance-ring:not(.live-chance) strong{visibility:hidden}
+.upgrade-pointer::before{top:11.5%;transform:translateX(-50%)}
+.chance-ring.won strong{color:#86ffe6;text-shadow:0 0 16px #2affc7}
+.chance-ring.lost strong{color:#ffb1b8;text-shadow:0 0 16px #ff7387}
 
 /* Symbols */
 .symbol{width:20px;height:20px;flex-shrink:0;overflow:visible;pointer-events:none;transform-origin:50% 50%;
@@ -371,7 +391,7 @@ body main button:enabled[data-act="fast"]{font-weight:800;letter-spacing:-.015em
  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
  background:linear-gradient(90deg,#06133070,transparent 16%,transparent 84%,#06133070)
 }
-#reels::before,#reels::after{
+#reels::before,#reels::after,.upgrade-pointer::before{
  content:"";position:absolute;z-index:2;pointer-events:none;
  left:50%;width:clamp(16px,var(--gutter,20px),20px);aspect-ratio:2;
  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'%3E%3Cpath d='M2 2 9 7.3Q10 8.1 11 7.3L18 2' fill='none' stroke='%23effbff' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -921,3 +941,34 @@ body>dialog:has(.settings-list,.invite-panel)::backdrop{background:#02091c50}
 body dialog .invite-actions button:enabled{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;margin:0;color:var(--ice)}
 .invite-actions svg{width:21px;height:21px}
 body dialog .invite-actions .primary:enabled{background:var(--sheen),#a1dcff29;box-shadow:var(--rim),inset 0 0 0 1px #effaff88;text-shadow:0 0 8px #fff6}
+
+/* Upgrade controls share the existing glass cards, selectors and case pointer. */
+main .upgrade-picks .pick{min-width:0;padding:7px;overflow-wrap:anywhere}
+main .upgrade-picks .pick.on{display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:13px}
+.upgrade-picks .pick.on .art{width:53px;margin:0 auto 2px}
+.upgrade-picks .pick small{display:block;color:var(--ice);font-size:12px}
+.upgrade-risk{color:#deecff}
+dialog:has(.upgrade-picker,.upgrade-result,.upgrade-money){
+ max-height:84dvh;padding:16px;background:var(--sheen),#0b1c369c;border-radius:26px
+}
+dialog:has(.upgrade-picker,.upgrade-result,.upgrade-money) h2{
+ font-size:18px;text-align:left;line-height:26px;margin:0 36px 16px 3px
+}
+.upgrade-picker input,.upgrade-money input{
+ width:100%;display:block;padding:12px 14px;margin:10px 0 14px;background:#01153166;color:var(--ice);box-shadow:var(--rim);
+ border:1px solid #e8faff4d;border-radius:18px;font:400 16px/1.35 Inter,system-ui,sans-serif
+}
+.upgrade-picker input::placeholder,.upgrade-money input::placeholder{color:#c1d6ea}
+.upgrade-picker .tile button::after{content:none}
+.upgrade-picker .tile button{border-radius:inherit}
+.upgrade-picker .no-match{grid-column:1/-1;color:var(--ice);padding:16px 0}
+.upgrade-picker .tile>button:first-child{height:100%;overflow-wrap:anywhere;padding:6px 6px 12px;font-size:13px}
+.upgrade-result .reward-art{width:min(52%,24vh);margin:5px auto 16px}
+.upgrade-result .reward-art .art{height:100%}
+.upgrade-result p{font-size:14px;color:#dbefff;margin:6px auto}
+.upgrade-result small{display:block}
+.upgrade-money small{color:#ffced1}
+body dialog .upgrade-result button.primary:enabled,body dialog .upgrade-money button.primary:enabled{
+ color:var(--ice);text-shadow:0 0 9px #dcf4ff77
+}
+.upgrade-result .reward-art{animation:previewIn .32s ease-out}

@@ -242,6 +242,7 @@ function enterScreen(){
  ],{id:'tab-enter',duration:290,easing:'cubic-bezier(.28,.48,.26,1)'}))
 }
 function go(i){
+ if(upgrading)return
  if(dialog.open)return dismissModal(dialog,()=>go(i))
  clearTimeout(dailyTick)
  const changed=i!==tab||currentCase!==null
@@ -256,6 +257,7 @@ function go(i){
  if(changed)enterScreen()
 }
 function render(){
+ if(upgrading)return
  updateBalance()
  if(currentCase!==null)return
  const bar=$('nav')
@@ -313,7 +315,7 @@ const caseArt=c=>'<img class="case-art" decoding="async" loading="lazy" src="'+c
 let currentCase=null, rolling=null, prize=null, reelStart
 // see.tg model floors, 2026-12-12: Bavaria, Bluebird, Valentine, Goldfinger
 const demoValues=[58000,509,2650,66]
-const gifts=[]
+const gifts=['Bavaria','Bluebird','Valentine','Goldfinger'].map((model,i)=>({group:names[i],model}))
 const money=n=>Math.round(n*10000)/10000
 function registerGifts(items){
  return items.map(([group,model,value,file])=>{
@@ -383,6 +385,8 @@ function applyReplacements(plans,key){
 applyReplacements(priorCatalog,'retired')
 registerCases(priorCatalog.slice(preRefreshCount))
 applyReplacements(giftCatalog,'refresh')
+const upgradeCatalog=[0,1,2,3,...new Set(caseList.flatMap(c=>c.pool).filter(id=>gifts[id].file))]
+const maxUpgradeValue=Math.max(...upgradeCatalog.map(id=>demoValues[id]))
 const isCash=id=>id!==emptyId&&id>=4&&!gifts[id].file
 function rewardArt(id){
  const g=gifts[id]
@@ -416,6 +420,7 @@ function loadMode(){
 function setMode(enabled){
  demoMode=enabled
  selected=[null,null]
+ upgradeAmount=0
  favorite=reverse=byBalance=false
  mult=0
  try{localStorage.setItem(demoKey(),enabled?'1':'0')}catch{}
@@ -511,7 +516,7 @@ try{
   try{for(const id of JSON.parse(localStorage.tylenStars||'[]'))legacy.add(id)}catch{}
   demoAccount.kept=saved.kept.map(item=>
    typeof item==='number'?{id:item,starred:legacy.delete(item)}:item
-  ).filter(item=>item.id>=4)
+  ).filter(item=>gifts[item.id]?.file||(item.upgraded&&item.id>=0&&item.id<4))
   demoAccount.balance=saved.balance
  }
 }catch{}
@@ -1025,7 +1030,7 @@ function tile(value,action){
  const details='<div class="owned-details">'+art(i)+giftLabel(gifts[i])+'</div>'
  return '<div class="tile owned" data-copy="'+index+'">'+cardPattern+details+
   '<button aria-label="Избранное" aria-pressed="'+Boolean(account().kept[index].starred)+'" data-act="star:'+index+'" class="heart">'+icon('heart')+'</button>'+
-  '<b>'+demoValues[i]+' GRAM</b>'+btn('resell:'+index,'Продать')+btn('use:'+i,'Апгрейд')+'</div>'
+  '<b>'+demoValues[i]+' GRAM</b>'+btn('resell:'+index,'Продать')+btn('use:'+index,'Апгрейд')+'</div>'
 }
 function tiles(ids,action){return '<div class="grid">'+ids.map(i=>tile(i,action)).join('')+'</div>'}
 function inventoryTotal(){
@@ -1138,23 +1143,13 @@ function sellOwned(index){
  const i=wallet.kept[index].id
  delete dialog.dataset.sale
  wallet.kept.splice(index,1)
- if(!wallet.kept.some(item=>item.id===i)&&selected[0]===i)selected[0]=null
+ if(!wallet.kept.includes(selected[0]))selected[0]=null
  wallet.balance=money(wallet.balance+demoValues[i])
  saveAccount()
  dismissModal(dialog,()=>animateInventorySale(index),95)
 }
-function upgrade(){
- const action=needsTopUp()?btn('fund','Пополнить баланс','primary'):'<button class="primary" disabled>Улучшить</button>'
- const picks=selected.map((id,i)=>btn('pick:'+i,byBalance&&!i?'Баланс · '+account().balance+' GRAM':id===null?
-  (i?icon('up')+'Выбери цель':icon('gift')+'Выбери подарок'):art(id)+names[id],id!==null||(byBalance&&!i)?'pick on':'pick'))
- return '<div class="dial" role="img" aria-label="Шанс не рассчитан"></div><div class="grid">'+picks.join('')+'</div>'+action+
-  '<div class="row filters">'+btn('gifts',icon('gift')+'Подарки',byBalance?'':'on')+btn('balance',icon('wallet')+'Баланс',byBalance?'on':'')+'</div>'+
-  '<div class="row">'+[1.5,2,3,4,5].map(x=>btn('multi:'+x,'×'+x,mult===x?'on':'')).join('')+'</div>'+
-  '<div class="row filters">'+btn('fast',icon('bolt')+'Быстро <span class="switch"></span>',fast?'on':'')+'</div>'+note()+
-  '<h2>Цель апгрейда</h2>'+tiles([0,1,2,3].filter(i=>byBalance||selected[0]!==i),'target')
-}
 function back(){
- if($('.reward-stage'))return
+ if(upgrading||$('.reward-stage'))return
  if(dialog.open)return dismissModal(dialog)
  go(startTab)
 }
@@ -1164,9 +1159,9 @@ function readHistory(){
  if(!demoMode)return regularAccount.history
  try{
   return JSON.parse(localStorage.getItem(historyKey())||'[]').filter(entry=>
-   caseList.some(c=>c.style===entry?.style)&&Number.isFinite(entry.at)&&
+   (entry?.style==='upgrade'?typeof entry.won==='boolean'&&upgradeCatalog.includes(entry.target):caseList.some(c=>c.style===entry?.style))&&Number.isFinite(entry.at)&&
    Number.isFinite(new Date(entry.at).getTime())&&Number.isFinite(entry.cost)&&
-   Array.isArray(entry.ids)&&entry.ids.length>0&&entry.ids.length<=5&&
+   Array.isArray(entry.ids)&&(entry.ids.length>0||entry.style==='upgrade')&&entry.ids.length<=5&&
    entry.ids.every(id=>Number.isInteger(id)&&gifts[id])
   ).slice(0,50)
  }catch{return []}
@@ -1174,6 +1169,12 @@ function readHistory(){
 function recordOpening(ids){
  const c=caseList[currentCase]
  const entry={style:c.style,at:Date.now(),cost:money(c.price*ids.length),ids:ids.slice()}
+ saveHistory(entry)
+}
+function recordUpgrade(cost,target,won){
+ saveHistory({style:'upgrade',at:Date.now(),cost,target,won,ids:won?[target]:[]})
+}
+function saveHistory(entry){
  const entries=[entry,...readHistory()].slice(0,50)
  if(!demoMode){regularAccount.history=entries;return}
  try{localStorage.setItem(historyKey(),JSON.stringify(entries))}catch{}
@@ -1192,7 +1193,12 @@ function showHistory(){
  ).join('')
  const time=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
  const price=n=>'<b>'+n.toLocaleString('ru-RU',{maximumFractionDigits:2})+' GRAM</b>'
- const rows=readHistory().map(({style,at,cost,ids})=>{
+ const rows=readHistory().map(({style,at,cost,ids,target,won})=>{
+  if(style==='upgrade'){
+   return '<li><div class="history-case">'+icon('up')+'<div>Апгрейд<time>'+time.format(at)+'</time></div>'+
+    '<div class="history-price"><small>Стоимость</small>'+price(cost)+'</div></div><ul><li>'+art(target)+
+    '<div>'+names[target]+'<small>'+(won?'Успешно':'Неудача')+'</small></div>'+(won?price(demoValues[target]):'')+'</li></ul></li>'
+  }
   const c=caseList.find(c=>c.style===style)
   const drops=ids.map(id=>{
    const gift=gifts[id]
@@ -1299,7 +1305,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('click',e=>{
  if(e.target.closest('button:enabled')&&!e.target.closest('dialog.closing,[data-act="vibration"]'))haptic()
  const b=e.target.closest('[data-act]');if(!b)return
- if(b.closest('dialog.closing'))return
+ if(upgrading||b.closest('dialog.closing'))return
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
  if(needsTopUp()&&['use','pick','target','source','multi','fast','gifts','balance','sellInventory','resell','confirmInventory','confirmSale'].includes(a))return openTopUp()
  switch(a){
@@ -1326,7 +1332,7 @@ document.addEventListener('click',e=>{
  case 'reward':return selectReward(i)
  case 'keep':case 'sell':return resolvePrize(a==='keep',i)
  case 'keepBatch':case 'sellBatch':return resolvePrize(a==='keepBatch',null,true)
- case 'use':selected=[i,null];byBalance=false;return go(2)
+ case 'use':selected=[account().kept[i],null];mult=0;byBalance=false;return go(2)
  case 'star':{
   const item=account().kept[i]
   if(!item)return
@@ -1356,15 +1362,14 @@ document.addEventListener('click',e=>{
   return dismissModal(dialog,()=>animateInventorySale(),95)
  case 'resell':return confirmInventorySale(i)
  case 'confirmSale':return sellOwned(i)
- case 'pick':if(!i&&byBalance)return preview('Баланс')
- if(!i&&!account().kept.length)return popup('Мои подарки',toCases())
- return popup(i?'Цель апгрейда':'Мои подарки',tiles((i?[0,1,2,3]:account().kept.map(item=>item.id)).filter(j=>j!==selected[1-i]),i?'target':'source'))
- case 'source':case 'target':return dismissModal(dialog,()=>{selected[+(a==='target')]=i;scrollTo(0,0);render()})
- case 'balance':case 'gifts':byBalance=a==='balance';selected[0]=null;break
- case 'multi':
-  mult=mult===i?0:i
-  b.parentElement.querySelectorAll('button').forEach(el=>updateOption(el,el.dataset.act==='multi:'+mult))
-  return
+ case 'pick':return showUpgradePicker(i===1)
+ case 'source':case 'target':return chooseUpgrade(a==='target'?1:0,i)
+ case 'balance':case 'gifts':
+  if(byBalance===(a==='balance'))return
+  byBalance=a==='balance';selected[0]=null;upgradeAmount=0;mult=0;break
+ case 'multi':return setUpgradeMultiplier(i)
+ case 'upgrade':return runUpgrade()
+ case 'again':return dismissModal(dialog)
  case 'fast':fast=!fast;return updateOption(b,fast)
  case 'invite':return showInvite()
  case 'launchBot':return openChannel('https://t.me/gudvweyurwetest_bot')

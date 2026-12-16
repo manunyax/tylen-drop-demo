@@ -158,15 +158,17 @@ main .heart[aria-pressed=true]{background:var(--sheen),#e2f5ff30}
     inside the box, with no intersecting mask layers for WebKit to clip. */
  content:"";position:absolute;inset:-4.914% 0;pointer-events:none;
  background:url(upgrade.webp) 72% 7.33%/143.45% auto no-repeat;
- filter:url(#dial-alpha);
+ mix-blend-mode:screen;filter:contrast(1.16);
  --dial-art:
-  radial-gradient(ellipse 33.6% 49.3% at 38.3% 49.9%,transparent 73.8%,black 76%,black 88%,transparent 100%),
+  radial-gradient(ellipse 33.6% 49.3% at 38.3% 49.9%,transparent 63%,black 72%,black 88%,transparent 100%),
   radial-gradient(ellipse 6.7% 9.8% at 13% 16.8%,black 65%,transparent 100%),
   radial-gradient(ellipse 20% 25.6% at 78.9% 26%,black 94%,transparent 100%),
   radial-gradient(ellipse 9.8% 22% at 73.7% 54%,black 94%,transparent 100%),
   radial-gradient(ellipse 7% 11% at 70.5% 74%,black 87%,transparent 100%);
  -webkit-mask-image:var(--dial-art);mask-image:var(--dial-art)
 }
+/* A blurred modal isolates the wallpaper from the screen blend. */
+body:has(>dialog[open]) .dial::before{mix-blend-mode:normal;filter:url(#dial-alpha)}
 .chance-ring{
  position:absolute;top:49.9%;left:var(--ring-center);width:58.84%;aspect-ratio:1;
  transform:translate(-50%,-50%);display:grid;place-items:center

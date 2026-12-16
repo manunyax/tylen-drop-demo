@@ -388,7 +388,7 @@ registerCases(priorCatalog.slice(preRefreshCount))
 applyReplacements(giftCatalog,'refresh')
 // Stable IDs are separate from case slots and from the four legacy demo gifts.
 const collectionIds=collectionFloors.map(([id,group,floor,poster])=>{
- gifts[id]={group,model:'',collection:true,poster,upgradeTarget:true}
+ gifts[id]={group,model:'',collection:true,poster:poster+'?v=original81',upgradeTarget:true}
  names[id]=group
  demoValues[id]=Math.round(floor)
  return id
@@ -1384,6 +1384,7 @@ document.addEventListener('click',e=>{
  case 'multi':return setUpgradeMultiplier(i)
  case 'upgrade':return runUpgrade()
  case 'catalog':return switchCatalog(v)
+ case 'upSort':return toggleUpgradeOrder(v)
  case 'fast':fast=!fast;return updateOption(b,fast)
  case 'invite':return showInvite()
  case 'launchBot':return openChannel('https://t.me/gudvweyurwetest_bot')

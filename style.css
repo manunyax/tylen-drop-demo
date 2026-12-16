@@ -175,8 +175,16 @@ main .heart[aria-pressed=true]{background:var(--sheen),#e2f5ff30}
 .chance-ring strong{font-size:clamp(22px,9vw,34px);font-size:9.25cqw;letter-spacing:-.04em;font-weight:900;color:#fff;text-shadow:0 0 12px #aee4ff5c}
 .upgrade-pointer::before{top:11.5%;transform:translateX(-50%) rotate(180deg)}
 .chance-ring:is(.won,.lost) strong{font-size:7.55cqw}
-.chance-ring.won strong{color:#62ffa1;text-shadow:0 0 12px #00e67485}
-.chance-ring.lost strong{color:#ff5969;text-shadow:0 0 12px #ff204c7d}
+.chance-ring.odds-win{--result-ink:#91f5ff;--result-light:#00bfff}
+.chance-ring.won{--result-ink:#86ffe6;--result-light:#2affc7}
+.chance-ring:is(.odds-loss,.lost){--result-ink:#ff7587;--result-light:#ff1747}
+.chance-ring:is(.odds-win,.odds-loss,.won,.lost) strong{
+ color:var(--result-ink);text-shadow:0 0 5px color-mix(in srgb,var(--result-light) 70%,transparent),0 0 17px var(--result-light),0 0 32px var(--result-light)
+}
+.chance-ring:is(.odds-win,.odds-loss) strong{animation:odds-glow .34s ease-out}
+.chance-ring:is(.won,.lost) strong{animation:outcome-in .22s ease-out}
+@keyframes odds-glow{0%{color:white;transform:scale(1)}45%{transform:scale(1.055)}100%{transform:scale(1)}}
+@keyframes outcome-in{from{opacity:.52;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
 
 /* Symbols */
 .symbol{width:20px;height:20px;flex-shrink:0;overflow:visible;pointer-events:none;transform-origin:50% 50%;
@@ -971,9 +979,18 @@ body dialog .upgrade-money button.primary:enabled{
  margin:2px 3px 9px;white-space:nowrap;letter-spacing:-.03em
 }
 .up-column h2 .symbol{width:17px;height:17px}
-.up-price{display:block;position:relative;margin:0 0 8px}
+.up-search{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:6px;align-items:center;margin-bottom:8px}
+.upgrade-picker .up-search{grid-template-columns:minmax(0,1fr) 44px;gap:8px;margin:10px 0 14px}
+.upgrade-picker .up-search input{min-width:0;margin:0}
+body :is(.up-column,.upgrade-picker) button.up-sort{
+ display:grid;place-items:center;min-height:0;padding:0;aspect-ratio:1;width:100%;border-radius:50%
+}
+.up-sort svg{width:18px;height:18px;color:var(--ice);transition:transform .22s ease-out;filter:drop-shadow(0 0 4px #d5f3ff7a)}
+.upgrade-picker .up-sort svg{width:21px;height:21px}
+.up-sort[data-order=desc] svg{transform:rotate(180deg)}
+.up-price{display:block;position:relative}
 .up-price input{
- width:100%;height:36px;color:var(--ice);background:#04122e4d;border:1px solid #e8faff4a;border-radius:12px;
+ min-width:0;width:100%;height:36px;color:var(--ice);background:#04122e4d;border:1px solid #e8faff4a;border-radius:12px;
  box-shadow:inset 0 1px 5px #0002;font:500 16px Inter,system-ui,sans-serif;
  -webkit-appearance:none;appearance:none;padding:0 27px 0 10px
 }
@@ -983,6 +1000,8 @@ body dialog .upgrade-money button.primary:enabled{
 .up-scroll{overflow:auto;scrollbar-width:none;scroll-padding-bottom:6px;border-radius:13px}
 .up-scroll::-webkit-scrollbar{display:none}
 .up-column .up-scroll{height:clamp(245px,72vw,286px)}
+.up-column[data-list=source] .up-scroll{height:calc(clamp(245px,72vw,286px) + 42px)}
+.up-column[data-list=source] .up-items:has(.up-empty){min-height:100%;align-content:center}
 .up-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:1px;align-content:start}
 .upgrade-picker .up-items{gap:7px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .upgrade-picker input:focus{outline:none;border-color:#def4ffaa;box-shadow:var(--rim),0 0 6px #bdefff44}
@@ -1053,9 +1072,26 @@ main .up-amount>div{display:flex;justify-content:space-between;font-size:13px;fo
 #stake-range::-webkit-slider-thumb{-webkit-appearance:none;width:19px;height:19px;border-radius:50%;background:#f5fcff;box-shadow:0 0 9px #bdefff99,0 1px 5px #0006}
 #stake-range::-moz-range-thumb{width:19px;height:19px;border:0;border-radius:50%;background:#f5fcff;box-shadow:0 0 9px #bdefff99,0 1px 5px #0006}
 #stake-range:disabled{opacity:.5;cursor:default}
-.up-kinds{margin:14px 0 10px}
-.up-kinds+.up-columns{margin-top:0}
+.up-kinds{margin:12px 0 10px}
 body .up-kinds button{font-size:13px;min-height:38px;border-radius:22px}
+.up-column .up-kinds{
+ height:34px;margin:0 0 8px;display:grid;grid-template-columns:1.12fr 1fr;gap:0;align-items:stretch;
+ border-radius:14px;padding:2px;background:#0114354d;box-shadow:inset 0 0 0 1px #daecff32
+}
+body main .up-column .up-kinds button{
+ min-width:0;font-size:clamp(10px,2.95vw,12px);letter-spacing:-.02em;min-height:0;border-radius:12px;padding:0;
+ background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none
+}
+body main .up-column .up-kinds button:not(.on)::after{content:none}
+body main .up-column .up-kinds button.on{
+ background:var(--sheen),#cde9ff22;box-shadow:inset 0 0 0 1px #ebf9ff55,inset 0 2px 6px #effaff26,0 1px 5px #03173577
+}
+@media(max-width:350px){
+ .up-column .up-search{gap:4px;grid-template-columns:minmax(0,1fr) 34px}
+ .up-price input{padding-left:7px;padding-right:20px}
+ .up-price svg{right:6px;width:13px}
+}
+.up-limit{margin:10px 4px 0;color:var(--ice);font-weight:600;line-height:1.4}
 .up-card .up-name{
  display:block;width:100%;font-size:clamp(10px,2.7vw,12px);font-weight:550;line-height:1.16;
  overflow-wrap:anywhere;white-space:normal;color:var(--ice);margin:2px 0 4px

@@ -176,7 +176,7 @@ main .heart[aria-pressed=true]{background:var(--sheen),#e2f5ff30}
 .chance-ring svg{filter:drop-shadow(0 0 4px #35ceff)}
 .chance-ring strong{font-size:clamp(22px,9vw,34px);font-size:9.25cqw;letter-spacing:-.04em;font-weight:900;color:#fff;text-shadow:0 0 12px #aee4ff5c}
 .chance-ring:not(.live-chance) strong{visibility:hidden}
-.upgrade-pointer::before{top:11.5%;transform:translateX(-50%)}
+.upgrade-pointer::before{top:11.5%;transform:translateX(-50%) rotate(180deg)}
 .chance-ring.won strong{color:#86ffe6;text-shadow:0 0 16px #2affc7}
 .chance-ring.lost strong{color:#ffb1b8;text-shadow:0 0 16px #ff7387}
 
@@ -354,7 +354,7 @@ button.case-card,.empty-gift{
  display:grid;grid-template-columns:50% 1fr;grid-template-rows:1fr 1fr;
  align-items:center;gap:10px;padding:8px 5% 8px 3%;
 }
-.case-card.free,.owned{
+.case-card.free,.owned,.up-card{
  --motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' d='M3 8h18v4H3zM5 12v9h14v-9M12 21V8C-1 8 8-5 12 8C16-5 25 8 12 8Z'/%3E%3C/svg%3E")
 }
 .case-card.free::before{width:9%;left:3%;top:9%}
@@ -959,10 +959,6 @@ dialog:has(.upgrade-picker,.upgrade-result,.upgrade-money) h2{
  border:1px solid #e8faff4d;border-radius:18px;font:400 16px/1.35 Inter,system-ui,sans-serif
 }
 .upgrade-picker input::placeholder,.upgrade-money input::placeholder{color:#c1d6ea}
-.upgrade-picker .tile button::after{content:none}
-.upgrade-picker .tile button{border-radius:inherit}
-.upgrade-picker .no-match{grid-column:1/-1;color:var(--ice);padding:16px 0}
-.upgrade-picker .tile>button:first-child{height:100%;overflow-wrap:anywhere;padding:6px 6px 12px;font-size:13px}
 .upgrade-result .reward-art{width:min(52%,24vh);margin:5px auto 16px}
 .upgrade-result .reward-art .art{height:100%}
 .upgrade-result p{font-size:14px;color:#dbefff;margin:6px auto}
@@ -972,3 +968,76 @@ body dialog .upgrade-result button.primary:enabled,body dialog .upgrade-money bu
  color:var(--ice);text-shadow:0 0 9px #dcf4ff77
 }
 .upgrade-result .reward-art{animation:previewIn .32s ease-out}
+
+.up-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.up-column{
+ min-width:0;padding:9px 7px 7px;border-radius:20px;box-shadow:var(--rim);
+ background:var(--sheen),#09193440;-webkit-backdrop-filter:blur(15px);backdrop-filter:blur(15px)
+}
+.up-column h2{
+ display:flex;align-items:center;gap:5px;font-size:clamp(11px,3.38vw,13.5px);color:var(--ice);
+ margin:2px 3px 9px;white-space:nowrap;letter-spacing:-.03em
+}
+.up-column h2 .symbol{width:17px;height:17px}
+.up-price{display:block;position:relative;margin:0 0 8px}
+.up-price input{
+ width:100%;height:36px;color:var(--ice);background:#04122e4d;border:1px solid #e8faff4a;border-radius:12px;
+ box-shadow:inset 0 1px 5px #0002;font:500 16px Inter,system-ui,sans-serif;
+ -webkit-appearance:none;appearance:none;padding:0 27px 0 10px
+}
+.up-price input::placeholder{font-size:13px;color:#c5d6e8}
+.up-price input:focus{outline:1px solid var(--ice)}
+.up-price svg{position:absolute;right:9px;top:10px;width:16px;height:16px;color:var(--ice);pointer-events:none}
+.up-scroll{overflow:auto;scrollbar-width:none;scroll-padding-bottom:6px;border-radius:13px}
+.up-scroll::-webkit-scrollbar{display:none}
+.up-column .up-scroll{height:clamp(245px,72vw,286px)}
+.up-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:1px;align-content:start}
+.upgrade-picker .up-items{gap:7px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.upgrade-picker input:focus{outline:none;border-color:#def4ffaa;box-shadow:var(--rim),0 0 6px #bdefff44}
+.upgrade-picker .up-card strong,.upgrade-picker .up-card small{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+@media(max-width:350px){.upgrade-picker .up-items{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.upgrade-picker .up-scroll{max-height:52dvh;overscroll-behavior:contain}
+body :is(.up-column,.upgrade-picker) button.up-card{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%;min-width:0;
+ isolation:isolate;position:relative;overflow:hidden;border-radius:14px;padding:4px 3px 5px;
+ background:linear-gradient(145deg,#edf5ff20,transparent 48%,#b4c1ce0d),#70798519;
+ box-shadow:inset 0 0 0 1px #e2f5ff33,inset 0 1px 2px #fff3;backdrop-filter:none;-webkit-backdrop-filter:none
+}
+body :is(.up-column,.upgrade-picker) button.up-card::after{opacity:.42}
+body :is(.up-column,.upgrade-picker) button.up-card[aria-pressed=true]{
+ box-shadow:inset 0 0 0 1.5px var(--ice),inset 0 0 16px #bdefff36,0 0 6px #bdefff55
+}
+.up-card .case-pattern i{width:19%;opacity:.73}
+.up-card .case-pattern i:first-child{width:22%;right:5%;top:5%}
+.up-card .case-pattern i:nth-child(2){left:4%;top:15%}
+.up-card .case-pattern i:nth-child(3){left:4%;bottom:23%;width:14%}
+.up-card .case-pattern i:last-child{right:4%;bottom:31%;width:14%}
+.up-card .art{width:88%;margin:0 auto 2px;filter:drop-shadow(0 2px 3px #01092455)}
+.up-card b{display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;font-size:12px;line-height:16px;color:var(--ice)}
+.up-card b svg{width:13px;height:13px}
+.up-star{position:absolute;top:4px;right:5px;color:var(--ice);font-size:12px;z-index:1}
+.upgrade-picker .up-card .art{width:76%;max-width:76px}
+.upgrade-picker .up-card small,.upgrade-picker .up-card strong{font-size:12px;color:var(--ice);line-height:1.35;overflow-wrap:anywhere;max-width:100%}
+.upgrade-picker .up-card small{font-weight:450}
+.upgrade-picker .up-card b{margin:4px 0;font-size:13px}
+.up-empty{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:9px;
+ grid-column:1/-1;font-size:13px;color:var(--ice);min-height:112px
+}
+.up-column .up-empty{min-height:clamp(240px,69vw,275px);padding:4px}
+.up-empty>.symbol{width:34px;height:34px;margin-bottom:3px}
+.up-empty strong{margin-bottom:5px;font-size:13px}
+.up-empty button,.up-more{width:100%;font-size:13px;min-height:38px;padding:8px 3px}
+.up-more{margin-top:7px}
+body main .up-empty button[data-act="tab:1"]:enabled{
+ color:var(--ice);text-shadow:0 0 9px #dcf4ff77;box-shadow:var(--rim),inset 0 0 0 1px #effaff88,inset 0 0 10px #ecf8ff21
+}
+@media(max-width:350px){
+ .up-columns{gap:6px}
+ .up-column{padding-inline:5px}
+ .up-column h2{gap:3px}
+ .up-column h2 .symbol{width:14px;height:14px}
+ .up-items{gap:4px}
+ .up-column .up-card b{font-size:11px;gap:2px}
+ .up-column .up-card b svg{width:11px}
+}

@@ -43,7 +43,6 @@ const names=['Plush Pepe','Durov’s Cap','Heart Locket','Diamond Ring']
 const startTab=1
 let tab=startTab,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBalance=false,mult=0
 const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
-const art=i=>i>=4?rewardArt(i):'<span class="art" style="--x:'+(i%2?89:12)+'%;--y:'+(i<2?24:56.2)+'%"></span>'
 const note=()=>demoMode?'<div class="note">Демо · без реальных операций</div>':''
 function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||currentCase!==null||tab!==startTab?'show':'hide']()}
 function openChannel(url=channelUrl){
@@ -223,7 +222,7 @@ const resizeGlass=new ResizeObserver(()=>{
 function trackGlass(){
  resizeGlass.disconnect()
  resizeGlass.observe(document.body)
- const panels=main.querySelectorAll('.case-card,.empty-gift,.panel,.tile,:scope > button,:scope > .row button:not([data-act="sort"]),.spin-options > button,.daily-rule,.spin-btn,.pick')
+ const panels=main.querySelectorAll('.case-card,.empty-gift,.panel,.tile.owned,.up-column,:scope > button,:scope > .row button:not([data-act="sort"]),.spin-options > button,.daily-rule,.spin-btn,.pick')
  panels.forEach(el=>{
   el.classList.add('frosted')
   resizeGlass.observe(el)
@@ -267,6 +266,7 @@ function render(){
  bar.querySelector('[aria-current]')?.removeAttribute('aria-current')
  bar.children[tab]?.setAttribute('aria-current','page')
  main.innerHTML=[home,cases,upgrade,inventory,profile][tab]()
+ if(tab===2)main.querySelectorAll('.up-column').forEach(column=>setupUpgradeList(column,column.dataset.list==='target'))
  if(tab===1){
   setupCategories()
   refreshDaily()
@@ -315,7 +315,8 @@ const caseArt=c=>'<img class="case-art" decoding="async" loading="lazy" src="'+c
 let currentCase=null, rolling=null, prize=null, reelStart
 // see.tg model floors, 2026-12-12: Bavaria, Bluebird, Valentine, Goldfinger
 const demoValues=[58000,509,2650,66]
-const gifts=['Bavaria','Bluebird','Valentine','Goldfinger'].map((model,i)=>({group:names[i],model}))
+const gifts=['Bavaria','Bluebird','Valentine','Goldfinger'].map((model,i)=>({group:names[i],model,poster:'up-'+model.toLowerCase()+'.webp'}))
+for(const [id,g] of gifts.entries())names[id]=g.group+' · '+g.model
 const money=n=>Math.round(n*10000)/10000
 function registerGifts(items){
  return items.map(([group,model,value,file])=>{
@@ -388,9 +389,9 @@ applyReplacements(giftCatalog,'refresh')
 const upgradeCatalog=[0,1,2,3,...new Set(caseList.flatMap(c=>c.pool).filter(id=>gifts[id].file))]
 const maxUpgradeValue=Math.max(...upgradeCatalog.map(id=>demoValues[id]))
 const isCash=id=>id!==emptyId&&id>=4&&!gifts[id].file
-function rewardArt(id){
+function art(id){
  const g=gifts[id]
- if(g.file)return '<img class="art nft" src="case-gifts/'+g.file+'" alt="">'
+ if(g.file||g.poster)return '<img class="art nft" src="case-gifts/'+(g.file||g.poster)+'" alt="">'
  if(g.empty)return '<span class="art nft blank-drop" role="img" aria-label="Ничего"></span>'
  return '<span class="art nft gram-drop"><b>'+demoValues[id]+'</b></span>'
 }
@@ -1023,16 +1024,13 @@ function showHeart(button,on){
  ],{id:'favorite',duration:300,easing:'ease-out'})
 }
 function home(){return ''}
-function tile(value,action){
- const index=action==='item'?value:null
- const i=index===null?value:account().kept[index].id
- if(action!=='item')return '<div class="tile">'+btn(action+':'+i,art(i)+names[i]+'<br>'+demoValues[i]+' GRAM')+'</div>'
+function inventoryTile(index){
+ const i=account().kept[index].id
  const details='<div class="owned-details">'+art(i)+giftLabel(gifts[i])+'</div>'
  return '<div class="tile owned" data-copy="'+index+'">'+cardPattern+details+
   '<button aria-label="Избранное" aria-pressed="'+Boolean(account().kept[index].starred)+'" data-act="star:'+index+'" class="heart">'+icon('heart')+'</button>'+
   '<b>'+demoValues[i]+' GRAM</b>'+btn('resell:'+index,'Продать')+btn('use:'+index,'Апгрейд')+'</div>'
 }
-function tiles(ids,action){return '<div class="grid">'+ids.map(i=>tile(i,action)).join('')+'</div>'}
 function inventoryTotal(){
  return money(account().kept.reduce((sum,item)=>sum+demoValues[item.id],0))
 }
@@ -1069,7 +1067,7 @@ function inventory(){
   (ids.length?'':title)+
   (ids.length?btn('sellInventory','<span>Продать всё</span><span class="sale-price">'+$('#fund svg').outerHTML+inventoryTotal().toLocaleString('ru-RU')+' GRAM</span>','inventory-sale'):'')+
   '<button data-act="sort" aria-label="Сортировка: '+label+'" aria-haspopup="dialog">'+icon('sort')+'</button></div>'+
-  (ids.length?tiles(ids,'item'):'<div class="inventory-empty">'+(favorite&&kept.length?'Нажми на сердечко рядом с подарком, чтобы добавить его сюда.':toCases())+'</div>')+note()
+  (ids.length?'<div class="grid">'+ids.map(inventoryTile).join('')+'</div>':'<div class="inventory-empty">'+(favorite&&kept.length?'Нажми на сердечко рядом с подарком, чтобы добавить его сюда.':toCases())+'</div>')+note()
 }
 const toCases=()=>btn('tab:1',icon('gift')+'Перейти к кейсам','browse-cases')
 function showSortedInventory(){

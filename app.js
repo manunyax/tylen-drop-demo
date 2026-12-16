@@ -421,7 +421,10 @@ function setMode(enabled){
  const control=$('[data-act="demo"]')
  control?.setAttribute('aria-checked',enabled)
  control?.classList.toggle('on',enabled)
- if(tab===4)$('#profile-stats').innerHTML=profileStats()
+ if(tab===4){
+  $('#profile-stats').innerHTML=profileStats()
+  $('.identity .demo-label').hidden=!enabled
+ }
  updateBalance()
 }
 function account(){return demoMode?demoAccount:regularAccount}
@@ -1174,13 +1177,21 @@ function recordOpening(ids){
  if(!demoMode){regularAccount.history=entries;return}
  try{localStorage.setItem(historyKey(),JSON.stringify(entries))}catch{}
 }
-function showHistory(withdrawals=false){
+function switchHistory(index){
+ const tabs=dialog.querySelector('.history-tabs')
+ if(tabs.children[index].getAttribute('aria-pressed')==='true')return
+ for(const [i,button] of Array.from(tabs.children).entries()){
+  button.setAttribute('aria-pressed',String(i===index))
+  dialog.querySelector('#history-'+i).inert=i!==index
+ }
+}
+function showHistory(){
  const controls=['Игры','Выводы'].map((title,i)=>
-  '<button data-act="history:'+i+'" aria-pressed="'+(Boolean(i)===withdrawals)+'">'+title+'</button>'
+  '<button data-act="historyTab:'+i+'" aria-controls="history-'+i+'" aria-pressed="'+(i===0)+'">'+title+'</button>'
  ).join('')
  const time=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
  const price=n=>'<b>'+n.toLocaleString('ru-RU',{maximumFractionDigits:2})+' GRAM</b>'
- const rows=withdrawals?'':readHistory().map(({style,at,cost,ids})=>{
+ const rows=readHistory().map(({style,at,cost,ids})=>{
   const c=caseList.find(c=>c.style===style)
   const drops=ids.map(id=>{
    const gift=gifts[id]
@@ -1191,21 +1202,20 @@ function showHistory(withdrawals=false){
    (ids.length>1?' ×'+ids.length:'')+'<time>'+time.format(at)+'</time></div>'+
    '<div class="history-price"><small>Открытие</small>'+price(cost)+'</div></div><ul>'+drops+'</ul></li>'
  }).join('')
- const empty='<div class="history-empty">'+icon(withdrawals?'wallet':'gift')+
-  '<strong>'+(withdrawals?'Выводов пока нет':'Открытий пока нет')+'</strong>'+
-  (withdrawals?btn('fund','Пополнить баланс','primary'):btn('tab:1','Перейти к кейсам','primary'))+'</div>'
- const list=rows?'<ol class="history-list">'+rows+'</ol>':empty
- const note=withdrawals?'Вывод средств пока недоступен':rows?'Последние 50 открытий':''
- popup('История','<div class="history-tabs">'+controls+'</div>'+list+(note?'<div class="note">'+note+'</div>':''))
+ const empty=(symbol,text,action,label)=>'<div class="history-empty">'+icon(symbol)+
+  '<strong>'+text+'</strong>'+btn(action,label,'primary')+'</div>'
+ const games=rows?'<ol class="history-list">'+rows+'</ol>':empty('gift','Открытий пока нет','tab:1','Перейти к кейсам')
+ const withdrawals=empty('wallet','Выводов пока нет','fund','Пополнить баланс')
+ popup('История','<div class="history-tabs">'+controls+'</div><div class="history-panes">'+
+  '<div id="history-0">'+games+'</div>'+
+  '<div id="history-1" inert>'+withdrawals+'<div class="note">Вывод средств пока недоступен</div></div></div>')
 }
-const supportAddress='support@tylendrop.com'
 function showSupport(){
  popup('Поддержка','<form class="support-form" method="dialog">'+
   '<label>Тема<select name="topic"><option>Кейсы и подарки</option><option>Баланс</option><option>Ошибка в приложении</option><option>Другое</option></select></label>'+
   '<label>Сообщение<textarea required maxlength="600" rows="4" name="message" placeholder="Что произошло и когда?"></textarea></label>'+
-  '<small>Не указывай пароли, коды и ключи кошелька.</small>'+
-  '<button type="submit" class="primary">Открыть почту</button>'+
-  '<p>Проверь и отправь письмо в почтовом приложении. Если оно не открылось, напиши на <a href="mailto:'+supportAddress+'">'+supportAddress+'</a></p></form>')
+  '<small>Тестовая форма. Сообщение не попадёт в поддержку.</small>'+
+  '<button type="submit" class="primary" aria-live="polite">Отправить</button></form>')
  const form=dialog.querySelector('form')
  const field=form.elements.message
  field.oninput=()=>field.setCustomValidity('')
@@ -1217,8 +1227,24 @@ function showSupport(){
    field.reportValidity()
    return
   }
-  const subject='ТЮЛЕНЬ DROP — '+form.elements.topic.value
-  location.href='mailto:'+supportAddress+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(message)
+  // Local preview only. Connect the support destination once it is configured.
+  const submit=form.querySelector('button')
+  if(submit.disabled)return
+  submit.disabled=true
+  submit.textContent='Отправляем…'
+  form.elements.topic.disabled=true
+  field.disabled=true
+  const confirm=()=>{
+   if(!dialog.open||!form.isConnected||dialog.classList.contains('closing'))return
+   form.innerHTML='<div class="support-done" role="status"><img src="support-seal.webp" alt="">'+
+    '<strong>Тестовая отправка завершена</strong><p>Сообщение никуда не отправлено.</p></div>'+
+    '<button type="button" class="primary">Готово</button>'
+   const done=form.querySelector('button')
+   done.onclick=()=>dismissModal(dialog)
+   done.focus({preventScroll:true})
+  }
+  if(motionPref.off)confirm()
+  else setTimeout(confirm,650)
  }
 }
 function profileStats(){
@@ -1226,23 +1252,22 @@ function profileStats(){
  const volume=money(history.reduce((total,row)=>total+row.cost,0))
  const best=Math.max(0,...history.flatMap(row=>row.ids.map(id=>demoValues[id])))
  const amount=n=>'<strong>'+n.toLocaleString('ru-RU')+$('#fund svg').outerHTML+'</strong>'
- return '<div class="profile-metrics"><div>'+amount(volume)+'Общий объём</div><div>'+amount(best)+'Лучший выигрыш</div></div>'+
-  '<small>'+(demoMode?'Демо · ':'')+'Последние 50 открытий</small>'
+ return '<div class="profile-metrics"><div>'+amount(volume)+'Общий объём</div><div>'+amount(best)+'Лучший выигрыш</div></div>'
 }
 function profile(){
- return '<section class="panel hero" aria-label="Профиль">'+
-  '<div class="identity"><span class="portrait"></span><div><small>ПРОФИЛЬ</small><h1 id="user"></h1></div>'+
+ return '<section class="panel hero" aria-label="Профиль">'+cardPattern+
+  '<div class="identity"><span class="portrait"></span><div><small>ПРОФИЛЬ<span class="demo-label"'+(demoMode?'':' hidden')+'> · ДЕМО</span></small><h1 id="user"></h1></div>'+
   '<button class="gear" data-act="settings" aria-label="Настройки" aria-haspopup="dialog">'+icon('settings')+'</button></div>'+
   '<div id="profile-stats">'+profileStats()+'</div>'+
   btn('fund','Пополнить баланс','primary profile-fund')+'</section>'+
   '<section class="panel preferences" aria-label="Быстрые ссылки">'+
-  btn('history:0',icon('history')+'История игр и выводов','with-arrow')+
+  btn('history',icon('history')+'История игр и выводов','with-arrow')+
   btn('channel',icon('telegram')+'Telegram-канал','with-arrow')+'</section>'+
-  '<section class="panel referrals"><img src="free-heart.webp" alt=""><h2>Реферальная программа</h2>'+
+  '<section class="panel referrals">'+cardPattern+'<img src="free-heart.webp" alt=""><h2>Реферальная программа</h2>'+
   '<dl><div><dt>Рефералы</dt><dd>0</dd></div><div><dt>Заработано</dt><dd>0 GRAM</dd></div>'+
   '<div><dt>Объём рефералов</dt><dd>0 GRAM</dd></div></dl>'+
   btn('invite','Пригласить друзей','primary')+'</section>'+
-  '<section class="panel support-card"><img src="support-seal.webp" alt=""><h2>Поддержка</h2>'+
+  '<section class="panel support-card">'+cardPattern+'<img src="support-seal.webp" alt=""><h2>Поддержка</h2>'+
   btn('support','Задать вопрос','primary')+'</section>'+
   '<footer class="policies">'+btn('terms','Соглашение')+'<span aria-hidden="true">·</span>'+btn('privacy','Конфиденциальность')+'</footer>'
 }
@@ -1290,7 +1315,8 @@ document.addEventListener('click',e=>{
  case 'terms':case 'privacy':return showPolicy(a)
  case 'demo':return setMode(!demoMode)
  case 'channel':return openChannel()
- case 'history':return showHistory(i===1)
+ case 'history':return showHistory()
+ case 'historyTab':return switchHistory(i)
  case 'motion':return motionPref.toggle()
  case 'vibration':vibration.toggle();return haptic()
  case 'tab':return go(i)
@@ -1355,7 +1381,10 @@ document.addEventListener('click',e=>{
 
 $('#close').onclick=()=>dismissModal(dialog)
 dialog.oncancel=e=>{e.preventDefault();dismissModal(dialog)}
-dialog.onclose=backState
+dialog.onclose=()=>{
+ if(!dialog.open)dialog.querySelector('.support-form')?.reset()
+ backState()
+}
 function connect(){
  tg=window.Telegram?.WebApp
  if(!tg)return

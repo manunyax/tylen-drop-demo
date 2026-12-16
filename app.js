@@ -1054,7 +1054,8 @@ function home(){
  const index=caseList.findIndex(c=>c.style==='free')
  return btn('case:'+index,
   '<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'+
-  '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span>','daily-banner')
+  '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span>','daily-banner')+
+  btn('tab:2','<strong>Улучши подарок</strong><span class="daily-cta">Перейти в апгрейд</span>','upgrade-banner')
 }
 function inventoryTile(index){
  const i=account().kept[index].id

@@ -386,16 +386,30 @@ function applyReplacements(plans,key){
 applyReplacements(priorCatalog,'retired')
 registerCases(priorCatalog.slice(preRefreshCount))
 applyReplacements(giftCatalog,'refresh')
-const upgradeCatalog=[0,1,2,3,...new Set(caseList.flatMap(c=>c.pool).filter(id=>gifts[id].file))]
-const maxUpgradeValue=Math.max(...upgradeCatalog.map(id=>demoValues[id]))
-const isCash=id=>id!==emptyId&&id>=4&&!gifts[id].file
+// Stable IDs are separate from case slots and from the four legacy demo gifts.
+const collectionIds=collectionFloors.map(([id,group,floor,poster])=>{
+ gifts[id]={group,model:'',collection:true,poster,upgradeTarget:true}
+ names[id]=group
+ demoValues[id]=Math.round(floor)
+ return id
+})
+const modelIds=modelFloors.map(([id,parent,model,floor])=>{
+ const group=names[parent]
+ model=model.replace(/\bTON\b/g,'GRAM')
+ gifts[id]={group,model,poster:'models/'+id+'.webp',upgradeTarget:true}
+ names[id]=group+' · '+model
+ demoValues[id]=Math.round(floor)
+ return id
+})
+for(const ids of [collectionIds,modelIds])ids.sort((a,b)=>demoValues[a]-demoValues[b]||names[a].localeCompare(names[b]))
+const isCash=id=>id!==emptyId&&id>=4&&!gifts[id].file&&!gifts[id].poster
 function art(id){
  const g=gifts[id]
  if(g.file||g.poster)return '<img class="art nft" src="case-gifts/'+(g.file||g.poster)+'" alt="">'
  if(g.empty)return '<span class="art nft blank-drop" role="img" aria-label="Ничего"></span>'
  return '<span class="art nft gram-drop"><b>'+demoValues[id]+'</b></span>'
 }
-const giftLabel=g=>'<small>'+g.group+'</small><strong>'+g.model+'</strong>'
+const giftLabel=g=>g.collection?'<small>Коллекция</small><strong>'+g.group+'</strong>':'<small>'+g.group+'</small><strong>'+g.model+'</strong>'
 function contents(c){
  const sorted=c.pool.slice().sort((a,b)=>{
   const aGift=Boolean(gifts[a].file),bGift=Boolean(gifts[b].file)
@@ -517,7 +531,7 @@ try{
   try{for(const id of JSON.parse(localStorage.tylenStars||'[]'))legacy.add(id)}catch{}
   demoAccount.kept=saved.kept.map(item=>
    typeof item==='number'?{id:item,starred:legacy.delete(item)}:item
-  ).filter(item=>gifts[item.id]?.file||(item.upgraded&&item.id>=0&&item.id<4))
+  ).filter(item=>gifts[item.id]?.file||(item.upgraded&&gifts[item.id]?.poster))
   demoAccount.balance=saved.balance
  }
 }catch{}
@@ -1157,7 +1171,7 @@ function readHistory(){
  if(!demoMode)return regularAccount.history
  try{
   return JSON.parse(localStorage.getItem(historyKey())||'[]').filter(entry=>
-   (entry?.style==='upgrade'?typeof entry.won==='boolean'&&upgradeCatalog.includes(entry.target):caseList.some(c=>c.style===entry?.style))&&Number.isFinite(entry.at)&&
+   (entry?.style==='upgrade'?typeof entry.won==='boolean'&&Number.isInteger(entry.target)&&Boolean(gifts[entry.target]?.file||gifts[entry.target]?.poster):caseList.some(c=>c.style===entry?.style))&&Number.isFinite(entry.at)&&
    Number.isFinite(new Date(entry.at).getTime())&&Number.isFinite(entry.cost)&&
    Array.isArray(entry.ids)&&(entry.ids.length>0||entry.style==='upgrade')&&entry.ids.length<=5&&
    entry.ids.every(id=>Number.isInteger(id)&&gifts[id])
@@ -1305,7 +1319,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return
  if(upgrading||b.closest('dialog.closing'))return
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
- if(needsTopUp()&&['use','pick','target','source','multi','fast','gifts','balance','sellInventory','resell','confirmInventory','confirmSale'].includes(a))return openTopUp()
+ if(needsTopUp()&&['use','pick','target','source','multi','gifts','sellInventory','resell','confirmInventory','confirmSale'].includes(a))return openTopUp()
  switch(a){
  case 'settings':return showSettings()
  case 'support':return supportUsername&&openChannel('https://t.me/'+supportUsername)
@@ -1330,7 +1344,7 @@ document.addEventListener('click',e=>{
  case 'reward':return selectReward(i)
  case 'keep':case 'sell':return resolvePrize(a==='keep',i)
  case 'keepBatch':case 'sellBatch':return resolvePrize(a==='keepBatch',null,true)
- case 'use':selected=[account().kept[i],null];mult=0;byBalance=false;return go(2)
+ case 'use':setUpgradeSource(account().kept[i]);return go(2)
  case 'star':{
   const item=account().kept[i]
   if(!item)return
@@ -1364,10 +1378,12 @@ document.addEventListener('click',e=>{
  case 'source':case 'target':return chooseUpgrade(a==='target'?1:0,i)
  case 'balance':case 'gifts':
   if(byBalance===(a==='balance'))return
-  byBalance=a==='balance';selected[0]=null;upgradeAmount=0;mult=0;break
+  byBalance=a==='balance';selected[0]=null;upgradeAmount=0;mult=0
+  if(byBalance&&selected[1]!=null)defaultStake()
+  break
  case 'multi':return setUpgradeMultiplier(i)
  case 'upgrade':return runUpgrade()
- case 'again':return dismissModal(dialog)
+ case 'catalog':return switchCatalog(v)
  case 'fast':fast=!fast;return updateOption(b,fast)
  case 'invite':return showInvite()
  case 'launchBot':return openChannel('https://t.me/gudvweyurwetest_bot')

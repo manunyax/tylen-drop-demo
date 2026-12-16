@@ -1,56 +1,164 @@
 // Demo only. A source is an inventory object, never just a model ID.
-let upgradeAmount=0, upgrading=false
+let upgradeAmount=0, upgrading=false, targetKind='collections'
 function upgradeStake(){
  if(byBalance)return upgradeAmount
  return selected[0]&&account().kept.includes(selected[0])?demoValues[selected[0].id]:0
 }
+function activeTargets(){
+ return targetKind==='collections'?collectionIds:modelIds
+}
+// Test in hundredths of GRAM so both endpoints are inclusive without clamping the odds.
+function withinOdds(stake,id){
+ const cents=Math.round(stake*100),price=demoValues[id]
+ return gifts[id]?.upgradeTarget&&cents>=5*price&&cents<=75*price
+}
 function upgradeTargets(){
- const stake=upgradeStake()
- const ids=upgradeCatalog.filter(id=>demoValues[id]>stake)
- if(!stake)return ids.sort((a,b)=>demoValues[a]-demoValues[b])
- const aim=stake*(mult||1)
- return ids.sort((a,b)=>Math.abs(demoValues[a]-aim)-Math.abs(demoValues[b]-aim))
+ const stake=upgradeStake(),ids=activeTargets()
+ if(!stake)return ids
+ const aim=stake*(mult||2)
+ return ids.filter(id=>withinOdds(stake,id)).sort((a,b)=>Math.abs(demoValues[a]-aim)-Math.abs(demoValues[b]-aim))
 }
-function formatChance(chance){
- if(chance>0&&chance<.0001)return '<0.01%'
- if(chance<1&&chance>.9999)return '>99.99%'
- return (100*chance).toFixed(2)+'%'
+function nearestTarget(){
+ const stake=upgradeStake(),ids=activeTargets(),aim=stake*(mult||2)
+ if(!stake)return null
+ let lo=0,hi=ids.length
+ while(lo<hi){
+  const mid=(lo+hi)>>1
+  if(demoValues[ids[mid]]<aim)lo=mid+1
+  else hi=mid
+ }
+ return [ids[lo],ids[lo-1]].filter(id=>withinOdds(stake,id))
+  .sort((a,b)=>Math.abs(demoValues[a]-aim)-Math.abs(demoValues[b]-aim))[0]??null
 }
+function setUpgradeSource(item,keepChoice=false){
+ byBalance=false
+ upgradeAmount=0
+ selected[0]=item
+ if(keepChoice&&!mult&&withinOdds(upgradeStake(),selected[1]))return
+ mult=keepChoice&&mult?mult:2
+ selected[1]=nearestTarget()
+}
+function defaultStake(){
+ const price=demoValues[selected[1]]
+ const amount=Math.min(price/2,account().balance)
+ upgradeAmount=withinOdds(amount,selected[1])?amount:0
+}
+function formatChance(chance){return (100*chance).toFixed(2)+'%'}
 function upgradeChance(){
- const amount=upgradeStake(),price=demoValues[selected[1]]
- return amount>0&&amount<price?amount/price:0
+ const amount=upgradeStake(),id=selected[1]
+ return withinOdds(amount,id)?amount/demoValues[id]:0
 }
 function upgradeDial(){
  const chance=upgradeChance()
- return '<div class="dial" role="img" aria-label="Шанс '+formatChance(chance)+'">'+
-  '<div class="chance-ring'+(chance?' live-chance':'')+'"><svg viewBox="0 0 100 100" aria-hidden="true">'+
-  '<g transform="rotate(90 50 50)" fill="none" stroke="#77f6ff" stroke-width="3.3">'+
-  ['','translate(0 100) scale(1 -1)'].map(t=>'<circle cx="50" cy="50" r="40" pathLength="100" stroke-dasharray="'+chance*50+' 100" transform="'+t+'"/>').join('')+'</g></svg>'+
-  '<div class="upgrade-pointer"></div><strong>'+formatChance(chance).replace('<','&lt;')+'</strong></div></div>'
+ return '<div class="dial"><div class="chance-ring">'+
+  '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="#77f6ff" stroke-width="3.3" pathLength="100" stroke-dasharray="'+chance*100+' 100" transform="rotate('+(90-180*chance)+' 50 50)"/></svg>'+
+  '<div class="upgrade-pointer"></div><strong role="status">'+formatChance(chance)+'</strong></div></div>'
+}
+function upgradeLimit(){
+ return Math.min(account().balance,demoValues[activeTargets().at(-1)]*.75)
+}
+function amountControl(){
+ const target=!mult&&selected[1]!=null?demoValues[selected[1]]:0
+ const max=target?Math.min(account().balance,target*.75):upgradeLimit()
+ const min=target?money(target*.05):0
+ const empty=max<min||!max
+ const fill=max>min?100*(upgradeAmount-min)/(max-min):0
+ return '<div class="up-amount"><div><span>Сумма</span><output for="stake-range">'+upgradeAmount+' GRAM</output></div>'+
+  '<input type="range" id="stake-range" aria-label="Сумма в GRAM" min="'+(empty?0:money(min))+'" max="'+money(max)+'" step="0.01" value="'+upgradeAmount+'" style="--fill:'+fill+'%"'+(empty?' disabled':'')+'>'+
+  '<div><span>'+(empty?'Недостаточно GRAM':money(min))+'</span><span>'+money(max)+' GRAM</span></div></div>'
+}
+function slideStake(input){
+ upgradeAmount=Number(input.value)
+ if(selected[1]==null&&upgradeAmount&&!mult){
+  mult=2
+  main.querySelector('[data-act="multi:2"]').classList.add('on')
+ }
+ if(mult)selected[1]=nearestTarget()
+ const range=Number(input.max)-Number(input.min)
+ input.style.setProperty('--fill',(range?100*(upgradeAmount-input.min)/range:0)+'%')
+ input.previousElementSibling.querySelector('output').value=upgradeAmount+' GRAM'
+ const previous=main.querySelector('.chance-ring:is(.won,.lost)')
+ if(previous)previous.parentElement.outerHTML=upgradeDial()
+ const dial=main.querySelector('.dial')
+ const chance=upgradeChance()
+ dial.querySelector('strong').textContent=formatChance(chance)
+ const arc=dial.querySelector('circle')
+ arc.getAnimations().forEach(a=>a.cancel())
+ arc.setAttribute('stroke-dasharray',chance*100+' 100')
+ arc.setAttribute('transform','rotate('+(90-180*chance)+' 50 50)')
+ const picks=main.querySelector('.upgrade-picks')
+ picks.querySelector('.stake-text').textContent=upgradeAmount?upgradeAmount+' GRAM':'Введи сумму'
+ if(mult){
+  const current=picks.lastElementChild
+  if(current.dataset.gift!==String(selected[1])){
+   current.outerHTML=upgradePick(1)
+   picks.lastElementChild.dataset.gift=selected[1]
+  }else if(selected[1]!=null)current.querySelector('small').textContent=targetPrice(selected[1])
+ }
+ const submit=main.querySelector('[data-act=upgrade]')
+ if(submit)submit.disabled=!chance
+ main.querySelector('.up-hint').innerHTML=upgradeHint()
+}
+document.addEventListener('input',e=>{
+ if(e.target.id==='stake-range'&&!upgrading)slideStake(e.target)
+})
+document.addEventListener('change',e=>{
+ if(e.target.id==='stake-range'&&!upgrading)setupUpgradeList(main.querySelector('[data-list=target]'),true)
+})
+function catalogTabs(){
+ return '<div class="row up-kinds" role="group" aria-label="Тип цели">'+
+  ['collections','models'].map((k,i)=>'<button data-act="catalog:'+k+'" aria-pressed="'+(k===targetKind)+'" class="'+(k===targetKind?'on':'')+'">'+(i?'Модели':'Коллекции')+'</button>').join('')+'</div>'
+}
+function switchCatalog(kind){
+ if(kind===targetKind)return
+ targetKind=kind
+ if(upgradeAmount>upgradeLimit())upgradeAmount=upgradeLimit()
+ selected[1]=nearestTarget()
+ render()
+ if(dialog.open){
+  const root=dialog.querySelector('.upgrade-picker')
+  root.querySelector('.up-kinds').outerHTML=catalogTabs()
+  setupUpgradeList(root,true)
+ }
+}
+function upgradeHint(){
+ if(byBalance&&selected[1]!=null&&!upgradeAmount)return '<div class="note">Для этой цели нужно от '+money(demoValues[selected[1]]*.05)+' GRAM</div>'
+ if(upgradeStake()&&!upgradeChance()&&!nearestTarget())return '<div class="note">Нет целей с шансом 5–75%. Измени сумму или подарок.</div>'
+ if(!upgradeChance())return note()
+ return '<div class="note upgrade-risk">Демо · При неудаче '+(byBalance?'спишется '+upgradeAmount+' GRAM':'исходный подарок сгорит')+'</div>'
+}
+function targetPrice(id){
+ const ratio=mult&&upgradeStake()?demoValues[id]/upgradeStake():0
+ const actual=ratio&&Math.abs(ratio-mult)>.001?' · ×'+Number(ratio.toFixed(2)):''
+ return demoValues[id]+' GRAM'+actual
 }
 function upgradePick(slot){
  const id=slot?selected[1]:selected[0]?.id
  let content
  if(!slot&&byBalance){
-  content=icon('wallet')+(upgradeAmount?upgradeAmount+' GRAM':'Введи сумму')+'<small>Баланс · '+account().balance+' GRAM</small>'
+  content=icon('wallet')+'<span class="stake-text">'+(upgradeAmount?upgradeAmount+' GRAM':'Введи сумму')+'</span><small>Баланс · '+account().balance+' GRAM</small>'
  }else if(id!=null){
-  const ratio=slot&&mult&&upgradeStake()?demoValues[id]/upgradeStake():0
-  const actual=ratio&&Math.abs(ratio-mult)>.001?' · ×'+Number(ratio.toFixed(2)):''
-  content=art(id)+'<span>'+names[id]+'</span><small>'+demoValues[id]+' GRAM'+actual+'</small>'
+  content=art(id)+'<span>'+names[id]+'</span><small>'+(slot?targetPrice(id):demoValues[id]+' GRAM')+'</small>'
  }else content=slot?icon('up')+'Выбери цель':icon('gift')+'Выбери подарок'
  return btn('pick:'+slot,content,'pick'+(id!=null||(!slot&&byBalance)?' on':''))
 }
 function upgrade(){
  if(selected[0]&&!account().kept.includes(selected[0]))selected[0]=null
+ if(byBalance&&upgradeAmount>account().balance){
+  upgradeAmount=0
+  selected[1]=null
+  mult=0
+ }
  const ready=upgradeChance()>0
  const funded=demoMode&&(!byBalance||account().balance>=upgradeAmount)
  const action=!funded?btn('fund','Пополнить баланс','primary'):
   '<button class="primary" data-act="upgrade"'+(ready?'':' disabled')+'>Улучшить</button>'
- return upgradeDial()+'<div class="grid upgrade-picks">'+upgradePick(0)+upgradePick(1)+'</div>'+action+
+ return '<div class="up-head"><button data-act="fast" aria-label="Быстрый режим" title="Быстрый режим" aria-pressed="'+fast+'" class="'+(fast?'on':'')+'">'+icon('bolt')+'</button><h1 class="section-title">АПГРЕЙД</h1></div>'+
+  upgradeDial()+'<div class="grid upgrade-picks">'+upgradePick(0)+upgradePick(1)+'</div>'+action+
   '<div class="row filters">'+btn('gifts',icon('gift')+'Подарки',byBalance?'':'on')+btn('balance',icon('wallet')+'Баланс',byBalance?'on':'')+'</div>'+
+  (byBalance?amountControl():'')+
   '<div class="row">'+[1.5,2,3,4,5,10].map(x=>btn('multi:'+x,'×'+x,mult===x?'on':'')).join('')+'</div>'+
-  '<div class="row filters">'+btn('fast',icon('bolt')+'Быстро <span class="switch"></span>',fast?'on':'')+'</div>'+
-  (ready?'<div class="note upgrade-risk">Демо · При неудаче '+(byBalance?'спишется '+upgradeAmount+' GRAM':'исходный подарок сгорит')+'</div>':note())+
+  '<div class="up-hint">'+upgradeHint()+'</div>'+catalogTabs()+
   '<div class="up-columns">'+upgradeColumn(false)+upgradeColumn(true)+'</div>'
 }
 // The compact lists and the expanded selectors share one price filter and card.
@@ -79,7 +187,7 @@ function upgradeCard(target,index,full){
  const label=names[id]+' · '+demoValues[id]+' GRAM'
  return '<button class="up-card tile" data-act="'+action+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+active+'">'+
   cardPattern+(item?.starred?'<span class="up-star">♥</span>':'')+art(id)+
-  (full?giftLabel(gift):'')+'<b>'+demoValues[id]+$('#fund svg').outerHTML+'</b></button>'
+  (target?'<span class="up-name">'+gift.group+(gift.model?'<br>'+gift.model:'')+'</span>':full?giftLabel(gift):'')+'<b>'+demoValues[id]+$('#fund svg').outerHTML+'</b></button>'
 }
 function setupUpgradeList(root,target){
  const full=root.classList.contains('upgrade-picker')
@@ -88,6 +196,7 @@ function setupUpgradeList(root,target){
  const grid=root.querySelector('.up-items')
  const kept=account().kept
  const ids=target?upgradeTargets():kept.map((_,i)=>i).sort((a,b)=>demoValues[kept[a].id]-demoValues[kept[b].id])
+ scroller.querySelector('.up-more')?.remove()
  const more=document.createElement('button')
  more.className='up-more'
  more.textContent='Показать ещё'
@@ -101,16 +210,11 @@ function setupUpgradeList(root,target){
  }
  function filter(){
   const query=input.value.trim().toLowerCase()
-  // The four original showcase models remain searchable and usable as upgrade targets.
-  const initial=target&&!query&&!upgradeStake()
-  list=ids.filter(i=>{
-   if(!query)return !initial||!gifts[i].poster
-   return upgradeMatches(target?i:account().kept[i].id,query)
-  })
+  list=query?ids.filter(i=>upgradeMatches(target?i:kept[i].id,query)):ids
   grid.innerHTML=''
   if(!list.length){
    let message='Ничего не найдено'
-   if(!ids.length&&target)message='Нет подарков дороже. Выбери меньшую сумму или другой подарок.'
+   if(!ids.length&&target)message='Нет целей с шансом 5–75%'
    if(!ids.length&&!target)message=icon('gift')+'<strong>Подарков пока нет</strong>'+btn('tab:1','К кейсам')+btn('fund','Пополнить')
    grid.innerHTML='<div class="up-empty">'+message+'</div>'
   }
@@ -128,7 +232,7 @@ function setupUpgradeList(root,target){
 function showUpgradePicker(target){
  if(!target&&byBalance)return showStakeForm()
  if(!target&&!account().kept.length)return popup('Мои подарки',toCases())
- popup(target?'Цель апгрейда':'Мои подарки','<div class="upgrade-picker">'+
+ popup(target?'Цель апгрейда':'Мои подарки','<div class="upgrade-picker">'+(target?catalogTabs():'')+
   '<input type="search" aria-label="Поиск подарков" placeholder="Название или цена" autocomplete="off">'+
   '<div class="up-scroll"><div class="up-items"></div></div></div>')
  setupUpgradeList(dialog.querySelector('.upgrade-picker'),target)
@@ -144,18 +248,18 @@ function showStakeForm(){
   e.preventDefault()
   const raw=input.value.trim().replace(',','.')
   const amount=Number(raw)
-  if(!/^\d+(\.\d{1,2})?$/.test(raw)||amount<=0||amount>available||amount>=maxUpgradeValue){
-   form.querySelector('small').textContent=amount>available?'Недостаточно GRAM':amount>=maxUpgradeValue?'Нет цели дороже этой суммы':'Введи сумму от 0,01 GRAM с точностью до сотых'
+  if(!/^\d+(\.\d{1,2})?$/.test(raw)||amount<=0||amount>available||amount>upgradeLimit()){
+   form.querySelector('small').textContent=amount>available?'Недостаточно GRAM':amount>upgradeLimit()?'Максимум для этих целей — '+upgradeLimit()+' GRAM':'Введи сумму от 0,01 GRAM с точностью до сотых'
    return
   }
-  dismissModal(dialog,()=>{upgradeAmount=amount;refreshUpgrade(0)})
+  dismissModal(dialog,()=>{upgradeAmount=amount;if(!mult&&!withinOdds(amount,selected[1]))mult=2;refreshUpgrade(0)})
  }
  input.focus()
 }
 function refreshUpgrade(slot){
  if(slot===0){
-  if(mult)selected[1]=upgradeTargets()[0]??null
-  else if(demoValues[selected[1]]<=upgradeStake())selected[1]=null
+  if(mult)selected[1]=nearestTarget()
+  else if(!withinOdds(upgradeStake(),selected[1]))selected[1]=null
  }
  render()
  scrollTo(0,0)
@@ -163,17 +267,20 @@ function refreshUpgrade(slot){
  const pick=main.querySelectorAll('.pick')[slot]
  pick?.animate([{opacity:.55,transform:'scale(.94)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'})
  if(upgradeChance())for(const arc of main.querySelectorAll('.chance-ring circle'))arc.animate([
-  {strokeDasharray:'0 100'},{strokeDasharray:upgradeChance()*50+' 100'}
+  {strokeDasharray:'0 100',strokeDashoffset:-upgradeChance()*50},{strokeDasharray:upgradeChance()*100+' 100',strokeDashoffset:0}
  ],{duration:320,easing:'ease-out'})
 }
 function chooseUpgrade(slot,index){
  const value=slot?index:account().kept[index]
- if(slot&&(!upgradeCatalog.includes(index)||demoValues[index]<=upgradeStake()))return
+ if(slot&&(!activeTargets().includes(index)||(upgradeStake()&&!withinOdds(upgradeStake(),index))))return
  if(!slot&&!value)return
  const apply=()=>{
-  if(!slot){byBalance=false;upgradeAmount=0}
-  selected[slot]=value
-  if(slot)mult=0
+  if(!slot)setUpgradeSource(value,true)
+  else{
+   selected[1]=value
+   mult=0
+   if(byBalance&&!upgradeAmount)defaultStake()
+  }
   refreshUpgrade(slot)
  }
  if(dialog.open)dismissModal(dialog,apply)
@@ -186,14 +293,14 @@ function setUpgradeMultiplier(x){
   if(mult)showUpgradePicker(false)
   return
  }
- selected[1]=mult?upgradeTargets()[0]??null:null
+ selected[1]=mult?nearestTarget():null
  refreshUpgrade(1)
 }
 function runUpgrade(){
  if(upgrading||tab!==2||dialog.open||!demoMode)return
  const chance=upgradeChance(),stake=upgradeStake(),target=selected[1]
  const wallet=account(),index=wallet.kept.indexOf(selected[0])
- if(!chance||!upgradeCatalog.includes(target)||(byBalance?stake>wallet.balance:index<0))return
+ if(!chance||!gifts[target]?.upgradeTarget||(byBalance?stake>wallet.balance:index<0))return
  upgrading=true
  const roll=crypto.getRandomValues(new Uint32Array(1))[0]/4294967296
  // Turns start at twelve o'clock. The lit interval is centered at six.
@@ -217,22 +324,20 @@ function runUpgrade(){
   mult=0
   render()
   haptic(true)
-  popup(won?'Апгрейд удался!':'Апгрейд не удался',
-   '<div class="upgrade-result"><div class="reward-art">'+art(target)+'</div><strong>'+names[target]+'</strong>'+
-   '<p>'+(won?'В инвентаре · '+demoValues[target]+' GRAM':byBalance?'Списано '+stake+' GRAM':'Исходный подарок потрачен')+'</p>'+
-   '<small>Шанс · '+formatChance(chance).replace('<','&lt;')+'</small>'+
-   (won?btn('tab:3','В инвентарь','primary'):'')+btn('again','Ещё раз','primary')+'</div>')
-  if(won&&!motionPref.off&&gifts[target].file){
-   rewardMotion=giftMotion([gifts[target].file])
-   rewardMotion.play(0,dialog.querySelector('.reward-art'))
-   dialog.addEventListener('close',clearGiftMotion,{once:true})
-  }
+  const dial=main.querySelector('.dial')
+  const ring=dial.querySelector('.chance-ring')
+  ring.classList.add(won?'won':'lost')
+  ring.querySelector('strong').textContent=won?'Повезло!':'Неудача'
+  ring.querySelector('.upgrade-pointer').style.transform='rotate('+roll+'turn)'
+  const arc=pointer.parentElement.querySelector('svg')
+  arc.querySelector('circle').getAnimations().forEach(a=>a.cancel())
+  ring.querySelector('svg').replaceWith(arc)
+  setTimeout(()=>{
+   if(dial.isConnected&&!upgrading)dial.outerHTML=upgradeDial()
+  },2300)
  }
  if(motionPref.off)return finish()
  const rotation=pointer.animate([{transform:'rotate(0turn)'},{transform:'rotate('+((fast?2:5)+roll)+'turn)'}],
   {id:'upgrade-roll',duration:fast?950:4200,easing:'cubic-bezier(.15,.55,.13,1)',fill:'forwards'})
- rotation.onfinish=()=>{
-  main.querySelector('.chance-ring').classList.add(won?'won':'lost')
-  setTimeout(finish,motionPref.off?0:fast?220:520)
- }
+ rotation.onfinish=finish
 }

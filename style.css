@@ -152,21 +152,19 @@ main .heart[aria-pressed=true]{background:var(--sheen),#e2f5ff30}
  box-shadow:inset 0 0 0 1px #e5f8ff99,inset 0 1px 4px #cef4ff55,0 0 10px #bdeaff40
 }
 .on .switch::before{transform:translateX(var(--travel));background:#f6fcff;box-shadow:0 0 6px #ebfaff99,0 1px 3px #00102c66}
-.dial{
- mix-blend-mode:screen;
-}
 .dial::before{
+ mix-blend-mode:screen;filter:contrast(1.16);
  content:"";position:absolute;inset:0;background:url(upgrade.webp) 72% 8.67%/143.45% auto;
  --edges:radial-gradient(ellipse 35% 54% at 33% 50%,#000 92%,transparent 100%),
-         radial-gradient(ellipse 24% 38% at 77% 31%,#000 93%,transparent 100%),
-         radial-gradient(ellipse 16% 40% at 71% 53%,#000 89%,transparent 100%);
- -webkit-mask-image:var(--edges);mask-image:var(--edges)
-}
-.dial:has(.live-chance)::before{
- /* Mask only the printed percentage, keeping the original ring and seal. */
+         radial-gradient(ellipse 24% 38% at 77% 31%,#000 78%,transparent 100%),
+         radial-gradient(ellipse 16% 40% at 71% 53%,#000 78%,transparent 100%);
  --cut:radial-gradient(ellipse 24.3% 39.2% at 38.65% 49.8%,transparent 74%,black);
- -webkit-mask-image:var(--cut),var(--edges);mask-image:var(--cut),var(--edges);
- -webkit-mask-composite:source-in,source-over,source-over;mask-composite:intersect,add,add
+ --fade-y:linear-gradient(transparent,#000 3.3%,#000 96.7%,transparent);
+ --fade-x:linear-gradient(to right,transparent,#000 9%,#000 95%,transparent);
+ -webkit-mask-image:var(--fade-y),var(--fade-x),var(--cut),var(--edges);
+ mask-image:var(--fade-y),var(--fade-x),var(--cut),var(--edges);
+ -webkit-mask-composite:source-in,source-in,source-in,source-over,source-over;
+ mask-composite:intersect,intersect,intersect,add,add
 }
 .chance-ring{
  position:absolute;top:49.9%;left:38.65%;width:58.84%;aspect-ratio:1;
@@ -175,10 +173,10 @@ main .heart[aria-pressed=true]{background:var(--sheen),#e2f5ff30}
 .chance-ring svg,.upgrade-pointer{position:absolute;inset:0;width:100%;height:100%}
 .chance-ring svg{filter:drop-shadow(0 0 4px #35ceff)}
 .chance-ring strong{font-size:clamp(22px,9vw,34px);font-size:9.25cqw;letter-spacing:-.04em;font-weight:900;color:#fff;text-shadow:0 0 12px #aee4ff5c}
-.chance-ring:not(.live-chance) strong{visibility:hidden}
 .upgrade-pointer::before{top:11.5%;transform:translateX(-50%) rotate(180deg)}
-.chance-ring.won strong{color:#86ffe6;text-shadow:0 0 16px #2affc7}
-.chance-ring.lost strong{color:#ffb1b8;text-shadow:0 0 16px #ff7387}
+.chance-ring:is(.won,.lost) strong{font-size:7.55cqw}
+.chance-ring.won strong{color:#62ffa1;text-shadow:0 0 12px #00e67485}
+.chance-ring.lost strong{color:#ff5969;text-shadow:0 0 12px #ff204c7d}
 
 /* Symbols */
 .symbol{width:20px;height:20px;flex-shrink:0;overflow:visible;pointer-events:none;transform-origin:50% 50%;
@@ -365,7 +363,6 @@ button.case-card,.empty-gift{
 .free .case-price time{font-size:14px;font-variant-numeric:tabular-nums}
 .free .case-price .symbol{width:16px;height:16px}
 main h1,main>h2,
-body main button:enabled[data-act="fast"]{font-weight:800;letter-spacing:-.015em;color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
 
 .case-card.farm{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round' d='M10 2h4l1 3 3-1 2 2-1 3 3 1v4l-3 1 1 3-2 2-3-1-1 3h-4l-1-3-3 1-2-2 1-3-3-1v-4l3-1-1-3 2-2 3 1ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0'/%3E%3C/svg%3E")}
 
@@ -548,16 +545,16 @@ main dialog.reward-stage .reward-info .reward-bulk button::after{content:none}
  background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none
 }
 #spin-actions .spin-count button::after{content:none}
-#spin-actions [data-act="quick"]{
+#spin-actions [data-act="quick"],main .up-head [data-act="fast"]{
  display:grid;place-items:center;flex:0 0 44px;height:44px;padding:0;border-radius:50%;
  transition:background-color .18s,box-shadow .18s
 }
-.spin-options .symbol{width:23px;height:23px;transition:opacity .18s,filter .18s}
-#spin-actions [data-act="quick"].on{
+.spin-options .symbol,.up-head .symbol{width:23px;height:23px;transition:opacity .18s,filter .18s}
+#spin-actions [data-act="quick"].on,main .up-head [data-act="fast"].on{
  background-color:#ccefff28;
  box-shadow:var(--rim),inset 0 0 0 1px #effaff99,inset 0 0 12px #dcefff35,0 0 9px #bdeaff38
 }
-.spin-options button.on .symbol{filter:drop-shadow(0 0 4px #dff6ffbb)}
+.spin-options button.on .symbol,.up-head button.on .symbol{filter:drop-shadow(0 0 4px #dff6ffbb)}
 #spin-actions :is(.spin-btn,.daily-rule){
  display:flex;align-items:center;justify-content:center;min-height:50px;
  margin:0;padding:8px;color:var(--ice);font-size:15px;font-weight:700;
@@ -948,10 +945,10 @@ main .upgrade-picks .pick.on{display:flex;flex-direction:column;justify-content:
 .upgrade-picks .pick.on .art{width:53px;margin:0 auto 2px}
 .upgrade-picks .pick small{display:block;color:var(--ice);font-size:12px}
 .upgrade-risk{color:#deecff}
-dialog:has(.upgrade-picker,.upgrade-result,.upgrade-money){
+dialog:has(.upgrade-picker,.upgrade-money){
  max-height:84dvh;padding:16px;background:var(--sheen),#0b1c369c;border-radius:26px
 }
-dialog:has(.upgrade-picker,.upgrade-result,.upgrade-money) h2{
+dialog:has(.upgrade-picker,.upgrade-money) h2{
  font-size:18px;text-align:left;line-height:26px;margin:0 36px 16px 3px
 }
 .upgrade-picker input,.upgrade-money input{
@@ -959,15 +956,10 @@ dialog:has(.upgrade-picker,.upgrade-result,.upgrade-money) h2{
  border:1px solid #e8faff4d;border-radius:18px;font:400 16px/1.35 Inter,system-ui,sans-serif
 }
 .upgrade-picker input::placeholder,.upgrade-money input::placeholder{color:#c1d6ea}
-.upgrade-result .reward-art{width:min(52%,24vh);margin:5px auto 16px}
-.upgrade-result .reward-art .art{height:100%}
-.upgrade-result p{font-size:14px;color:#dbefff;margin:6px auto}
-.upgrade-result small{display:block}
 .upgrade-money small{color:#ffced1}
-body dialog .upgrade-result button.primary:enabled,body dialog .upgrade-money button.primary:enabled{
+body dialog .upgrade-money button.primary:enabled{
  color:var(--ice);text-shadow:0 0 9px #dcf4ff77
 }
-.upgrade-result .reward-art{animation:previewIn .32s ease-out}
 
 .up-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
 .up-column{
@@ -1041,3 +1033,34 @@ body main .up-empty button[data-act="tab:1"]:enabled{
  .up-column .up-card b{font-size:11px;gap:2px}
  .up-column .up-card b svg{width:11px}
 }
+
+.up-head{position:relative;display:flex;justify-content:center;align-items:center;height:44px;margin:9px 0 2px}
+.up-head .section-title{margin:0;padding:0}
+main .up-head button[data-act="fast"]{position:absolute;left:0;width:44px}
+.up-head+.dial{margin-top:0}
+main .up-amount{
+ margin:0 0 12px;border-radius:20px;box-shadow:var(--rim);background:linear-gradient(145deg,#edf5ff20,transparent 58%,#b4c1ce0d),#07193777;
+ backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);padding:11px 16px;color:var(--ice)
+}
+main .up-amount>div{display:flex;justify-content:space-between;font-size:13px;font-weight:650}
+.up-amount>div:last-child{font-size:11px;font-weight:500;opacity:.85}
+.up-amount output{font-variant-numeric:tabular-nums;text-shadow:0 0 7px #cdebff80}
+#stake-range{
+ display:block;width:100%;margin:0;height:32px;cursor:pointer;touch-action:pan-y;
+ -webkit-appearance:none;appearance:none;border:0;padding:0;
+ background:linear-gradient(90deg,#effbff var(--fill),#daefff47 var(--fill)) center/100% 4px no-repeat
+}
+#stake-range::-webkit-slider-thumb{-webkit-appearance:none;width:19px;height:19px;border-radius:50%;background:#f5fcff;box-shadow:0 0 9px #bdefff99,0 1px 5px #0006}
+#stake-range::-moz-range-thumb{width:19px;height:19px;border:0;border-radius:50%;background:#f5fcff;box-shadow:0 0 9px #bdefff99,0 1px 5px #0006}
+#stake-range:disabled{opacity:.5;cursor:default}
+.up-kinds{margin:14px 0 10px}
+.up-kinds+.up-columns{margin-top:0}
+body .up-kinds button{font-size:13px;min-height:38px;border-radius:22px}
+.up-card .up-name{
+ display:block;width:100%;font-size:clamp(10px,2.7vw,12px);font-weight:550;line-height:1.16;
+ overflow-wrap:anywhere;white-space:normal;color:var(--ice);margin:2px 0 4px
+}
+.upgrade-picker .up-name{font-size:12px}
+.up-card .up-name+b{margin-top:auto}
+@media(max-width:350px){.up-column .up-card b{font-size:10px;gap:1px}.up-column .up-card b svg{width:10px}}
+.up-card img.art{aspect-ratio:1;object-fit:contain}

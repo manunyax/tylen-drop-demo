@@ -149,7 +149,8 @@ function popup(title,body=''){
  dialog.classList.toggle('inventory-popup',tab===3)
  dialog.setAttribute('aria-label',title)
  dialog.querySelector('article').innerHTML='<h2>'+title+'</h2>'+body
- dialog.showModal()
+ if(!dialog.open)dialog.showModal()
+ dialog.scrollTop=0
  backState()
 }
 // Keep the modal on the top layer until its exit finishes, including Escape and Telegram Back.
@@ -162,7 +163,7 @@ function dismissModal(modal,after,delay=0){
   modal.classList.remove('closing')
   after?.()
  }
- if(motionPref.off||(modal===dialog&&!modal.classList.contains('inventory-popup')))return finish()
+ if(motionPref.off)return finish()
  modal.style.setProperty('--dismiss-delay',delay+'ms')
  modal.classList.add('closing')
  const panel=modal.querySelector('.reward-box')||modal
@@ -240,6 +241,7 @@ function enterScreen(){
  ],{id:'tab-enter',duration:290,easing:'cubic-bezier(.28,.48,.26,1)'}))
 }
 function go(i){
+ if(dialog.open)return dismissModal(dialog,()=>go(i))
  clearTimeout(dailyTick)
  const changed=i!==tab||currentCase!==null
  clearGiftMotion()
@@ -248,7 +250,6 @@ function go(i){
  prize=null
  currentCase=null
  tab=i
- dialog.close()
  render()
  scrollTo(0,0)
  if(changed)enterScreen()
@@ -1175,19 +1176,50 @@ function recordOpening(ids){
 }
 function showHistory(withdrawals=false){
  const controls=['Игры','Выводы'].map((title,i)=>
-  '<button data-act="history:'+i+'" aria-pressed="'+(Boolean(i)===withdrawals)+'" class="'+(Boolean(i)===withdrawals?'on':'')+'">'+title+'</button>'
+  '<button data-act="history:'+i+'" aria-pressed="'+(Boolean(i)===withdrawals)+'">'+title+'</button>'
  ).join('')
  const time=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+ const price=n=>'<b>'+n.toLocaleString('ru-RU',{maximumFractionDigits:2})+' GRAM</b>'
  const rows=withdrawals?'':readHistory().map(({style,at,cost,ids})=>{
   const c=caseList.find(c=>c.style===style)
-  const drops=ids.map(id=>'<li>'+art(id)+'<span>'+names[id]+'</span>'+
-   (gifts[id].file?'<b>'+demoValues[id]+' GRAM</b>':'')+'</li>').join('')
-  return '<li><div><b>'+c.title+(ids.length>1?' ×'+ids.length:'')+'</b><time>'+time.format(at)+'</time></div>'+
-   '<small>Открытие · '+cost+' GRAM</small><ul>'+drops+'</ul></li>'
+  const drops=ids.map(id=>{
+   const gift=gifts[id]
+   const label=gift.file?gift.group+'<small>'+gift.model+'</small>':gift.empty?'Ничего':'На баланс'
+   return '<li>'+art(id)+'<div>'+label+'</div>'+(gift.empty?'':price(demoValues[id]))+'</li>'
+  }).join('')
+  return '<li><div class="history-case"><img loading="lazy" src="'+c.image+'" alt=""><div>'+c.title+
+   (ids.length>1?' ×'+ids.length:'')+'<time>'+time.format(at)+'</time></div>'+
+   '<div class="history-price"><small>Открытие</small>'+price(cost)+'</div></div><ul>'+drops+'</ul></li>'
  }).join('')
- const list=rows?'<ol class="history-list">'+rows+'</ol>':'<p>'+(withdrawals?'Выводов пока нет':'Открытий пока нет')+'</p>'
- popup('История','<div class="history-tabs row">'+controls+'</div>'+list+
-  (demoMode?'<div class="note">'+(withdrawals?'Выводы в демоверсии недоступны':'Последние 50 открытий на этом устройстве')+'</div>':''))
+ const empty='<div class="history-empty">'+icon(withdrawals?'wallet':'gift')+
+  '<strong>'+(withdrawals?'Выводов пока нет':'Открытий пока нет')+'</strong>'+
+  (withdrawals?btn('fund','Пополнить баланс','primary'):btn('tab:1','Перейти к кейсам','primary'))+'</div>'
+ const list=rows?'<ol class="history-list">'+rows+'</ol>':empty
+ const note=withdrawals?'Вывод средств пока недоступен':rows?'Последние 50 открытий':''
+ popup('История','<div class="history-tabs">'+controls+'</div>'+list+(note?'<div class="note">'+note+'</div>':''))
+}
+const supportAddress='support@tylendrop.com'
+function showSupport(){
+ popup('Поддержка','<form class="support-form" method="dialog">'+
+  '<label>Тема<select name="topic"><option>Кейсы и подарки</option><option>Баланс</option><option>Ошибка в приложении</option><option>Другое</option></select></label>'+
+  '<label>Сообщение<textarea required maxlength="600" rows="4" name="message" placeholder="Что произошло и когда?"></textarea></label>'+
+  '<small>Не указывай пароли, коды и ключи кошелька.</small>'+
+  '<button type="submit" class="primary">Открыть почту</button>'+
+  '<p>Проверь и отправь письмо в почтовом приложении. Если оно не открылось, напиши на <a href="mailto:'+supportAddress+'">'+supportAddress+'</a></p></form>')
+ const form=dialog.querySelector('form')
+ const field=form.elements.message
+ field.oninput=()=>field.setCustomValidity('')
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const message=field.value.trim()
+  if(!message){
+   field.setCustomValidity('Опиши свой вопрос')
+   field.reportValidity()
+   return
+  }
+  const subject='ТЮЛЕНЬ DROP — '+form.elements.topic.value
+  location.href='mailto:'+supportAddress+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(message)
+ }
 }
 function profileStats(){
  const history=readHistory()
@@ -1210,14 +1242,16 @@ function profile(){
   '<dl><div><dt>Рефералы</dt><dd>0</dd></div><div><dt>Заработано</dt><dd>0 GRAM</dd></div>'+
   '<div><dt>Объём рефералов</dt><dd>0 GRAM</dd></div></dl>'+
   btn('invite','Пригласить друзей','primary')+'</section>'+
+  '<section class="panel support-card"><img src="support-seal.webp" alt=""><h2>Поддержка</h2>'+
+  btn('support','Задать вопрос','primary')+'</section>'+
   '<footer class="policies">'+btn('terms','Соглашение')+'<span aria-hidden="true">·</span>'+btn('privacy','Конфиденциальность')+'</footer>'
 }
 function showSettings(){
- popup('Настройки','<section class="preferences settings-list">'+
+ popup('Настройки','<section class="preferences settings-list"><div class="demo-block">'+
   '<button data-act="demo" class="demo-toggle'+(demoMode?' on':'')+'" role="switch" aria-checked="'+demoMode+'">'+
-  icon('games')+'Демо<span class="switch" aria-hidden="true"></span></button>'+
-  motionPref.render()+vibration.render()+'</section>'+
-  '<p class="settings-help">В демо можно открывать платные кейсы без пополнения. Баланс и подарки хранятся отдельно.</p>')
+  icon('games')+'<span>Демо</span><span class="switch" aria-hidden="true"></span></button>'+
+  '<p class="settings-help">Кейсы без пополнения. Баланс и подарки в демо хранятся отдельно.</p></div>'+
+  '<div class="effects">'+motionPref.render()+vibration.render()+'</div></section>')
 }
 function showPolicy(id){
  const doc=$('#'+id)
@@ -1252,6 +1286,7 @@ document.addEventListener('click',e=>{
  if(needsTopUp()&&['use','pick','target','source','multi','fast','gifts','balance','sellInventory','resell','confirmInventory','confirmSale'].includes(a))return openTopUp()
  switch(a){
  case 'settings':return showSettings()
+ case 'support':return showSupport()
  case 'terms':case 'privacy':return showPolicy(a)
  case 'demo':return setMode(!demoMode)
  case 'channel':return openChannel()
@@ -1305,7 +1340,7 @@ document.addEventListener('click',e=>{
  case 'pick':if(!i&&byBalance)return preview('Баланс')
  if(!i&&!account().kept.length)return popup('Мои подарки',toCases())
  return popup(i?'Цель апгрейда':'Мои подарки',tiles((i?[0,1,2,3]:account().kept.map(item=>item.id)).filter(j=>j!==selected[1-i]),i?'target':'source'))
- case 'source':case 'target':selected[+(a==='target')]=i;dialog.close();scrollTo(0,0);break
+ case 'source':case 'target':return dismissModal(dialog,()=>{selected[+(a==='target')]=i;scrollTo(0,0);render()})
  case 'balance':case 'gifts':byBalance=a==='balance';selected[0]=null;break
  case 'multi':
   mult=mult===i?0:i
@@ -1313,7 +1348,7 @@ document.addEventListener('click',e=>{
   return
  case 'fast':fast=!fast;return updateOption(b,fast)
  case 'invite':return preview('Пригласить друзей')
- case 'fund':return openTopUp()
+ case 'fund':return dialog.open?dismissModal(dialog,openTopUp):openTopUp()
  }
  render()
 })

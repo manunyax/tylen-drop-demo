@@ -300,8 +300,8 @@ dialog .case-art{max-width:260px;margin:auto}
 body main button.case-card:enabled .case-price svg{opacity:1;filter:drop-shadow(0 0 4px #d5f3ff9c)}
 
 /* Match both the tint and the blurred wallpaper across card collections. */
-body:has(.case-card,.owned,.hero,.referrals) #frost{opacity:.81}
-button.case-card,.empty-gift,.tile.owned,.panel.hero,.panel.referrals{
+body:has(.case-card,.owned,.hero,.referrals,.support-card) #frost{opacity:.81}
+button.case-card,.empty-gift,.tile.owned,.panel.hero,.panel.referrals,.panel.support-card{
  background:linear-gradient(145deg,#edf5ff20,transparent 48%,#b4c1ce0d),rgba(112,121,133,var(--case-tint,.1));
  --frost:blur(15px) saturate(.72);
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)
@@ -317,7 +317,7 @@ button.case-card,.empty-gift{
  -webkit-mask:var(--motif) center/contain no-repeat;mask:var(--motif) center/contain no-repeat
 }
 .case-card::after{left:auto;right:4%;top:42%;width:15%;transform:rotate(24deg);opacity:.78;z-index:-1}
-@media(prefers-contrast:more){button.case-card,.tile.owned,.panel.hero,.panel.referrals{background-color:#202935}}
+@media(prefers-contrast:more){button.case-card,.tile.owned,.panel.hero,.panel.referrals,.panel.support-card{background-color:#202935}}
 .case-card.holiday{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 2 4 11h4l-6 7h20l-6-7h4Z M12 18v4'/%3E%3C/svg%3E")}
 .case-card.ice{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-1-1-4M17 19l-1-4 4-1M4 14l4 1-1 4M17 5l-1 4 4 1'/%3E%3C/svg%3E")}
 .case-card.poor{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M2 7l6 5-6 5ZM8 12h14l-3-4M19 12l3 4M11 8v8M15 9v6'/%3E%3C/svg%3E")}
@@ -759,15 +759,15 @@ main .gear{flex:none;padding:0;width:42px;height:42px;display:grid;place-items:c
 .policies{display:flex;justify-content:center;align-items:center;color:#b6c8dc;gap:2px;text-shadow:0 1px 5px #000}
 body main .policies button[data-act]{padding:10px 6px;min-height:40px;border-radius:10px;font-weight:500;font-size:12px;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:#c2d0e0;text-shadow:0 1px 4px #000}
 dialog .preferences button::after{content:none}
-dialog:has(.policy-copy,.settings-list){padding:17px 16px;text-align:left;background:var(--sheen),#06152cde;max-height:85dvh}
-dialog:has(.policy-copy,.settings-list) h2{font-size:18px;line-height:1.28;margin:0 36px 14px 0}
+dialog:has(.policy-copy){padding:17px 16px;text-align:left;background:var(--sheen),#06152cde;max-height:85dvh}
+dialog:has(.policy-copy) h2{font-size:18px;line-height:1.28;margin:0 36px 14px 0}
 .policy-copy{max-height:60dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:6px;outline-offset:2px}
 .policy-copy a{color:var(--ice);text-underline-offset:3px}
 .policy-copy p,.settings-help{font-size:14px;color:#d9e6f4;line-height:1.5;margin:6px 0 12px}
 .policy-copy h3{margin:17px 0 5px;color:var(--ice);font-size:15px}
 .policy-copy small,.settings-help{font-size:12px;color:#b8cde0}
 .settings-help{margin:8px 0 0}
-dialog[open]:has(.policy-copy,.settings-list){animation:profile-open .2s ease-out}
+body>dialog[open]:not(.inventory-popup){animation:profile-open .2s ease-out}
 @keyframes profile-open{from{opacity:0;transform:translateY(8px) scale(.98)}}
 body main button.primary:disabled,body main button.primary:enabled,body main button.profile-fund:enabled,body button.browse-cases:enabled,
 body main .reward-info .row button:enabled,body main .reward-info .reward-bulk button:enabled{
@@ -797,16 +797,88 @@ body :is(main,dialog) .preferences button+button{border-top:1px solid #e8f4ff26}
 }
 body :is(main,dialog) .preferences .symbol{color:var(--ice)}
 .preferences .switch{--travel:16px;width:38px;height:22px;padding:3px}
-dialog:has(.history-tabs){padding:18px 16px;max-height:86dvh;background:var(--sheen),#081220cc}
-.history-tabs{margin:16px 0}
-.history-tabs button{min-height:38px}
-.history-tabs+p{margin:36px 0;color:var(--ice)}
-.history-list,.history-list ul{margin:0;padding:0;list-style:none;text-align:left}
-.history-list{overflow-y:auto;max-height:50dvh;overscroll-behavior:contain}
-.history-list>li{padding:12px 4px;border-top:1px solid #e3f4ff25}
-.history-list>li>div,.history-list ul li{display:flex;align-items:center;justify-content:space-between;gap:7px}
-.history-list time,.history-list small{font-size:12px;color:#c9d6e8}
-.history-list ul li{margin-top:5px;font-size:12px;overflow-wrap:anywhere}
-.history-list ul li span:not(.art){flex:1}
-.history-list ul li b{flex:none;color:var(--ice)}
-.history-list .art{width:36px;flex:none;margin:0}
+
+/* Profile sheets */
+.support-card{position:relative;isolation:isolate;padding:16px 38% 16px 16px}
+.support-card img{position:absolute;height:92%;width:35%;right:3%;bottom:3%;object-fit:contain}
+.support-card h2{color:var(--ice);font-size:18px;margin:0}
+.support-card button{font-size:14px}
+body>dialog:has(.settings-list,.history-tabs,.support-form){
+ --frost:blur(25px) saturate(135%);
+ max-height:88dvh;padding:17px 14px 14px;border-radius:28px;text-align:left;
+ background:radial-gradient(ellipse 96% 65% at 0 -12%,#c9eeff43,transparent),
+ linear-gradient(140deg,#c1d9ff13,#0f24451c 55%,#a2dbff14),#0b172e80;
+ border:1px solid #def2ff52;box-shadow:var(--rim),inset 0 1px 0 #fff4,0 16px 60px #01061980
+}
+body>dialog:has(.settings-list,.history-tabs,.support-form)::backdrop{
+ background:#020b1a69;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)
+}
+body>dialog:has(.settings-list,.history-tabs,.support-form) h2{
+ font-size:20px;line-height:26px;margin:0 40px 16px 5px;color:var(--ice);
+ letter-spacing:-.4px;text-shadow:0 0 10px #d8f6ff44
+}
+body>dialog:has(.settings-list,.history-tabs,.support-form) #close{right:12px;top:11px}
+.settings-list .demo-block,.settings-list .effects,.history-list>li,.history-empty{
+ border-radius:20px;background:var(--sheen),#0a1d3d47;box-shadow:var(--rim),inset 0 0 0 1px #e6f4ff20
+}
+.settings-list .demo-block{padding:4px 13px 14px;margin-bottom:10px}
+.settings-list .effects{padding:3px 13px}
+body dialog .settings-list button[data-act]{min-height:55px;gap:10px;font-size:clamp(13px,3.8vw,15px)}
+body dialog .settings-list button .symbol{
+ width:32px;height:32px;border-radius:11px;padding:6px;box-shadow:var(--rim);background:var(--sheen),#e2f5ff10
+}
+body dialog .settings-list button.on .symbol{background-color:#b9ecff36}
+.settings-list .settings-help{font-size:13px;margin:0 3px;color:#d4e5f6}
+.settings-list .switch{flex:none}
+.history-tabs{
+ display:flex;position:relative;isolation:isolate;padding:4px;border-radius:28px;
+ box-shadow:var(--rim);background:#03132b46;margin:0 0 12px
+}
+body dialog .history-tabs button{
+ flex:1;padding:9px 0;border-radius:24px;font-size:14px;box-shadow:none;background:none;
+ -webkit-backdrop-filter:none;backdrop-filter:none
+}
+.history-tabs button:not([aria-pressed=true])::after{content:none}
+body dialog .history-tabs button[aria-pressed=true]{
+ background:var(--sheen),#d9f3ff26;box-shadow:var(--rim),inset 0 0 12px #eefcff20;
+ text-shadow:0 0 9px #dcf4ff77;color:var(--ice)
+}
+.history-list,.history-list ul{margin:0;padding:0;list-style:none}
+.history-list{max-height:min(53dvh,460px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b4d7f44d transparent}
+.history-list>li{padding:12px;margin:1px 2px 10px}
+.history-list>li:last-child{margin-bottom:2px}
+.history-case,.history-list ul li{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere;font-weight:650;font-size:13px}
+.history-case{padding-bottom:10px;border-bottom:1px solid #def2ff29;font-size:15px}
+.history-case img{width:42px;height:42px;object-fit:contain}
+.history-list small,.history-list time{display:block;font-size:12px;font-weight:500;color:#c6d9eb;margin-top:2px}
+.history-price{margin-left:auto;text-align:right}
+.history-price small{margin:0 0 2px}
+.history-list b{font-size:12px;color:var(--ice);font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto}
+.history-list ul li{margin-top:10px}
+.history-list .art{width:40px;height:auto;aspect-ratio:1;object-fit:contain;flex:none;margin:0}
+.history-empty{text-align:center;padding:22px 12px 12px}
+.history-empty>.symbol{display:block;width:40px;height:40px;margin:0 auto 10px}
+.history-empty strong{font-size:15px}
+body dialog :is(.history-empty,.support-form) button.primary:enabled{color:var(--ice);text-shadow:0 0 9px #dcf4ff70;background:var(--sheen),#b9e6ff1a}
+dialog:has(.history-tabs) .note{margin:12px 0 0;font-size:11px;color:#d6e5f4}
+.support-form label{display:block;margin-top:12px;color:var(--ice);font-size:14px;font-weight:650}
+.support-form select,.support-form textarea{
+ display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #e8faff4d;border-radius:16px;
+ background:#08173466;box-shadow:var(--rim);color:var(--ice);font:400 16px/1.35 Inter,system-ui,sans-serif
+}
+.support-form select{
+ appearance:none;-webkit-appearance:none;padding-right:32px;
+ background-image:linear-gradient(45deg,transparent 48%,#e0f6ff 50% 70%,transparent 72%),linear-gradient(-45deg,transparent 48%,#e0f6ff 50% 70%,transparent 72%);
+ background-position:right 19px center,right 14px center;background-size:6px 6px;background-repeat:no-repeat
+}
+.support-form option{background:#15263e}
+.support-form textarea{resize:vertical;min-height:84px;max-height:28dvh}
+.support-form textarea::placeholder{color:#c6dbecb8}
+.support-form :is(textarea,select):focus{outline:1px solid var(--ice)}
+.support-form p,.support-form small{display:block;color:#d3e2f4;font-size:12px;line-height:1.45;margin:10px 3px 0}
+.support-form a{color:var(--ice);overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+@media(max-width:355px){
+ .history-case,.history-list ul li{gap:6px;font-size:12px}
+ .history-list small,.history-list b,.history-list time{font-size:11px}
+ .history-list .art,.history-case img{width:32px}
+}

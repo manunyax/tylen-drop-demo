@@ -40,7 +40,8 @@ p,small,.muted{color:#a7afc1;line-height:1.55}.center{text-align:center}.row>*{f
 .tile>button:first-child{width:100%;background:none;font-size:14px;padding:4px 4px 14px}
 .art{display:block;width:90%;max-width:210px;aspect-ratio:1.08;margin:auto;background:url(items.webp) var(--x) var(--y)/259.94% auto;mask-image:radial-gradient(ellipse closest-side,#000 76%,transparent 103%)}
 .filters{margin:12px 0}.filters button{border-radius:24px}
-.dial{width:min(90%,340px);aspect-ratio:656/407;margin:12px auto;position:relative;left:8%;container-type:inline-size}
+.up-head,.dial{--dial-width:min(90%,340px);--dial-offset:8%;--ring-center:38.65%}
+.dial{width:var(--dial-width);aspect-ratio:656/407;margin:12px auto;position:relative;left:var(--dial-offset);container-type:inline-size}
 .pick .art{width:65px}.note{font-size:12px;text-align:center;margin:15px 0;color:#8f99ab}
 html.no-motion,html.no-motion *,html.no-motion *::before,html.no-motion *::after,html.no-motion dialog::backdrop{
  animation:none!important;transition:none!important;scroll-behavior:auto!important
@@ -167,7 +168,7 @@ main .heart[aria-pressed=true]{background:var(--sheen),#e2f5ff30}
  -webkit-mask-image:var(--dial-art);mask-image:var(--dial-art)
 }
 .chance-ring{
- position:absolute;top:49.9%;left:38.65%;width:58.84%;aspect-ratio:1;
+ position:absolute;top:49.9%;left:var(--ring-center);width:58.84%;aspect-ratio:1;
  transform:translate(-50%,-50%);display:grid;place-items:center
 }
 .chance-ring svg,.upgrade-pointer{position:absolute;inset:0;width:100%;height:100%}
@@ -1073,7 +1074,11 @@ dialog:has(.up-empty-actions) p{
 }
 
 .up-head{position:relative;display:flex;justify-content:center;align-items:center;height:44px;margin:9px 0 2px}
-.up-head .section-title{margin:0;padding:0}
+.up-head .section-title{
+ margin:0;padding:0;pointer-events:none;text-align:center;
+ position:relative;width:var(--dial-width);left:var(--dial-offset);
+ transform:translateX(calc(var(--ring-center) - 50%))
+}
 main .up-head button[data-act="fast"]{position:absolute;left:0;width:44px}
 .up-head+.dial{margin-top:0}
 main .up-amount{

@@ -45,11 +45,11 @@ const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
 const art=i=>i>=4?rewardArt(i):'<span class="art" style="--x:'+(i%2?89:12)+'%;--y:'+(i<2?24:56.2)+'%"></span>'
 const note=()=>demoMode?'<div class="note">Демо · без реальных операций</div>':''
 function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||currentCase!==null||tab!==startTab?'show':'hide']()}
-function openChannel(){
+function openChannel(url=channelUrl){
  if(tg?.isVersionAtLeast('6.1')&&tg.openTelegramLink){
-  try{return tg.openTelegramLink(channelUrl)}catch{}
+  try{return tg.openTelegramLink(url)}catch{}
  }
- window.open(channelUrl,'_blank','noopener,noreferrer')
+ window.open(url,'_blank','noopener,noreferrer')
 }
 function haptic(reveal=false){
  if(vibration.off)return
@@ -1208,13 +1208,38 @@ function showHistory(){
  const withdrawals=empty('wallet','Выводов пока нет','fund','Пополнить баланс')
  popup('История','<div class="history-tabs">'+controls+'</div><div class="history-panes">'+
   '<div id="history-0">'+games+'</div>'+
-  '<div id="history-1" inert>'+withdrawals+'<div class="note">Вывод средств пока недоступен</div></div></div>')
+  '<div id="history-1" inert>'+withdrawals+'</div></div>')
+}
+const referralCount=()=>{
+ const count=new URLSearchParams(location.search).get('refs')
+ return /^\d{1,9}$/.test(count)?Number(count):'—'
+}
+function showInvite(){
+ const id=tg?.initDataUnsafe?.user?.id
+ if(!Number.isSafeInteger(id)||id<=0)return popup('Пригласить друзей','<p>Открой приложение в Telegram, чтобы получить персональную ссылку.</p>'+btn('launchBot','Открыть бота','primary'))
+ const link='https://t.me/gudvweyurwetest_bot?start=ref_'+id
+ popup('Пригласить друзей','<section class="invite-panel"><p>Друг засчитывается при первом запуске бота по твоей ссылке. После запуска пополнений бонус составит 5% от каждого подтверждённого депозита друга.</p>'+
+  '<input readonly aria-label="Ссылка для друга" value="'+link+'">'+
+  '<small>Ссылка содержит твой Telegram ID. Для обновления счётчика отправь боту /start и открой приложение из нового сообщения.</small>'+
+  btn('copyInvite','Скопировать ссылку')+btn('shareInvite',icon('telegram')+' Поделиться','primary')+'</section>')
+ const input=dialog.querySelector('.invite-panel input')
+ input.onclick=()=>input.select()
+}
+async function copyInvite(button){
+ const input=dialog.querySelector('.invite-panel input')
+ try{
+  await navigator.clipboard.writeText(input.value)
+  button.textContent='Ссылка скопирована'
+ }catch{
+  input.focus();input.select()
+  button.textContent='Скопируй выделенную ссылку'
+ }
 }
 function showSupport(){
  popup('Поддержка','<form class="support-form" method="dialog">'+
   '<label>Тема<select name="topic"><option>Кейсы и подарки</option><option>Баланс</option><option>Ошибка в приложении</option><option>Другое</option></select></label>'+
   '<label>Сообщение<textarea required maxlength="600" rows="4" name="message" placeholder="Что произошло и когда?"></textarea></label>'+
-  '<small>Тестовая форма. Сообщение не попадёт в поддержку.</small>'+
+  '<small>Не указывай пароли, коды и ключи кошелька.</small>'+
   '<button type="submit" class="primary" aria-live="polite">Отправить</button></form>')
  const form=dialog.querySelector('form')
  const field=form.elements.message
@@ -1237,7 +1262,7 @@ function showSupport(){
   const confirm=()=>{
    if(!dialog.open||!form.isConnected||dialog.classList.contains('closing'))return
    form.innerHTML='<div class="support-done" role="status"><img src="support-seal.webp" alt="">'+
-    '<strong>Тестовая отправка завершена</strong><p>Сообщение никуда не отправлено.</p></div>'+
+    '<strong>Обращение подготовлено</strong><p>Доставка в поддержку пока не подключена.</p></div>'+
     '<button type="button" class="primary">Готово</button>'
    const done=form.querySelector('button')
    done.onclick=()=>dismissModal(dialog)
@@ -1264,8 +1289,8 @@ function profile(){
   btn('history',icon('history')+'История игр и выводов','with-arrow')+
   btn('channel',icon('telegram')+'Telegram-канал','with-arrow')+'</section>'+
   '<section class="panel referrals">'+cardPattern+'<img src="free-heart.webp" alt=""><h2>Реферальная программа</h2>'+
-  '<dl><div><dt>Рефералы</dt><dd>0</dd></div><div><dt>Заработано</dt><dd>0 GRAM</dd></div>'+
-  '<div><dt>Объём рефералов</dt><dd>0 GRAM</dd></div></dl>'+
+  '<dl><div><dt>Рефералы</dt><dd>'+referralCount()+'</dd></div><div><dt>Заработано</dt><dd>0 GRAM</dd></div>'+
+  '<div><dt>Бонус с пополнений</dt><dd>5%</dd></div></dl>'+
   btn('invite','Пригласить друзей','primary')+'</section>'+
   '<section class="panel support-card">'+cardPattern+'<img src="support-seal.webp" alt=""><h2>Поддержка</h2>'+
   btn('support','Задать вопрос','primary')+'</section>'+
@@ -1373,7 +1398,10 @@ document.addEventListener('click',e=>{
   b.parentElement.querySelectorAll('button').forEach(el=>updateOption(el,el.dataset.act==='multi:'+mult))
   return
  case 'fast':fast=!fast;return updateOption(b,fast)
- case 'invite':return preview('Пригласить друзей')
+ case 'invite':return showInvite()
+ case 'launchBot':return openChannel('https://t.me/gudvweyurwetest_bot')
+ case 'copyInvite':return copyInvite(b)
+ case 'shareInvite':return openChannel('https://t.me/share/url?url='+encodeURIComponent(dialog.querySelector('.invite-panel input').value)+'&text='+encodeURIComponent('Загляни в ТЮЛЕНЬ DROP!'))
  case 'fund':return dialog.open?dismissModal(dialog,openTopUp):openTopUp()
  }
  render()

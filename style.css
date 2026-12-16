@@ -820,21 +820,21 @@ body :is(main,dialog) .preferences .symbol{color:var(--ice)}
 .support-card img{position:absolute;height:92%;width:35%;right:3%;bottom:3%;object-fit:contain}
 .support-card h2{color:var(--ice);font-size:18px;margin:0}
 .support-card button{font-size:14px}
-body>dialog:has(.settings-list,.history-tabs,.support-form){
+body>dialog:has(.settings-list,.history-tabs,.support-form,.invite-panel){
  --frost:blur(25px) saturate(135%);
  max-height:88dvh;padding:17px 14px 14px;border-radius:28px;text-align:left;
  background:radial-gradient(ellipse 96% 65% at 0 -12%,#c9eeff43,transparent),
  linear-gradient(140deg,#c1d9ff13,#0f24451c 55%,#a2dbff14),#0b172e80;
  border:1px solid #def2ff52;box-shadow:var(--rim),inset 0 1px 0 #fff4,0 16px 60px #01061980
 }
-body>dialog:has(.settings-list,.history-tabs,.support-form)::backdrop{
+body>dialog:has(.settings-list,.history-tabs,.support-form,.invite-panel)::backdrop{
  background:#020b1a69;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)
 }
-body>dialog:has(.settings-list,.history-tabs,.support-form) h2{
+body>dialog:has(.settings-list,.history-tabs,.support-form,.invite-panel) h2{
  font-size:20px;line-height:26px;margin:0 40px 16px 5px;color:var(--ice);
  letter-spacing:-.4px;text-shadow:0 0 10px #d8f6ff44
 }
-body>dialog:has(.settings-list,.history-tabs,.support-form) #close{right:12px;top:11px}
+body>dialog:has(.settings-list,.history-tabs,.support-form,.invite-panel) #close{right:12px;top:11px}
 .settings-list .demo-block,.settings-list .effects,.history-list>li,.history-empty{
  border-radius:20px;background:var(--sheen),#0a1d3d47;box-shadow:var(--rim),inset 0 0 0 1px #e6f4ff20
 }
@@ -914,3 +914,21 @@ dialog:has(.history-tabs) .note{margin:12px 0 0;font-size:11px;color:#d6e5f4}
  .history-list small,.history-list b,.history-list time{font-size:11px}
  .history-list .art,.history-case img{width:32px}
 }
+
+body>dialog:has(.settings-list,.support-form,.invite-panel){
+ --frost:blur(19px) saturate(155%);
+ background:radial-gradient(ellipse 75% 48% at 0 0,#e2f5ff42,transparent),
+ radial-gradient(ellipse 65% 58% at 100% 100%,#88d7ff32,transparent),
+ linear-gradient(135deg,#bedcff17,transparent 52%,#deeeff0a),#09193563;
+ border-color:#def4ff75;box-shadow:inset 0 1px 1px #fff7,inset 0 -1px 2px #cef1ff44,inset 0 0 22px #def7ff12,0 16px 48px #02071166
+}
+body>dialog:has(.settings-list,.support-form,.invite-panel)::backdrop{background:#02091c50}
+.settings-list .demo-block,.settings-list .effects,.support-form :is(select,textarea),.invite-panel input{
+ background-color:#cfeaff0c;box-shadow:var(--rim),inset 0 0 12px #dcefff14,inset 0 1px 1px #ffffff38
+}
+.support-form textarea::placeholder{color:#d8e6f4}
+.invite-panel p,.invite-panel small{display:block;color:#e3efff;font-size:14px;line-height:1.45;margin:10px 0}
+.invite-panel small{font-size:12px}
+.invite-panel input{width:100%;padding:12px;border-radius:16px;border:1px solid #fff4;color:var(--ice);font-size:16px;user-select:text;-webkit-user-select:text}
+.invite-panel button{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:10px}
+.invite-panel .symbol{width:18px;height:18px}

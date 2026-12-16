@@ -308,10 +308,10 @@ const caseList=[
  {title:'Рыбак',image:'fisher-gifts.webp',style:'fisher',price:10},
  {title:'Вор',image:'thief-gifts.webp',style:'thief',price:10},
  {title:'Ледяной',image:'ice-short.webp',style:'ice',price:10},
- {title:'Бедный',image:'poor-traveler.webp',style:'poor',price:5,currency:'GRAM'},
- {title:'Сластёна',image:'sweet-case.webp',style:'sweet',price:4},
- {title:'Соня',image:'dream-case.webp',style:'dream',price:5},
  {title:'Счастливчик',image:'lucky-case.webp',style:'lucky',price:8},
+ {title:'Бедный',image:'poor-traveler.webp',style:'poor',price:5,currency:'GRAM'},
+ {title:'Соня',image:'dream-case.webp',style:'dream',price:5},
+ {title:'Сластёна',image:'sweet-case.webp',style:'sweet',price:4},
  {title:'Фарм',image:'farm-v1.png',style:'farm',price:0.1}
 ]
 const caseArt=c=>'<img class="case-art" decoding="async" loading="lazy" src="'+c.image+'" alt="">'

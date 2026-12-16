@@ -742,7 +742,7 @@ main .identity{display:flex;align-items:center;gap:12px}
 .identity small{font-size:11px;letter-spacing:.13em;font-weight:700;color:#c3d6e8}
 #user{font-size:clamp(16px,4.7vw,19px);margin:3px 0 0;letter-spacing:-.03em}
 main .gear{flex:none;padding:0;width:42px;height:42px;display:grid;place-items:center}
-.gear .symbol{width:23px;height:23px}
+main .gear .symbol{display:block;width:24px;height:24px;margin:0;transform:none}
 #profile-stats{margin-top:15px;padding-top:14px;border-top:1px solid #e8f4ff26;text-align:center}
 .profile-metrics{display:grid;grid-template-columns:1fr 1fr;align-items:center}
 .profile-metrics>div{font-size:clamp(11px,3.35vw,13px);font-weight:550;color:#d4e4f2}

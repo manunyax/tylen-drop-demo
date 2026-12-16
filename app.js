@@ -40,7 +40,7 @@ const tabIcons = ['games','gift','up','bag']
 $('#close').innerHTML=icon('close')
 $('#channel').innerHTML=icon('telegram')
 const names=['Plush Pepe','Durov’s Cap','Heart Locket','Diamond Ring']
-const startTab=1
+const startTab=0
 let tab=startTab,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBalance=false,mult=0
 const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
 const note=()=>demoMode?'<div class="note">Демо · без реальных операций</div>':''
@@ -266,10 +266,8 @@ function render(){
  bar.children[tab]?.setAttribute('aria-current','page')
  main.innerHTML=[home,cases,upgrade,inventory,profile][tab]()
  if(tab===2)main.querySelectorAll('.up-column').forEach(column=>setupUpgradeList(column,column.dataset.list==='target'))
- if(tab===1){
-  setupCategories()
-  refreshDaily()
- }
+ if(tab===1)setupCategories()
+ if(tab===0||tab===1)refreshDaily()
  trackGlass()
  const user=tg?.initDataUnsafe?.user
  const label=user?.username?'@'+user.username:user?.first_name||'@polar_guest'
@@ -513,10 +511,15 @@ function refreshDaily(){
  if(document.hidden)return
  const badge=$('.case-card.free .case-price')
  const button=isDaily()&&!rolling&&prize===null?$('.spin-btn'):null
- if(!badge&&!button)return
+ const promo=$('.daily-banner')
+ if(!badge&&!button&&!promo)return
  const left=Math.max(0,dailyUntil-Date.now())
  const seconds=Math.ceil(left/1000)
  const time=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+ if(promo){
+  promo.querySelector('time').textContent=left?'Через '+time:'Раз в 24 часа'
+  promo.querySelector('.daily-cta').textContent=left||dailyCheck?'К кейсу':'Открыть кейс'
+ }
  if(badge){
   if(left){
    if(!badge.querySelector('time'))badge.innerHTML=icon('history')+'<time></time>'
@@ -1047,7 +1050,12 @@ function showHeart(button,on){
   {transform:'scale(.72)'},{transform:'scale(1.22)',offset:.44},{transform:'scale(1)'}
  ],{id:'favorite',duration:300,easing:'ease-out'})
 }
-function home(){return ''}
+function home(){
+ const index=caseList.findIndex(c=>c.style==='free')
+ return btn('case:'+index,
+  '<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'+
+  '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span>','daily-banner')
+}
 function inventoryTile(index){
  const i=account().kept[index].id
  const details='<div class="owned-details">'+art(i)+giftLabel(gifts[i])+'</div>'
@@ -1173,7 +1181,7 @@ function sellOwned(index){
 function back(){
  if(upgrading||$('.reward-stage'))return
  if(dialog.open)return dismissModal(dialog)
- go(startTab)
+ go(currentCase!==null?tab:startTab)
 }
 // Only demo history persists locally. The result picker mutates its IDs.
 const historyKey=()=> 'tylen.history.v1.'+(tg?.initDataUnsafe?.user?.id||'guest')

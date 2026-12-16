@@ -1130,3 +1130,21 @@ body main .up-column .up-kinds button.on{
 .up-card .up-name+b{margin-top:auto}
 @media(max-width:350px){.up-column .up-card b{font-size:10px;gap:1px}.up-column .up-card b svg{width:10px}}
 .up-card img.art{aspect-ratio:1;object-fit:contain}
+
+/* Home · daily gift */
+body main button.daily-banner{
+ display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+ width:100%;margin:18px 0 0;padding:14px 5%;aspect-ratio:2.43;min-height:135px;
+ text-align:left;border-radius:22px;overflow:hidden;
+ background:linear-gradient(90deg,#0216439c,#031d5226 50%,transparent 68%),url("daily-gift.webp") 45% center/cover no-repeat,#082553;
+ box-shadow:inset 0 0 0 1px #bdefff5c,inset 0 2px 6px #b5ebff22,0 6px 16px #0003
+}
+.daily-when{display:flex;align-items:center;gap:5px;color:#a6eaff;font-size:12px;font-weight:720;font-variant-numeric:tabular-nums}
+.daily-when svg{height:15px;width:15px}
+.daily-banner strong{margin:6px 0 12px;color:white;font-size:clamp(20px,6.7vw,28px);line-height:1;letter-spacing:-.04em;font-weight:850;text-shadow:0 2px 6px #00133e80}
+.daily-cta{display:flex;align-items:center;gap:10px;padding:8px 15px;border-radius:24px;
+ font-size:13px;font-weight:800;color:#052552;text-shadow:none;background:linear-gradient(#fff,#a6eaff);
+ box-shadow:inset 0 0 0 1px #fff9,0 0 15px #43cbff5c}
+.daily-cta::after{content:"";width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;border-width:2px 2px 0 0}
+.daily-banner:active .daily-cta{background:white}
+@media(max-width:350px){.daily-cta{padding-inline:11px;font-size:12px}}

@@ -33,22 +33,35 @@
 <template id="dial-art">
  <svg class="dial-art" viewBox="203 109 656 407" aria-hidden="true">
   <defs>
-   <radialGradient id="dial-glass">
-    <stop offset="82%" stop-color="#214682" stop-opacity=".38"/>
-    <stop offset="93%" stop-color="#235696" stop-opacity=".53"/>
-    <stop offset="100%" stop-color="#44bfff" stop-opacity=".43"/>
-   </radialGradient>
-   <linearGradient id="dial-rim" x1="0" y1="0" x2=".7" y2="1">
-    <stop stop-color="#fff"/><stop offset=".45" stop-color="#76e7ff"/><stop offset=".73" stop-color="#48bfff"/><stop offset="1" stop-color="#82ecff"/>
+   <linearGradient id="ice-rim" x1=".2" y1="0" x2=".8" y2="1">
+    <stop stop-color="#f6ffff"/><stop offset=".18" stop-color="#58cbff"/>
+    <stop offset=".36" stop-color="#356aca"/><stop offset=".55" stop-color="#e4ffff"/>
+    <stop offset=".72" stop-color="#409cdf"/><stop offset=".87" stop-color="#73ecff"/><stop offset="1" stop-color="#edfaff"/>
    </linearGradient>
-   <filter id="rim-glow" x="-14%" y="-14%" width="128%" height="128%" color-interpolation-filters="sRGB">
-    <feGaussianBlur stdDeviation="3" result="edgeLight"/>
-    <feGaussianBlur stdDeviation="9" result="halo"/>
-    <feMerge>
-     <feMergeNode in="halo"/><feMergeNode in="edgeLight"/>
-     <feMergeNode in="SourceGraphic"/>
-    </feMerge>
-   </filter>
+   <radialGradient id="ice-depth">
+    <stop stop-color="#10255b"/><stop offset=".72" stop-color="#071945"/>
+    <stop offset=".94" stop-color="#0c326a"/><stop offset="1" stop-color="#156193"/>
+   </radialGradient>
+   <linearGradient id="ice-glint" x2="0" y2="1">
+    <stop stop-color="#bcfaff" stop-opacity=".85"/><stop offset="1" stop-color="#498bed" stop-opacity=".04"/>
+   </linearGradient>
+   <clipPath id="ice-face"><circle r="144"/></clipPath>
+   <g id="ice-sector" opacity=".74">
+    <path d="M0 -191 A191 191 0 0 1 135 -135 L116 -116 A164 164 0 0 0 0 -164Z" fill="#19559d"/>
+    <path d="M0 -191 A191 191 0 0 1 73 -176 L38 -160Z" fill="#bbfaff" opacity=".58"/>
+    <path d="M0 -191 L38 -160 A164 164 0 0 0 0 -164Z" fill="#49b4fe" opacity=".63"/>
+    <path d="M73 -176 L38 -160 L102 -128Z" fill="#448aec"/>
+    <path d="M73 -176 A191 191 0 0 1 135 -135 L102 -128Z" fill="#77dfff" opacity=".68"/>
+    <path d="M135 -135 L102 -128 L116 -116Z" fill="#d2fbff" opacity=".73"/>
+    <path d="M0 -191 L38 -160 L73 -176 L102 -128 L135 -135" stroke="#dcffff" opacity=".4" stroke-width="1.5"/>
+   </g>
+   <g id="ice-quarter">
+    <use href="#ice-sector"/><use href="#ice-sector" transform="rotate(45)"/>
+    <path d="M0 -198 11 -178 0 -159 -11 -178Z" fill="#174c9c" stroke="#c7fcff" stroke-width="2"/>
+    <path d="M0 -194 7 -178 0 -164 -7 -178Z" fill="#92f5ff"/>
+    <path d="M0 -194 0 -164 -7 -178Z" fill="#fff"/>
+   </g>
+   <path id="ice-star" d="M0 -17 Q1 -1 15 0 Q1 1 0 17 Q-1 1 -15 0 Q-1 -1 0 -17" fill="#f3ffff"/>
    <clipPath id="seal-outline">
     <path d="M642 211 Q650 197 656 192 C652 177 674 153 690 143 Q718 130 756 138
      Q755 126 769 126 Q773 117 784 124 Q792 116 800 125 Q810 123 814 134
@@ -62,13 +75,28 @@
    </clipPath>
   </defs>
   <g fill="none" transform="translate(456.55 312.1)">
-   <circle r="176.5" stroke="url(#dial-glass)" stroke-width="31"/>
-   <circle r="161" stroke="#90d5ff" stroke-opacity=".28" stroke-width="1.6"/>
-   <g filter="url(#rim-glow)">
-    <circle r="192" stroke="url(#dial-rim)" stroke-width="3.3"/>
-    <path stroke="#baf4ff" stroke-width="3.4" stroke-linecap="round" d="M0 -166v-13 M83 -143.76l6.5 -11.26 M143.76 -83l11.26 -6.5 M166 0h13 M143.76 83l11.26 6.5 M83 143.76l6.5 11.26 M0 166v13 M-83 143.76l-6.5 11.26 M-143.76 83l-11.26 6.5 M-166 0h-13 M-143.76 -83l-11.26 -6.5 M-83 -143.76l-6.5 -11.26"/>
-    <path fill="#f3fdff" d="M290 134C292 163 293 164 321 166C293 168 292 169 290 198C288 169 287 168 259 166C287 164 288 163 290 134" transform="translate(-456.55 -312.1)"/>
+   <circle r="193" stroke="#52caff" stroke-width="17" opacity=".065"/>
+   <circle r="193" stroke="#52caff" stroke-width="10" opacity=".14"/>
+   <circle r="169" stroke="#071d4c" stroke-width="46"/>
+   <circle r="192" stroke="url(#ice-rim)" stroke-width="5"/>
+   <use href="#ice-quarter"/><use href="#ice-quarter" transform="rotate(90)"/>
+   <use href="#ice-quarter" transform="rotate(180)"/><use href="#ice-quarter" transform="rotate(270)"/>
+   <circle r="188" stroke="url(#ice-rim)" stroke-width="5" opacity=".44"/>
+   <circle r="165" stroke="url(#ice-rim)" stroke-width="3"/>
+   <circle r="154" stroke="#5379af" stroke-width="12" opacity=".4"/>
+   <circle r="145" fill="url(#ice-depth)" fill-opacity=".34" stroke="#97e8ff" stroke-opacity=".48" stroke-width="2"/>
+   <g clip-path="url(#ice-face)">
+    <path d="M-154 89 -113 52 -98 65 -81 49 -46 85 -11 61 24 92 70 53 89 66 111 42 150 85 V158 H-154Z" fill="url(#ice-glint)" opacity=".25"/>
+    <path d="M-142 70 -76 100 -49 75 0 112 31 94 52 103 110 64 150 84 V159 H-150Z" fill="#4aafff" opacity=".24"/>
+    <path d="M-140 104 Q-80 95 -9 114 T134 83 V150 H-140Z" fill="#86faff" opacity=".14"/>
+    <path d="M-129 -68 Q-65 -176 76 -128 Q-57 -130 -129 -30Z" fill="url(#ice-glint)" opacity=".2"/>
+    <use href="#ice-star" transform="translate(0 -79) scale(.86)"/>
+    <path d="M-52 -79H-18M18 -79H52" stroke="#8bebff" stroke-width="1.7" opacity=".6"/>
+    <path d="M-93 -44h.1M-67 -90h.1M67 -55h.1M88 -80h.1M33 -109h.1M-24 -104h.1" stroke="#ccfaff" stroke-width="4" stroke-linecap="round" opacity=".75"/>
    </g>
+   <use href="#ice-star" transform="translate(-138 -133) scale(1.7)"/>
+   <use href="#ice-star" transform="translate(-169 -109) scale(.62)"/>
+   <use href="#ice-star" transform="translate(115 154)"/>
   </g>
   <image href="upgrade.webp" width="941" height="1674" clip-path="url(#seal-outline)"/>
  </svg>

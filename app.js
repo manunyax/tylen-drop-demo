@@ -827,10 +827,10 @@ const cardPattern='<span class="case-pattern" aria-hidden="true"><i></i><i></i><
 const colorCases=new Set(['mono','red','pink','blue','green','violet'])
 let caseFilter='all'
 const caseFilters=[
- ['all','Все',()=>true],
- ['saved','Избранные',c=>savedCases.has(c.style)],
- ['theme','Тематические',c=>!colorCases.has(c.style)],
- ['color','Цветные',c=>colorCases.has(c.style)],
+ ['all','Все кейсы',()=>true],
+ ['saved','Избранное',c=>savedCases.has(c.style)],
+ ['theme','По темам',c=>!colorCases.has(c.style)],
+ ['color','По цвету',c=>colorCases.has(c.style)],
  ['cheap','Дешёвые',c=>c.price>0&&c.price<=10],
  ['costly','Дорогие',c=>c.price>=45]
 ]
@@ -873,7 +873,7 @@ function caseCards(){
   const card=btn('case:'+i,cardPattern+caseArt(c)+'<span class="case-name">'+c.title+'</span><span class="case-price">'+c.price+gram+'</span>','case-card '+c.style)
   return '<div class="case-entry'+(c.style==='free'?' wide':'')+'">'+card+heart+'</div>'
  }).join('')
- return cards||'<div class="empty-cases">'+icon('heart')+'<strong>В избранном пока пусто</strong>Нажми на сердечко на обложке кейса.'+btn('caseFilter:all','Ко всем кейсам')+'</div>'
+ return cards||'<div class="empty-cases">'+icon('heart')+'<strong>В избранном пока пусто</strong>'+btn('caseFilter:all','Ко всем кейсам')+'</div>'
 }
 function cases(){
  const arrow='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>'
@@ -1262,7 +1262,7 @@ function profileStats(){
  const volume=money(history.reduce((total,row)=>total+row.cost,0))
  const best=Math.max(0,...history.flatMap(row=>row.ids.map(id=>demoValues[id])))
  const amount=n=>'<strong>'+n.toLocaleString('ru-RU')+$('#fund svg').outerHTML+'</strong>'
- return '<div class="profile-metrics"><div>'+amount(volume)+'Общий объём</div><div>'+amount(best)+'Лучший выигрыш</div></div>'
+ return '<div class="profile-metrics"><div>'+amount(Math.round(volume))+'Общий объём</div><div>'+amount(best)+'Лучший выигрыш</div></div>'
 }
 function profile(){
  return '<section class="panel hero" aria-label="Профиль">'+cardPattern+

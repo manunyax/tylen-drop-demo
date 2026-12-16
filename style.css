@@ -153,22 +153,7 @@ main .heart[aria-pressed=true]{background:var(--sheen),#e2f5ff30}
  box-shadow:inset 0 0 0 1px #e5f8ff99,inset 0 1px 4px #cef4ff55,0 0 10px #bdeaff40
 }
 .on .switch::before{transform:translateX(var(--travel));background:#f6fcff;box-shadow:0 0 6px #ebfaff99,0 1px 3px #00102c66}
-.dial::before{
- /* Give the glow space above and below the artwork. Each mask fades to zero
-    inside the box, with no intersecting mask layers for WebKit to clip. */
- content:"";position:absolute;inset:-4.914% 0;pointer-events:none;
- background:url(upgrade.webp) 72% 7.33%/143.45% auto no-repeat;
- mix-blend-mode:screen;filter:contrast(1.16);
- --dial-art:
-  radial-gradient(ellipse 33.6% 49.3% at 38.3% 49.9%,transparent 63%,black 72%,black 88%,transparent 100%),
-  radial-gradient(ellipse 6.7% 9.8% at 13% 16.8%,black 65%,transparent 100%),
-  radial-gradient(ellipse 20% 25.6% at 78.9% 26%,black 94%,transparent 100%),
-  radial-gradient(ellipse 9.8% 22% at 73.7% 54%,black 94%,transparent 100%),
-  radial-gradient(ellipse 7% 11% at 70.5% 74%,black 87%,transparent 100%);
- -webkit-mask-image:var(--dial-art);mask-image:var(--dial-art)
-}
-/* A blurred modal isolates the wallpaper from the screen blend. */
-body:has(>dialog[open]) .dial::before{mix-blend-mode:normal;filter:url(#dial-alpha)}
+.dial-art{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .chance-ring{
  position:absolute;top:49.9%;left:var(--ring-center);width:58.84%;aspect-ratio:1;
  transform:translate(-50%,-50%);display:grid;place-items:center
@@ -260,7 +245,7 @@ main{--section-inset:17px}
 }
 main .case-categories button{
  flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:4px;height:38px;
- font-size:clamp(11px,3.35vw,13px);font-weight:680;letter-spacing:-.02em;white-space:nowrap;padding:0 3px;
+ font-size:clamp(11px,3.5vw,13.5px);font-weight:560;letter-spacing:-.01em;white-space:nowrap;padding:0 3px;
  background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none
 }
 main .case-categories>button{flex:none;width:clamp(25px,7vw,30px);height:44px;padding:0}
@@ -282,6 +267,10 @@ main .category-page:last-child button{flex:1 1 0}
 }
 .category-list:is(.panning,.sliding){scroll-snap-type:none}
 .category-list button[aria-pressed=true]{cursor:grab}
+body main .category-list button[aria-pressed=true]:enabled{
+ color:var(--ice);font-weight:720;text-shadow:0 0 9px #dcf4ff85
+}
+body main .category-list button[aria-pressed=false]:enabled:not(.held){color:#c6d6e8;text-shadow:0 1px 3px #03102b88}
 .category-list:is(.picking,.panning) button{cursor:grabbing}
 .category-list.picking::before{transition-duration:.065s;box-shadow:var(--rim),inset 0 0 0 1px #f0fbff99,0 0 12px #ceefff40}
 body main .category-list.picking button:enabled:not(.held){color:#bdc6cf;text-shadow:none}
@@ -302,7 +291,11 @@ main .case-entry .case-star{
 }
 .empty-cases .symbol{width:36px;height:36px;margin-bottom:6px}
 .empty-cases strong{font-size:17px;color:var(--ice);text-shadow:0 0 9px #d5f3ff70}
-.empty-cases button{margin-top:12px;min-width:180px}
+body main .empty-cases button:enabled{
+ margin-top:12px;min-width:180px;min-height:44px;color:var(--ice);
+ text-shadow:0 0 9px #dcf4ff88,0 1px 3px #0008;
+ box-shadow:var(--rim),inset 0 0 0 1px #effaff88,inset 0 0 12px #ecf8ff21,0 0 10px #def6ff32
+}
 button.case-card{width:100%;height:100%;background:none;padding:12px 9px 9px;border:1px solid #c1e3ff47;border-radius:22px;font-weight:750}
 .case-art{display:block;width:100%;aspect-ratio:1;object-fit:contain;pointer-events:none}
 .holiday{--offset:3%}
@@ -966,6 +959,13 @@ dialog:has(.upgrade-picker,.upgrade-money) h2{
  border:1px solid #e8faff4d;border-radius:18px;font:400 16px/1.35 Inter,system-ui,sans-serif
 }
 .upgrade-picker input::placeholder,.upgrade-money input::placeholder{color:#c1d6ea}
+.upgrade-money input{
+ -webkit-appearance:none;appearance:none;border-color:#def4ffaf;caret-color:var(--ice)
+}
+.upgrade-money input:focus{
+ outline:2px solid var(--ice);outline-offset:-1px;border-color:transparent;
+ box-shadow:var(--rim),0 0 10px #c8efff52
+}
 .upgrade-money small{color:#ffced1}
 body dialog .upgrade-money button.primary:enabled{
  color:var(--ice);text-shadow:0 0 9px #dcf4ff77

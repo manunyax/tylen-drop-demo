@@ -53,7 +53,7 @@ function oddsLabel(chance){
 }
 function upgradeDial(){
  const chance=upgradeChance()
- return '<div class="dial"><div class="chance-ring">'+
+ return '<div class="dial">'+$('#dial-art').innerHTML+'<div class="chance-ring">'+
   '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="#77f6ff" stroke-width="3.3" pathLength="100" stroke-dasharray="'+chance*100+' 100" transform="rotate('+(90-180*chance)+' 50 50)"/></svg>'+
   '<div class="upgrade-pointer"></div><strong role="status">'+oddsLabel(chance)+'</strong></div></div>'
 }
@@ -86,7 +86,7 @@ function slideStake(input){
  const dial=main.querySelector('.dial')
  const chance=upgradeChance()
  dial.querySelector('strong').textContent=oddsLabel(chance)
- const arc=dial.querySelector('circle')
+ const arc=dial.querySelector('.chance-ring circle')
  arc.getAnimations().forEach(a=>a.cancel())
  arc.setAttribute('stroke-dasharray',chance*100+' 100')
  arc.setAttribute('transform','rotate('+(90-180*chance)+' 50 50)')

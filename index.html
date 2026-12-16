@@ -4,27 +4,19 @@
 <meta name="theme-color" content="#030b20"><title>ТЮЛЕНЬ DROP · Демо</title>
 <link rel="preload" href="fonts/inter-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=upgrade84">
+<link rel="stylesheet" href="style.css?v=upgrade85">
 <script>if(location.protocol==='https:'){const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';document.head.append(s)}</script>
 <script defer src="catalog.js?v=cases61"></script>
 <script defer src="snow.js?v=tale30"></script>
 <script defer src="gift-motion.js?v=polar52"></script>
 <script defer src="collection-floors.js?v=upgrade80"></script>
 <script defer src="model-floors.js?v=upgrade80"></script>
-<script defer src="upgrade.js?v=upgrade82"></script>
-<script defer src="app.js?v=upgrade82"></script></head>
+<script defer src="upgrade.js?v=upgrade85"></script>
+<script defer src="app.js?v=upgrade85"></script></head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
 <defs>
  <clipPath id="glass-shapes"></clipPath>
- <!-- Convert the dial's dark backing to alpha, including when a modal
-      or an entrance transition isolates the app from the wallpaper. -->
- <filter id="dial-alpha" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">
-  <feColorMatrix type="matrix" values="1.1 0 0 0 -0.04
-                                       0 1.1 0 0 -0.04
-                                       0 0 1.08 0 0
-                                       0 0 5 -0.43 0"/>
- </filter>
  <linearGradient id="pearl" x1="20%" y1="0%" x2="84%" y2="100%">
   <stop stop-color="#f8ffff" stop-opacity=".97"/><stop offset=".33" stop-color="#e6f4ff" stop-opacity=".68"/>
   <stop offset=".68" stop-color="#a8c1d9" stop-opacity=".38"/><stop offset="1" stop-color="#f8ffff" stop-opacity=".86"/>
@@ -38,6 +30,49 @@
  </linearGradient>
 </defs>
 </svg>
+<template id="dial-art">
+ <svg class="dial-art" viewBox="203 109 656 407" aria-hidden="true">
+  <defs>
+   <radialGradient id="dial-glass">
+    <stop offset="82%" stop-color="#214682" stop-opacity=".38"/>
+    <stop offset="93%" stop-color="#235696" stop-opacity=".53"/>
+    <stop offset="100%" stop-color="#44bfff" stop-opacity=".43"/>
+   </radialGradient>
+   <linearGradient id="dial-rim" x1="0" y1="0" x2=".7" y2="1">
+    <stop stop-color="#fff"/><stop offset=".45" stop-color="#76e7ff"/><stop offset=".73" stop-color="#48bfff"/><stop offset="1" stop-color="#82ecff"/>
+   </linearGradient>
+   <filter id="rim-glow" x="-14%" y="-14%" width="128%" height="128%" color-interpolation-filters="sRGB">
+    <feGaussianBlur stdDeviation="3" result="edgeLight"/>
+    <feGaussianBlur stdDeviation="9" result="halo"/>
+    <feMerge>
+     <feMergeNode in="halo"/><feMergeNode in="edgeLight"/>
+     <feMergeNode in="SourceGraphic"/>
+    </feMerge>
+   </filter>
+   <clipPath id="seal-outline">
+    <path d="M642 211 Q650 197 656 192 C652 177 674 153 690 143 Q718 130 756 138
+     Q755 126 769 126 Q773 117 784 124 Q792 116 800 125 Q810 123 814 134
+     Q823 134 824 145 Q833 147 831 156 Q842 165 831 175 Q835 185 826 189
+     Q829 202 813 207 C812 244 793 274 777 276 Q763 290 738 292
+     C746 352 722 385 690 408 C705 437 691 464 680 457 Q670 452 668 440
+     C660 451 636 454 636 449 Q631 425 664 406 Q635 358 650 302
+     Q637 294 630 294 Q624 292 628 286 Q618 285 625 276 Q619 272 626 265
+     Q631 258 640 258 Q638 243 631 231 Q609 242 612 229 Q600 231 604 221
+     Q597 215 606 206 Q624 190 642 211Z"/>
+   </clipPath>
+  </defs>
+  <g fill="none" transform="translate(456.55 312.1)">
+   <circle r="176.5" stroke="url(#dial-glass)" stroke-width="31"/>
+   <circle r="161" stroke="#90d5ff" stroke-opacity=".28" stroke-width="1.6"/>
+   <g filter="url(#rim-glow)">
+    <circle r="192" stroke="url(#dial-rim)" stroke-width="3.3"/>
+    <path stroke="#baf4ff" stroke-width="3.4" stroke-linecap="round" d="M0 -166v-13 M83 -143.76l6.5 -11.26 M143.76 -83l11.26 -6.5 M166 0h13 M143.76 83l11.26 6.5 M83 143.76l6.5 11.26 M0 166v13 M-83 143.76l-6.5 11.26 M-143.76 83l-11.26 6.5 M-166 0h-13 M-143.76 -83l-11.26 -6.5 M-83 -143.76l-6.5 -11.26"/>
+    <path fill="#f3fdff" d="M290 134C292 163 293 164 321 166C293 168 292 169 290 198C288 169 287 168 259 166C287 164 288 163 290 134" transform="translate(-456.55 -312.1)"/>
+   </g>
+  </g>
+  <image href="upgrade.webp" width="941" height="1674" clip-path="url(#seal-outline)"/>
+ </svg>
+</template>
 <div id="sky" aria-hidden="true"><img src="wallpapers/tale.webp" alt=""></div>
 <div id="frost" aria-hidden="true" style="clip-path:url(#glass-shapes)" hidden></div>
 <header>

@@ -1055,7 +1055,11 @@ function home(){
  return btn('case:'+index,
   '<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'+
   '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span>','daily-banner')+
-  btn('tab:2','<strong>Улучши подарок</strong><span class="daily-cta">Перейти в апгрейд</span>','upgrade-banner')
+  btn('tab:2',
+   '<img class="promo-locket" src="case-gifts/coll-heartlocket.webp" alt="">'+
+   '<img class="promo-cap" src="case-gifts/10-14.webp" alt="">'+
+   '<img class="promo-peach" src="case-gifts/10-13.webp" alt="">'+
+   '<span class="upgrade-cta">'+icon('up')+'Апгрейд</span>','upgrade-banner')
 }
 function inventoryTile(index){
  const i=account().kept[index].id

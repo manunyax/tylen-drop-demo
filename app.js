@@ -233,7 +233,6 @@ function enterScreen(){
  pageMotions.forEach(a=>a.cancel())
  pageMotions=[]
  if(motionPref.off)return
- // The dial blends with the wallpaper. Transforming its parent isolates that blend.
  const targets=main.querySelector('.dial')?[...main.children]:[main]
  pageMotions=targets.map(el=>el.animate([
   {opacity:.38,transform:'translate3d(0,10px,0)'},

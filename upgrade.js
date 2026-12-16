@@ -153,7 +153,7 @@ function upgrade(){
  const hint='<div class="up-hint">'+upgradeHint()+'</div>'
  const showLimit=selected[1]!=null&&!ready&&(byBalance||upgradeStake()>0)
  const funded=demoMode&&(!byBalance||account().balance>=upgradeAmount)
- const action=!funded?btn('fund','Пополнить баланс','primary'):
+ const action=!funded?btn('fund',icon('wallet')+'Пополнить баланс','primary up-fund'):
   '<button class="primary" data-act="upgrade"'+(ready?'':' disabled')+'>Улучшить</button>'
  return '<div class="up-head"><button data-act="fast" aria-label="Быстрый режим" title="Быстрый режим" aria-pressed="'+fast+'" class="'+(fast?'on':'')+'">'+icon('bolt')+'</button><h1 class="section-title">АПГРЕЙД</h1></div>'+
   upgradeDial()+'<div class="grid upgrade-picks">'+upgradePick(0)+upgradePick(1)+'</div>'+(showLimit?hint:'')+action+
@@ -252,14 +252,16 @@ function setupUpgradeList(root,target){
 }
 function showUpgradePicker(target){
  if(!target&&byBalance)return showStakeForm()
- if(!target&&!account().kept.length)return popup('Мои подарки',toCases())
+ if(!target&&!account().kept.length)return popup('Мои подарки','<div class="up-empty-actions">'+toCases()+'</div>')
  popup(target?'Цель апгрейда':'Мои подарки','<div class="upgrade-picker" data-list="'+(target?'target':'source')+'">'+
   (target?catalogTabs():'')+upgradeSearch(target,true)+'<div class="up-scroll"><div class="up-items"></div></div></div>')
  setupUpgradeList(dialog.querySelector('.upgrade-picker'),target)
 }
 function showStakeForm(){
  const available=account().balance
- if(available<=0)return popup('Баланс','<p>На балансе 0 GRAM. Продай подарок из инвентаря или открой кейс.</p>'+btn('tab:3','Инвентарь','primary')+toCases())
+ if(available<=0)return popup('Баланс',
+  '<p>На балансе 0 GRAM. Продай подарок из инвентаря или открой кейс.</p>'+
+  '<div class="up-empty-actions">'+btn('tab:3',icon('bag')+'Инвентарь')+toCases()+'</div>')
  popup('Сумма апгрейда','<form class="upgrade-money" method="dialog"><label>Доступно · '+available+' GRAM'+
   '<input inputmode="decimal" placeholder="Сумма в GRAM" required maxlength="14" value="'+(upgradeAmount||'')+'"></label>'+
   '<small role="alert"></small><button class="primary" type="submit">Выбрать</button></form>')

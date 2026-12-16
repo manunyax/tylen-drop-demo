@@ -153,18 +153,18 @@ main .heart[aria-pressed=true]{background:var(--sheen),#e2f5ff30}
 }
 .on .switch::before{transform:translateX(var(--travel));background:#f6fcff;box-shadow:0 0 6px #ebfaff99,0 1px 3px #00102c66}
 .dial::before{
- mix-blend-mode:screen;filter:contrast(1.16);
- content:"";position:absolute;inset:0;background:url(upgrade.webp) 72% 8.67%/143.45% auto;
- --edges:radial-gradient(ellipse 35% 54% at 33% 50%,#000 92%,transparent 100%),
-         radial-gradient(ellipse 24% 38% at 77% 31%,#000 78%,transparent 100%),
-         radial-gradient(ellipse 16% 40% at 71% 53%,#000 78%,transparent 100%);
- --cut:radial-gradient(ellipse 24.3% 39.2% at 38.65% 49.8%,transparent 74%,black);
- --fade-y:linear-gradient(transparent,#000 3.3%,#000 96.7%,transparent);
- --fade-x:linear-gradient(to right,transparent,#000 9%,#000 95%,transparent);
- -webkit-mask-image:var(--fade-y),var(--fade-x),var(--cut),var(--edges);
- mask-image:var(--fade-y),var(--fade-x),var(--cut),var(--edges);
- -webkit-mask-composite:source-in,source-in,source-in,source-over,source-over;
- mask-composite:intersect,intersect,intersect,add,add
+ /* Give the glow space above and below the artwork. Each mask fades to zero
+    inside the box, with no intersecting mask layers for WebKit to clip. */
+ content:"";position:absolute;inset:-4.914% 0;pointer-events:none;
+ background:url(upgrade.webp) 72% 7.33%/143.45% auto no-repeat;
+ filter:url(#dial-alpha);
+ --dial-art:
+  radial-gradient(ellipse 33.6% 49.3% at 38.3% 49.9%,transparent 73.8%,black 76%,black 88%,transparent 100%),
+  radial-gradient(ellipse 6.7% 9.8% at 13% 16.8%,black 65%,transparent 100%),
+  radial-gradient(ellipse 20% 25.6% at 78.9% 26%,black 94%,transparent 100%),
+  radial-gradient(ellipse 9.8% 22% at 73.7% 54%,black 94%,transparent 100%),
+  radial-gradient(ellipse 7% 11% at 70.5% 74%,black 87%,transparent 100%);
+ -webkit-mask-image:var(--dial-art);mask-image:var(--dial-art)
 }
 .chance-ring{
  position:absolute;top:49.9%;left:38.65%;width:58.84%;aspect-ratio:1;
@@ -175,16 +175,15 @@ main .heart[aria-pressed=true]{background:var(--sheen),#e2f5ff30}
 .chance-ring strong{font-size:clamp(22px,9vw,34px);font-size:9.25cqw;letter-spacing:-.04em;font-weight:900;color:#fff;text-shadow:0 0 12px #aee4ff5c}
 .upgrade-pointer::before{top:11.5%;transform:translateX(-50%) rotate(180deg)}
 .chance-ring:is(.won,.lost) strong{font-size:7.55cqw}
-.chance-ring.odds-win{--result-ink:#91f5ff;--result-light:#00bfff}
-.chance-ring.won{--result-ink:#86ffe6;--result-light:#2affc7}
+.chance-ring:is(.odds-win,.won){--result-ink:#91f5ff;--result-light:#00bfff}
 .chance-ring:is(.odds-loss,.lost){--result-ink:#ff7587;--result-light:#ff1747}
 .chance-ring:is(.odds-win,.odds-loss,.won,.lost) strong{
  color:var(--result-ink);text-shadow:0 0 5px color-mix(in srgb,var(--result-light) 70%,transparent),0 0 17px var(--result-light),0 0 32px var(--result-light)
 }
 .chance-ring:is(.odds-win,.odds-loss) strong{animation:odds-glow .34s ease-out}
 .chance-ring:is(.won,.lost) strong{animation:outcome-in .22s ease-out}
-@keyframes odds-glow{0%{color:white;transform:scale(1)}45%{transform:scale(1.055)}100%{transform:scale(1)}}
-@keyframes outcome-in{from{opacity:.52;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes odds-glow{0%{transform:scale(1)}45%{transform:scale(1.055)}100%{transform:scale(1)}}
+@keyframes outcome-in{from{transform:scale(.94)}to{transform:scale(1)}}
 
 /* Symbols */
 .symbol{width:20px;height:20px;flex-shrink:0;overflow:visible;pointer-events:none;transform-origin:50% 50%;
@@ -1040,9 +1039,29 @@ body :is(.up-column,.upgrade-picker) button.up-card[aria-pressed=true]{
 .up-empty strong{margin-bottom:5px;font-size:13px}
 .up-empty button,.up-more{width:100%;font-size:13px;min-height:38px;padding:8px 3px}
 .up-more{margin-top:7px}
-body main .up-empty button[data-act="tab:1"]:enabled{
+body main .up-empty button:enabled,
+body main button.up-fund:enabled,
+body dialog .up-empty-actions button:enabled{
  color:var(--ice);text-shadow:0 0 9px #dcf4ff77;box-shadow:var(--rim),inset 0 0 0 1px #effaff88,inset 0 0 10px #ecf8ff21
 }
+body main button.up-fund,body dialog .up-empty-actions button{
+ display:flex;align-items:center;justify-content:center;gap:8px;
+ margin:0;width:100%;min-height:48px;padding:10px 12px;border-radius:26px;
+ font-size:15px;font-weight:700;letter-spacing:-.02em
+}
+body main button.up-fund{margin-top:12px}
+body :is(main button.up-fund,dialog .up-empty-actions button):enabled .symbol{
+ width:19px;height:19px;opacity:1;--ink:var(--ice);filter:drop-shadow(0 0 5px #dcefff80)
+}
+:is(.up-fund,.up-empty-actions) .glass-fill{fill:var(--ice)}
+dialog:has(.up-empty-actions){padding:14px 18px 18px;border-radius:24px}
+dialog:has(.up-empty-actions) h2{
+ font-size:18px;line-height:26px;margin:0 32px 16px;text-align:center
+}
+dialog:has(.up-empty-actions) p{
+ font-size:14px;color:#c5d5e6;line-height:1.45;text-wrap:pretty;margin:0 3px 17px
+}
+.up-empty-actions{display:grid;gap:10px}
 @media(max-width:350px){
  .up-columns{gap:6px}
  .up-column{padding-inline:5px}

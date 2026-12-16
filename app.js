@@ -4,7 +4,7 @@ const supportUsername='' // Telegram username without @. Leave empty until confi
 const channelUrl='https://t.me/TylenDrop'
 // Shared two-tone glass fills. Keep paths in a 28×28 grid.
 const icons = {
-  settings:'<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M11.5 2h5l.8 3.1 2.2 1.3 3.1-.9 2.5 4.3-2.3 2.2v4l2.3 2.2-2.5 4.3-3.1-.9-2.2 1.3-.8 3.1h-5l-.8-3.1-2.2-1.3-3.1.9-2.5-4.3L5.2 16v-4L2.9 9.8l2.5-4.3 3.1.9 2.2-1.3Z"/><circle cx="14" cy="14" r="4.3"/></g>',
+  settings:'<path d="M4.5 7h19M4.5 14h19M4.5 21h19" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>',
   telegram:'<path fill="currentColor" d="M2.6 12.7 23.8 4c1.8-.7 2.7.2 2.3 2.1l-3.6 17c-.3 1.7-1.6 2-3 1l-7.8-5.8c-1.1-.8-.8-1.7.1-2.5l8.4-7c.5-.5.1-.9-.5-.5L9 15.1c-1 .6-1.5.7-2.7.3l-3.7-1.1q-2.1-.7 0-1.6Z"/>',
   history:'<path class="wire" d="M4 13a10 10 0 1 1 2.6 8M3 7l.5 6 6-1M14 8v6l4 2.5"/>',
   motion:'<path class="wire" d="M8 3v8M4 7h8m7 4v13m-6.5-6.5h13M5 19v4m-2-2h4"/>',

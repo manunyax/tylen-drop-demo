@@ -563,9 +563,26 @@ function updateBalance(){
  fund.setAttribute('aria-label',(demoMode?'Демобаланс ':'Баланс ')+amount+', пополнить')
 }
 const openingPrice=()=>money(caseList[currentCase].price*quantity)
+// In-memory draft only. Activation belongs to the future balance screen.
+let promoDraft=''
+function showPromoDraft(){
+ popup('Промокод','<form class="promo-draft">'+
+  '<input type="text" aria-label="Промокод" placeholder="Введи промокод" autocomplete="off" spellcheck="false" aria-describedby="promo-hint">'+
+  '<p id="promo-hint">Код сохранится до перезагрузки или закрытия приложения. Активация появится в разделе «Пополнение и вывод».</p>'+
+  '<button class="primary" type="submit">Сохранить код</button></form>')
+ const form=dialog.querySelector('.promo-draft')
+ const input=form.querySelector('input')
+ input.value=promoDraft
+ form.onsubmit=e=>{
+  e.preventDefault()
+  promoDraft=input.value.trim()
+  dismissModal(dialog)
+ }
+}
 // TODO: connect the header, profile, upgrade and locked case buttons to the
 // balance top-up menu here. Refresh the server balance before unlocking play.
-function openTopUp(){
+function openTopUp(section){
+ if(section==='promo')return showPromoDraft()
  const cost=currentCase===null?0:openingPrice()
  const price=cost>0&&!demoMode?'<p class="topup-cost">Стоимость открытия <b>'+cost+' GRAM</b></p>':''
  const hint=demoMode?'Пополнение пока недоступно. В демо можно открывать кейсы без пополнения.':
@@ -1055,11 +1072,10 @@ function home(){
  return btn('case:'+index,
   '<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'+
   '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span>','daily-banner')+
-  btn('tab:2',
-   '<img class="promo-locket" src="case-gifts/coll-heartlocket.webp" alt="">'+
-   '<img class="promo-cap" src="case-gifts/10-14.webp" alt="">'+
-   '<img class="promo-peach" src="case-gifts/10-13.webp" alt="">'+
-   '<span class="upgrade-cta">'+icon('up')+'Апгрейд</span>','upgrade-banner')
+  '<div class="grid home-offers">'+
+   btn('tab:2','<strong>Улучши подарок</strong><span class="offer-cta">'+icon('up')+'Апгрейд</span>','upgrade-banner')+
+   btn('fund:promo','<strong>Получи бонусы</strong><span class="offer-cta">Ввести промокод</span>','promo-banner')+
+  '</div>'
 }
 function inventoryTile(index){
  const i=account().kept[index].id
@@ -1413,7 +1429,7 @@ document.addEventListener('click',e=>{
  case 'launchBot':return openChannel('https://t.me/gudvweyurwetest_bot')
  case 'copyInvite':return copyInvite(b)
  case 'shareInvite':return openChannel('https://t.me/share/url?url='+encodeURIComponent(dialog.querySelector('.invite-panel input').value)+'&text='+encodeURIComponent('Загляни в ТЮЛЕНЬ DROP!'))
- case 'fund':return dialog.open?dismissModal(dialog,openTopUp):openTopUp()
+ case 'fund':return dialog.open?dismissModal(dialog,()=>openTopUp(v)):openTopUp(v)
  }
  render()
 })

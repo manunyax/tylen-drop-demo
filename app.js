@@ -1069,7 +1069,7 @@ function showHeart(button,on){
 }
 function home(){
  const index=caseList.findIndex(c=>c.style==='free')
- return btn('case:'+index,
+ return '<h1 class="section-title">ИГРЫ</h1>'+btn('case:'+index,
   '<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'+
   '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span>','daily-banner')+
   '<div class="grid home-offers">'+

@@ -297,6 +297,7 @@ const caseList=[
  {title:'Демон',image:'demon-gifts.webp',style:'demon',price:66},
  {title:'Чёрно-белый',image:'mono-case.webp',style:'mono',price:45},
  {title:'Красный',image:'red-case.webp',style:'red',price:40},
+ {title:'Грязнулька',image:'cabaret-case.webp',style:'cabaret',price:40},
  {title:'Розовый',image:'pink-dj.webp',style:'pink',price:35},
  {title:'Синий',image:'blue-wave.webp',style:'blue',price:30},
  {title:'Космический',image:'space-rev3.webp',style:'space',price:25},
@@ -308,6 +309,9 @@ const caseList=[
  {title:'Вор',image:'thief-gifts.webp',style:'thief',price:10},
  {title:'Ледяной',image:'ice-short.webp',style:'ice',price:10},
  {title:'Бедный',image:'poor-traveler.webp',style:'poor',price:5,currency:'GRAM'},
+ {title:'Сластёна',image:'sweet-case.webp',style:'sweet',price:4},
+ {title:'Соня',image:'dream-case.webp',style:'dream',price:5},
+ {title:'Счастливчик',image:'lucky-case.webp',style:'lucky',price:8},
  {title:'Фарм',image:'farm-v1.png',style:'farm',price:0.1}
 ]
 const caseArt=c=>'<img class="case-art" decoding="async" loading="lazy" src="'+c.image+'" alt="">'
@@ -335,7 +339,10 @@ function beforeReplacements(plans,key){
   ...plan,items:plan.items.map(item=>plan[key][item[3]]??item)
  }:plan)
 }
-const priorCatalog=beforeReplacements(giftCatalog,'refresh')
+// The first 19 cases predate the ghost/thief replacements. Their IDs must
+// include the replacement slots before we append any more catalog entries.
+const legacyCount=19
+const priorCatalog=beforeReplacements(giftCatalog.slice(0,legacyCount),'refresh')
 const originalCatalog=beforeReplacements(priorCatalog.slice(0,13),'retired')
 for(const plan of originalCatalog){
  const c=caseList.find(c=>c.title===plan.name)
@@ -364,6 +371,9 @@ function registerCases(plans){
  for(const plan of plans){
   const c=caseList.find(c=>c.title===plan.name)
   c.pool=registerGifts(plan.items)
+  if(plan.amounts?.length){
+   c.pool.push(...registerGifts(plan.amounts.map(v=>['GRAM','На баланс',v,null])))
+  }
  }
 }
 registerCases(priorCatalog.slice(originalCatalog.length,preRefreshCount))
@@ -384,7 +394,8 @@ function applyReplacements(plans,key){
 // Append new pools after all previously issued IDs, regardless of UI order.
 applyReplacements(priorCatalog,'retired')
 registerCases(priorCatalog.slice(preRefreshCount))
-applyReplacements(giftCatalog,'refresh')
+applyReplacements(giftCatalog.slice(0,legacyCount),'refresh')
+registerCases(giftCatalog.slice(legacyCount))
 // Stable IDs are separate from case slots and from the four legacy demo gifts.
 const collectionIds=collectionFloors.map(([id,group,floor,poster])=>{
  gifts[id]={group,model:'',collection:true,poster:poster+'?v=original81',upgradeTarget:true}

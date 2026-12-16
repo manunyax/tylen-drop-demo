@@ -816,25 +816,26 @@ body :is(main,dialog) .preferences .symbol{color:var(--ice)}
 .preferences .switch{--travel:16px;width:38px;height:22px;padding:3px}
 
 /* Profile sheets */
-.support-card{position:relative;isolation:isolate;padding:16px 38% 16px 16px}
-.support-card img{position:absolute;height:92%;width:35%;right:3%;bottom:3%;object-fit:contain}
-.support-card h2{color:var(--ice);font-size:18px;margin:0}
-.support-card button{font-size:14px}
-body>dialog:has(.settings-list,.history-tabs,.support-form,.invite-panel){
+.panel.support-card{display:flex;align-items:center;isolation:isolate;padding:8px 13px 8px 9px;gap:8px}
+.support-card img{width:clamp(46px,16vw,68px);aspect-ratio:1;object-fit:contain}
+.support-card h2{color:var(--ice);font-size:clamp(14px,4.2vw,17px);margin:0;letter-spacing:-.03em}
+body main .support-card button.primary{margin:0 0 0 auto;width:auto;min-height:44px;padding:0 clamp(10px,3.8vw,18px);font-size:clamp(12px,3.5vw,14px);white-space:nowrap}
+@media(max-width:350px){.panel.support-card{gap:4px;padding-inline:6px}.support-card img{width:42px}}
+body>dialog:has(.settings-list,.history-tabs,.invite-panel){
  --frost:blur(25px) saturate(135%);
  max-height:88dvh;padding:17px 14px 14px;border-radius:28px;text-align:left;
  background:radial-gradient(ellipse 96% 65% at 0 -12%,#c9eeff43,transparent),
  linear-gradient(140deg,#c1d9ff13,#0f24451c 55%,#a2dbff14),#0b172e80;
  border:1px solid #def2ff52;box-shadow:var(--rim),inset 0 1px 0 #fff4,0 16px 60px #01061980
 }
-body>dialog:has(.settings-list,.history-tabs,.support-form,.invite-panel)::backdrop{
+body>dialog:has(.settings-list,.history-tabs,.invite-panel)::backdrop{
  background:#020b1a69;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)
 }
-body>dialog:has(.settings-list,.history-tabs,.support-form,.invite-panel) h2{
+body>dialog:has(.settings-list,.history-tabs,.invite-panel) h2{
  font-size:20px;line-height:26px;margin:0 40px 16px 5px;color:var(--ice);
  letter-spacing:-.4px;text-shadow:0 0 10px #d8f6ff44
 }
-body>dialog:has(.settings-list,.history-tabs,.support-form,.invite-panel) #close{right:12px;top:11px}
+body>dialog:has(.settings-list,.history-tabs,.invite-panel) #close{right:12px;top:11px}
 .settings-list .demo-block,.settings-list .effects,.history-list>li,.history-empty{
  border-radius:20px;background:var(--sheen),#0a1d3d47;box-shadow:var(--rim),inset 0 0 0 1px #e6f4ff20
 }
@@ -888,41 +889,25 @@ body dialog .history-tabs button[aria-pressed=true]{text-shadow:0 0 9px #dcf4ff7
 .history-empty{text-align:center;padding:22px 12px 12px}
 .history-empty>.symbol{display:block;width:40px;height:40px;margin:0 auto 10px}
 .history-empty strong{font-size:15px}
-body dialog :is(.history-empty,.support-form) button.primary:enabled{color:var(--ice);text-shadow:0 0 9px #dcf4ff70;background:var(--sheen),#b9e6ff1a}
+body dialog .history-empty button.primary:enabled{color:var(--ice);text-shadow:0 0 9px #dcf4ff70;background:var(--sheen),#b9e6ff1a}
 dialog:has(.history-tabs) .note{margin:12px 0 0;font-size:11px;color:#d6e5f4}
-.support-form label{display:block;margin-top:12px;color:var(--ice);font-size:14px;font-weight:650}
-.support-form select,.support-form textarea{
- display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #e8faff4d;border-radius:16px;
- background:#08173466;box-shadow:var(--rim);color:var(--ice);font:400 16px/1.35 Inter,system-ui,sans-serif
-}
-.support-form select{
- appearance:none;-webkit-appearance:none;padding-right:32px;
- background-image:linear-gradient(45deg,transparent 48%,#e0f6ff 50% 70%,transparent 72%),linear-gradient(-45deg,transparent 48%,#e0f6ff 50% 70%,transparent 72%);
- background-position:right 19px center,right 14px center;background-size:6px 6px;background-repeat:no-repeat
-}
-.support-form option{background:#15263e}
-.support-form textarea{resize:vertical;min-height:84px;max-height:28dvh}
-.support-form textarea::placeholder{color:#c6dbecb8}
-.support-form :is(textarea,select):focus{outline:1px solid var(--ice)}
-.support-form p,.support-form small{display:block;color:#d3e2f4;font-size:12px;line-height:1.45;margin:10px 3px 0}
 @media(max-width:355px){
  .history-case,.history-list ul li{gap:6px;font-size:12px}
  .history-list small,.history-list b,.history-list time{font-size:11px}
  .history-list .art,.history-case img{width:32px}
 }
 
-body>dialog:has(.settings-list,.support-form,.invite-panel){
+body>dialog:has(.settings-list,.invite-panel){
  --frost:blur(19px) saturate(155%);
  background:radial-gradient(ellipse 75% 48% at 0 0,#e2f5ff42,transparent),
  radial-gradient(ellipse 65% 58% at 100% 100%,#88d7ff32,transparent),
  linear-gradient(135deg,#bedcff17,transparent 52%,#deeeff0a),#09193563;
  border-color:#def4ff75;box-shadow:inset 0 1px 1px #fff7,inset 0 -1px 2px #cef1ff44,inset 0 0 22px #def7ff12,0 16px 48px #02071166
 }
-body>dialog:has(.settings-list,.support-form,.invite-panel)::backdrop{background:#02091c50}
-.settings-list .demo-block,.settings-list .effects,.support-form :is(select,textarea),.invite-panel input{
+body>dialog:has(.settings-list,.invite-panel)::backdrop{background:#02091c50}
+.settings-list .demo-block,.settings-list .effects,.invite-panel input{
  background-color:#cfeaff0c;box-shadow:var(--rim),inset 0 0 12px #dcefff14,inset 0 1px 1px #ffffff38
 }
-.support-form textarea::placeholder{color:#d8e6f4}
 .invite-art{
  position:relative;overflow:hidden;padding:15px 0 17px 7%;border-radius:20px;box-shadow:var(--rim);
  background:radial-gradient(ellipse at 75% 70%,#62c3fd48,transparent 58%),var(--sheen),#4572bc20
@@ -930,11 +915,9 @@ body>dialog:has(.settings-list,.support-form,.invite-panel)::backdrop{background
 .invite-art img{position:absolute;width:52%;height:96%;object-fit:contain;right:2%;bottom:0}
 .invite-art strong{display:block;color:var(--ice);font-size:clamp(44px,14vw,58px);letter-spacing:-.06em;line-height:1;text-shadow:0 0 19px #bdeaff75}
 .invite-art span{display:block;font-size:clamp(13px,3.8vw,15px);line-height:1.2;color:#deefff;margin-top:5px;font-weight:650}
-.invite-panel p{font-size:14px;line-height:1.45;color:#e3efff;font-weight:450;margin:15px 5px}
 .invite-panel small{display:block;text-align:center;margin:10px 0 0;color:#cbdbf1;font-size:12px}
 .invite-panel input{width:100%;margin-top:10px;padding:12px;border-radius:16px;border:1px solid #fff4;color:var(--ice);font-size:16px;user-select:text;-webkit-user-select:text}
-.invite-actions{display:grid;grid-template-columns:1fr 48px;gap:8px}
+.invite-actions{margin-top:14px;display:grid;grid-template-columns:1fr 48px;gap:8px}
 body dialog .invite-actions button:enabled{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;margin:0;color:var(--ice)}
 .invite-actions svg{width:21px;height:21px}
 body dialog .invite-actions .primary:enabled{background:var(--sheen),#a1dcff29;box-shadow:var(--rim),inset 0 0 0 1px #effaff88;text-shadow:0 0 8px #fff6}
-.support-form .copy-request{margin-top:9px;width:100%;font-size:13px}

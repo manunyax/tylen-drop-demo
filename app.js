@@ -1,5 +1,6 @@
 const $=q=>document.querySelector(q), main=$('main'), dialog=$('dialog')
 const tabs=['Игры','Кейсы','Апгрейд','Инвентарь']
+const supportUsername='' // Telegram username without @. Leave empty until configured.
 const channelUrl='https://t.me/TylenDrop'
 // Shared two-tone glass fills. Keep paths in a 28×28 grid.
 const icons = {
@@ -1221,7 +1222,6 @@ function showInvite(){
  const copy='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a3 3 0 0 0-3-2H6a3 3 0 0 0-3 3v6a3 3 0 0 0 2 3"/></svg>'
  popup('Пригласить друзей','<section class="invite-panel">'+
   '<div class="invite-art"><img alt="" src="free-kiss.webp"><strong>5%</strong><span>от пополнений<br>друга</span></div>'+
-  '<p>Пусть друг впервые откроет бота по твоей ссылке. Бонусы начнут начисляться, когда заработают пополнения.</p>'+
   '<div class="invite-actions">'+btn('shareInvite',icon('telegram')+' Поделиться','primary')+
   '<button data-act="copyInvite" title="Скопировать ссылку" aria-label="Скопировать ссылку">'+copy+'</button></div>'+
   '<input hidden readonly aria-label="Ссылка для друга" value="'+link+'">'+
@@ -1238,42 +1238,6 @@ async function copyInvite(button){
   input.hidden=false
   input.focus();input.select()
   status.textContent='Скопируй выделенную ссылку'
- }
-}
-function showSupport(){
- popup('Поддержка','<form class="support-form" method="dialog">'+
-  '<label>Тема<select name="topic"><option>Кейсы и подарки</option><option>Баланс</option><option>Ошибка в приложении</option><option>Другое</option></select></label>'+
-  '<label>Сообщение<textarea required maxlength="600" rows="4" name="message" placeholder="Что произошло и когда?"></textarea></label>'+
-  '<small>В чате бота нажми «Отправить». Администраторы получат текст, твой ник и Telegram ID. Не передавай пароли и коды.</small>'+
-  '<button type="submit" class="primary" aria-live="polite">Перейти в бот</button><button type="button" class="copy-request">Скопировать обращение</button></form>')
- const form=dialog.querySelector('form')
- const field=form.elements.message
- const copy=form.querySelector('.copy-request')
- const draft=()=>'/support '+form.elements.topic.value+'\n'+field.value.trim()
- field.oninput=()=>{field.setCustomValidity('');copy.textContent='Скопировать обращение'}
- copy.onclick=async()=>{
-  if(!field.value.trim()){field.focus();return}
-  try{
-   await navigator.clipboard.writeText(draft())
-   copy.textContent='Скопировано'
-  }catch{
-   const manual=document.createElement('textarea')
-   manual.readOnly=true
-   manual.value=draft()
-   copy.after(manual)
-   manual.select()
-   manual.onblur=()=>manual.remove()
-  }
- }
- form.onsubmit=e=>{
-  e.preventDefault()
-  const message=field.value.trim()
-  if(!message){
-   field.setCustomValidity('Опиши свой вопрос')
-   field.reportValidity()
-   return
-  }
-  openChannel('https://t.me/gudvweyurwetest_bot?text='+encodeURIComponent(draft()))
  }
 }
 function profileStats(){
@@ -1297,7 +1261,7 @@ function profile(){
   '<div><dt>Бонус с пополнений</dt><dd>5%</dd></div></dl>'+
   btn('invite','Пригласить друзей','primary')+'</section>'+
   '<section class="panel support-card">'+cardPattern+'<img src="support-seal.webp" alt=""><h2>Поддержка</h2>'+
-  btn('support','Задать вопрос','primary')+'</section>'+
+   '<button data-act="support" class="primary"'+(supportUsername?'':' disabled title="Чат пока не подключён"')+'>Задать вопрос</button>' +'</section>'+
   '<footer class="policies">'+btn('terms','Соглашение')+'<span aria-hidden="true">·</span>'+btn('privacy','Конфиденциальность')+'</footer>'
 }
 function showSettings(){
@@ -1340,7 +1304,7 @@ document.addEventListener('click',e=>{
  if(needsTopUp()&&['use','pick','target','source','multi','fast','gifts','balance','sellInventory','resell','confirmInventory','confirmSale'].includes(a))return openTopUp()
  switch(a){
  case 'settings':return showSettings()
- case 'support':return showSupport()
+ case 'support':return supportUsername&&openChannel('https://t.me/'+supportUsername)
  case 'terms':case 'privacy':return showPolicy(a)
  case 'demo':return setMode(!demoMode)
  case 'channel':return openChannel()
@@ -1413,10 +1377,7 @@ document.addEventListener('click',e=>{
 
 $('#close').onclick=()=>dismissModal(dialog)
 dialog.oncancel=e=>{e.preventDefault();dismissModal(dialog)}
-dialog.onclose=()=>{
- if(!dialog.open)dialog.querySelector('.support-form')?.reset()
- backState()
-}
+dialog.onclose=backState
 function connect(){
  tg=window.Telegram?.WebApp
  if(!tg)return

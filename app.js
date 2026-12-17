@@ -1077,8 +1077,8 @@ function showHeart(button,on){
  ],{id:'favorite',duration:300,easing:'ease-out'})
 }
 function homeTile(key,label,action=key){
- const art='<img class="home-art" alt="" draggable="false" src="scene-'+key+'.webp">'
- return btn(action,art+'<span class="case-price">'+label+'</span>',key+'-banner')
+ const art='<img class="home-art" alt="" draggable="false" src="scene-'+key+'.webp?v=art109">'
+ return btn(action,art+'<span class="home-label">'+label+'</span>',key+'-banner')
 }
 function home(){
  const index=caseList.findIndex(c=>c.style==='free')

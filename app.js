@@ -1076,8 +1076,8 @@ function showHeart(button,on){
   {transform:'scale(.72)'},{transform:'scale(1.22)',offset:.44},{transform:'scale(1)'}
  ],{id:'favorite',duration:300,easing:'ease-out'})
 }
-function homeTile(key,label,action=key){
- const art='<img class="home-art" alt="" draggable="false" src="scene-'+key+'.webp?v=art109">'
+function homeTile(key,label,action=key,version='art109'){
+ const art='<img class="home-art" alt="" draggable="false" src="scene-'+key+'.webp?v='+version+'">'
  return btn(action,art+'<span class="home-label">'+label+'</span>',key+'-banner')
 }
 function home(){
@@ -1087,7 +1087,7 @@ function home(){
   '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span>','daily-banner')+
   '<div class="grid home-offers">'+
    homeTile('promo','Промокод','fund:promo')+
-   homeTile('upgrade','Апгрейд','tab:2')+
+   homeTile('upgrade','Апгрейд','tab:2','art111')+
    '<hr class="games-divider"><div class="home-games">'+
    homeTile('fishing','Рыбалка')+
    homeTile('rocket','Ракета')+

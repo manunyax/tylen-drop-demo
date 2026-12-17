@@ -1343,16 +1343,3 @@ body dialog .promo-draft button.primary:enabled{color:var(--ice);text-shadow:0 0
  .daily-banner strong{margin:6px 0 12px}
  .daily-cta{padding:9px 15px}
 }
-
-/* Game pages share the demo wallet but do not expose live operations. */
-.game-page{width:100%;max-width:980px;margin:0 auto;padding-inline:var(--section-inset,17px)}
-.game-page-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
-main .game-return{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:4px 14px}
-.game-return span{font-size:25px;line-height:.75}
-.game-demo-badge{max-width:70%;color:#e2f5ff;font-size:11px;font-weight:650;text-align:right}
-main .game-page h1{margin:0 0 14px;text-align:left;outline:0}
-.game-gate{max-width:420px;padding:20px;border:1px solid #c7edff55;border-radius:22px;background:#0b2249df;color:#eef8ff}
-.game-gate p{margin:0;line-height:1.55}
-.game-starter:has(button:not([hidden])){margin-bottom:12px}
-main .game-starter-button{min-height:44px;padding:8px 14px}
-.game-starter-button[hidden]{display:none}

@@ -1297,9 +1297,10 @@ body dialog .promo-draft button.primary:enabled{color:var(--ice);text-shadow:0 0
  body>dialog{width:min(90vw,456px)}
  body>dialog:has(.upgrade-picker){width:min(85vw,660px)}
  .upgrade-picker .up-items{grid-template-columns:repeat(5,minmax(0,1fr))}
- main:has(>.inventory-head){display:grid;grid-template-columns:1fr minmax(390px,38%);align-items:center}
+ main:has(>.inventory-head){display:grid;grid-template-columns:max-content 1fr;column-gap:24px;align-items:center}
  main:has(>.inventory-head)>.section-title{margin:0}
- main>.inventory-head{margin:0}
+ main>.inventory-head{margin:0;justify-content:space-between}
+ main>.inventory-head .inventory-sale{flex:0 1 340px;padding-left:22px}
  main>.inventory-head:has(h1){grid-column:1/-1}
  main:has(>.inventory-head)>:is(.inventory-empty,.grid,.note){grid-column:1/-1;margin-top:22px}
  main:has(>.hero){

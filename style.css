@@ -326,7 +326,7 @@ dialog .case-art{max-width:260px;margin:auto}
 body main button.case-card:enabled .case-price svg{opacity:1;filter:drop-shadow(0 0 4px #d5f3ff9c)}
 
 /* Match both the tint and the blurred wallpaper across card collections. */
-body:has(.home-games,.case-card,.owned,.hero,.referrals,.support-card) #frost{opacity:.81}
+body:has(.case-card,.owned,.hero,.referrals,.support-card) #frost{opacity:.81}
 button.case-card,.empty-gift,.tile.owned,.panel.hero,.panel.referrals,.panel.support-card{
  background:linear-gradient(145deg,#edf5ff20,transparent 48%,#b4c1ce0d),rgba(112,121,133,var(--case-tint,.1));
  --frost:blur(15px) saturate(.72);
@@ -345,14 +345,14 @@ button.case-card,.empty-gift{
 .case-card::after{left:auto;right:4%;top:42%;width:15%;transform:rotate(24deg);opacity:.78;z-index:-1}
 @media(prefers-contrast:more){button.case-card,.tile.owned,.panel.hero,.panel.referrals,.panel.support-card{background-color:#202935}}
 .case-card.holiday{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 2 4 11h4l-6 7h20l-6-7h4Z M12 18v4'/%3E%3C/svg%3E")}
-.home-games .seal-banner,.case-card.ice{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-1-1-4M17 19l-1-4 4-1M4 14l4 1-1 4M17 5l-1 4 4 1'/%3E%3C/svg%3E")}
+.case-card.ice{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-1-1-4M17 19l-1-4 4-1M4 14l4 1-1 4M17 5l-1 4 4 1'/%3E%3C/svg%3E")}
 .case-card.poor{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M2 7l6 5-6 5ZM8 12h14l-3-4M19 12l3 4M11 8v8M15 9v6'/%3E%3C/svg%3E")}
 .case-card.rich{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M2 9l5-6h10l5 6-10 12ZM2 9h20M12 21 8 9l4-6 4 6Z'/%3E%3C/svg%3E")}
 .case-card.angel{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M3 16Q11 4 22 3Q20 11 13 12L19 11Q16 17 10 17L14 18Q6 24 3 16Z'/%3E%3C/svg%3E")}
 .case-card.demon{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 22C2 21 2 12 7 8Q7 12 10 12Q8 7 13 2C13 7 24 10 19 18Q17 22 12 22ZM12 22Q7 20 13 14Q18 20 12 22'/%3E%3C/svg%3E")}
-.home-games .rocket-banner,.case-card.space{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M5 11C-10 29 34-1 19 12'/%3E%3C/svg%3E")}
+.case-card.space{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M5 11C-10 29 34-1 19 12'/%3E%3C/svg%3E")}
 .case-card.ghost{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M4 21V10a8 8 0 0 1 16 0v11l-4-3-4 3-4-3ZM9 10v2M15 10v2'/%3E%3C/svg%3E")}
-.home-games .fishing-banner,.case-card.fisher{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M2 12Q10 1 18 10L22 6V18L18 14Q10 23 2 12ZM8 11v1M17 10v4'/%3E%3C/svg%3E")}
+.case-card.fisher{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M2 12Q10 1 18 10L22 6V18L18 14Q10 23 2 12ZM8 11v1M17 10v4'/%3E%3C/svg%3E")}
 .case-card.thief{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M14 13a6 6 0 1 0-3-3L2 19v3h4v-3h4v-3ZM16 7h1'/%3E%3C/svg%3E")}
 .case-card.green{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round' d='M11 10C2 4 9 0 12 4C16 0 22 5 13 10C20 2 24 9 20 12C24 16 19 21 13 14C21 22 14 24 12 20C8 24 3 19 11 14C3 21 0 15 4 12C0 8 5 3 11 10ZM13 13Q16 18 22 21'/%3E%3C/svg%3E")}
 .case-card.pink{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 21C9 18 2 14 2 8.5C2 3 9 1 12 6C15 1 22 3 22 8.5C22 14 15 18 12 21ZM5.5 9Q5.5 6.7 7.5 6.7'/%3E%3C/svg%3E")}
@@ -374,7 +374,7 @@ main h1,main>h2,
 
 .case-card.farm{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round' d='M10 2h4l1 3 3-1 2 2-1 3 3 1v4l-3 1 1 3-2 2-3-1-1 3h-4l-1-3-3 1-2-2 1-3-3-1v-4l3-1-1-3 2-2 3 1ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0'/%3E%3C/svg%3E")}
 
-.home-games .pilot-banner,.case-card.telegram{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 10L21 2Q23 1 22 5L19 20Q18.6 22 17 21L10 16Q9 15 10 14L18 6L7 13L2 12Q0 11 2 10Z'/%3E%3C/svg%3E")}
+.case-card.telegram{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 10L21 2Q23 1 22 5L19 20Q18.6 22 17 21L10 16Q9 15 10 14L18 6L7 13L2 12Q0 11 2 10Z'/%3E%3C/svg%3E")}
 
 .case-head{position:relative;display:grid;place-items:center;margin:20px 0 16px;min-height:40px}
 .case-head h1{margin:0;font-size:22px;text-transform:uppercase}
@@ -1159,7 +1159,7 @@ button:is(:active,.held) .daily-cta{
 .daily-cta::after{content:"";width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;border-width:2px 2px 0 0}
 @media(max-width:350px){.daily-cta{padding-inline:11px;font-size:12px}}
 
-/* Home · winter offers and frosted game covers */
+/* Home · winter offers and game scenes */
 .home-offers{margin-top:10px}
 body main .home-offers button{
  position:relative;isolation:isolate;overflow:hidden;
@@ -1194,12 +1194,21 @@ body main .home-offers .promo-banner .home-art svg{
  text-transform:uppercase;letter-spacing:-.02em;font-size:clamp(13px,3.8vw,16px)
 }
 .home-offers>button .case-price{height:17%}
-.home-games .blackjack-banner{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M12 2C10 6 3 9 3 13C3 18 9 19 11 15L9 22H15L13 15C15 19 21 18 21 13C21 9 14 6 12 2Z'/%3E%3C/svg%3E")}
-.home-games .mines-banner{--motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' d='M19 12A7 7 0 1 1 5 12A7 7 0 1 1 19 12ZM12 2V5M12 19V22M2 12H5M19 12H22M5 5L7 7M17 17L19 19M5 19L7 17M17 7L19 5M9 10L11 9'/%3E%3C/svg%3E")}
-.home-games .case-pattern i:first-child{width:15%;top:6%;right:5%}
-.home-games .case-pattern i:nth-child(2){width:14%;top:8%;left:5%;transform:rotate(-25deg)}
-.home-games .case-pattern i:nth-child(3){bottom:30%;left:4%}
-.home-games .case-pattern i:last-child{bottom:34%;right:5%;width:12%}
+/* One 3 × 2 landscape sheet. Inset each crop to avoid bleeding at fractional widths. */
+.home-games .fishing-banner{--scene:0.25% 0.5%}
+.home-games .rocket-banner{--scene:50% 0.5%}
+.home-games .mines-banner{--scene:99.75% 0.5%}
+.home-games .seal-banner{--scene:0.25% 99.5%}
+.home-games .blackjack-banner{--scene:50% 99.5%}
+.home-games .pilot-banner{--scene:99.75% 99.5%}
+body main .home-games button{
+ background:linear-gradient(transparent 50%,#03184230 65%,#041438bd 87%,#031435e6),
+  url("game-scenes.webp") var(--scene) / 303% 202% no-repeat,#082553;
+ border-color:#c3eaff69;
+ -webkit-backdrop-filter:none;backdrop-filter:none;
+ box-shadow:inset 0 1px 3px #def7ff38,0 4px 12px #010f3438
+}
+.home-games .home-art img{filter:drop-shadow(0 3px 5px #000b35a6)}
 @media (hover:hover) and (pointer:fine){
  .home-offers button:hover .home-art{transform:translateY(-1%) scale(1.035)}
 }

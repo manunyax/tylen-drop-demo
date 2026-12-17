@@ -222,7 +222,7 @@ const resizeGlass=new ResizeObserver(()=>{
 function trackGlass(){
  resizeGlass.disconnect()
  resizeGlass.observe(document.body)
- const panels=main.querySelectorAll('.home-games button,.case-card,.empty-gift,.panel,.tile.owned,.up-column,:scope > button,:scope > .row button:not([data-act="sort"]),.spin-options > button,.daily-rule,.spin-btn,.pick')
+ const panels=main.querySelectorAll('.case-card,.empty-gift,.panel,.tile.owned,.up-column,:scope > button,:scope > .row button:not([data-act="sort"]),.spin-options > button,.daily-rule,.spin-btn,.pick')
  panels.forEach(el=>{
   el.classList.add('frosted')
   resizeGlass.observe(el)
@@ -1079,7 +1079,7 @@ function showHeart(button,on){
 function homeTile(key,label,action=key){
  const mark=key==='promo'?$('#fund svg').outerHTML:''
  const art='<span class="home-art"><img alt="" draggable="false" src="tile-'+key+'.webp?v=winter106">'+mark+'</span>'
- return btn(action,(action===key?cardPattern:'')+art+'<span class="case-price">'+label+'</span>',key+'-banner')
+ return btn(action,art+'<span class="case-price">'+label+'</span>',key+'-banner')
 }
 function home(){
  const index=caseList.findIndex(c=>c.style==='free')

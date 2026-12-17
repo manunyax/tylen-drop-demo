@@ -1137,7 +1137,7 @@ body main button.daily-banner{
  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
  width:100%;padding:14px var(--section-inset);aspect-ratio:2.43;min-height:135px;
  text-align:left;border-radius:22px;overflow:hidden;
- background:linear-gradient(90deg,#0216439c,#031d5226 50%,transparent 68%),url("daily-gift.webp") 45% center/cover no-repeat,#082553;
+ background:linear-gradient(90deg,#0216439c,#031d5226 50%,transparent 68%),url("daily-santa.webp") 45% center/cover no-repeat,#082553;
  box-shadow:inset 0 0 0 1px #bdefff5c,inset 0 2px 6px #b5ebff22,0 6px 16px #0003
 }
 .daily-when{display:flex;align-items:center;gap:5px;color:#a6eaff;font-size:12px;font-weight:720;font-variant-numeric:tabular-nums}
@@ -1161,7 +1161,7 @@ button:is(:active,.held) .daily-cta{
 
 /* Home · upgrade and promo */
 .home-offers{margin-top:10px}
-.home-offers .upgrade-banner{--scene:url("upgrade-aurora.webp")}
+.home-offers .upgrade-banner{--scene:url("upgrade-wizard.webp")}
 .home-offers .promo-banner{position:relative;--scene:url("promo-gram.webp")}
 body main .home-offers button{
  display:flex;align-items:flex-end;justify-content:center;
@@ -1171,10 +1171,12 @@ body main .home-offers button{
             var(--scene) center top/cover no-repeat,#082553;
  box-shadow:inset 0 0 0 1px #bdefff5c,inset 0 2px 6px #b5ebff22,0 6px 16px #0003
 }
-.home-offers .fishing-banner{--scene:url("fishing-aurora.webp")}
-.home-offers .rocket-banner{--scene:url("rocket-aurora.webp")}
-.home-offers .mines-banner{--scene:url("mines-aurora.webp")}
-.home-offers .seal-banner{--scene:url("seal-aurora.webp")}
+.home-offers .fishing-banner{--scene:url("fishing-lantern.webp")}
+.home-offers .rocket-banner{--scene:url("rocket-ascent.webp")}
+.home-offers .mines-banner{--scene:url("mines-crystal.webp")}
+.home-offers .seal-banner{--scene:url("seal-sunset.webp")}
+.home-offers .blackjack-banner{--scene:url("blackjack-frost.webp")}
+.home-offers .pilot-banner{--scene:url("pilot-biplane.webp")}
 .home-offers .games-divider{
  grid-column:1/-1;width:100%;margin:5px 0;border:0;height:1px;overflow:visible;
  background:linear-gradient(90deg,transparent,#c9edff80 40% 60%,transparent);
@@ -1184,7 +1186,8 @@ body main .home-offers button{
  content:"";width:7px;height:7px;margin-top:-3px;background:#d7f6ff;
  clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%)
 }
-body main .home-offers .games-divider~button{aspect-ratio:1}
+.home-games{display:contents}
+body main .home-games button{aspect-ratio:1}
 body main .home-offers .promo-banner>svg{
  position:absolute;left:64.5%;top:61.5%;width:26%;height:auto;aspect-ratio:1;
  transform:translate(-50%,-50%) rotate(-16deg);color:white;opacity:1;
@@ -1204,3 +1207,139 @@ body main .home-offers .promo-banner>svg{
 .promo-draft input:focus{outline:1px solid var(--ice)}
 .promo-draft p{margin:12px 4px 2px;color:#d4dfef;font-size:13px;line-height:1.45}
 body dialog .promo-draft button.primary:enabled{color:var(--ice);text-shadow:0 0 8px #def4ff70}
+
+/* Desktop controls are also available in a narrow Telegram Desktop window. */
+#fullscreen,main .case-back{display:none}
+#fullscreen:not([hidden]).desktop-client{
+ display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0
+}
+@media(min-width:800px){
+ :root{
+  --desk-top:calc(16px + var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px));
+  --desk-gap:clamp(12px,1.15vw,20px);
+  scroll-padding-top:calc(var(--desk-top) + 76px)
+ }
+ body{
+  width:min(94%,1560px);padding:var(--desk-top) 0 42px;min-height:100dvh
+ }
+ #sky::before{display:none}
+ #sky :is(img,canvas){width:100%}
+ #sky img{--shade:none;object-position:center 65%;opacity:.65}
+ #frost::before{max-width:none;background-image:linear-gradient(#030b2075,#030b2075),url(wallpapers/tale-wide.webp)}
+ header{
+  position:sticky;z-index:4;top:var(--desk-top);height:54px;gap:10px;
+  margin-bottom:clamp(22px,3.8vh,44px)
+ }
+ header::before{
+  content:"";position:absolute;inset:calc(-1 * var(--desk-top)) calc(50% - 50vw) -24px;
+  background:linear-gradient(#030b20f5,#04123ab8 65%,transparent);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  mask-image:linear-gradient(black 68%,transparent);
+  z-index:-1;pointer-events:none
+ }
+ .wordmark{width:100px}
+ #fullscreen:not([hidden]){
+  display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0
+ }
+ #fund{max-width:20vw}
+ nav{
+  top:var(--desk-top);bottom:auto;z-index:5;height:54px;
+  width:clamp(390px,43vw,620px);left:48%
+ }
+ nav button{display:flex;align-items:center;justify-content:center;gap:7px;
+  font-size:clamp(12px,1.1vw,15px);height:44px}
+ nav button .symbol{width:23px;height:23px}
+ main{--section-inset:clamp(20px,2.4vw,40px)}
+ main>.section-title{font-size:clamp(22px,1.9vw,30px);margin:0 0 18px;padding-left:0}
+ main:has(>.daily-banner){
+  display:grid;grid-template-columns:3.05fr 1fr 1fr;
+  column-gap:var(--desk-gap);align-items:stretch
+ }
+ main:has(>.daily-banner)>.section-title,.home-games,.home-offers .games-divider{grid-column:1/-1}
+ .home-offers{display:contents}
+ body main button.daily-banner{aspect-ratio:auto;min-width:0;background-position:center}
+ .daily-banner strong{font-size:clamp(28px,3.1vw,52px);margin:9px 0 18px}
+ .daily-when{font-size:clamp(13px,1.05vw,17px)}
+ .daily-cta{padding:12px 24px;font-size:clamp(14px,1.13vw,18px)}
+ .home-offers .games-divider{margin:clamp(22px,3.7vh,46px) 0}
+ .home-games{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--desk-gap)}
+ .home-offers span{font-size:clamp(17px,1.42vw,24px)}
+ body main .home-offers button{transition:transform .2s ease,filter .2s ease}
+ body main .home-offers button:hover:not(:active,.held),.case-entry:hover .case-card{
+  filter:brightness(1.09);transform:translateY(-3px)
+ }
+ main .case-categories>button{display:none}
+ .case-categories{margin-bottom:20px}
+ .category-page{flex:0 0 50%;scroll-snap-align:none}
+ main .case-categories .category-page button{flex:1 1 0;font-size:clamp(13px,1.13vw,16px);height:42px}
+ .case-grid,main>.grid:has(.owned){
+  grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--desk-gap)
+ }
+ .case-entry.wide{grid-column:span 2}
+ .case-card .case-name{font-size:clamp(14px,1.12vw,18px)}
+ .case-card.free .case-name{font-size:clamp(17px,1.55vw,24px)}
+ .free .case-art{max-height:230px}
+ .case-card .case-price{min-height:38px}
+ main .case-back{display:grid;place-items:center;position:absolute;left:0;padding:0;width:42px;height:42px}
+ .case-head{margin:0 0 20px}
+ .case-head h1{font-size:26px}
+ main:has(#reels){overflow-anchor:none}
+ #reels{max-width:760px;margin-inline:auto}
+ #reels.multiple{
+  --room:clamp(54px,calc((100dvh - 322px - var(--desk-top))/var(--rows) - 5px),166px);
+  --gutter:clamp(6px,calc(var(--room)*.09),15px);
+  max-width:min(760px,calc(var(--room)*7))
+ }
+ #spin-actions{max-width:540px;margin-inline:auto}
+ .gift-grid{grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
+ .pool-item small,.owned-details small{font-size:13px}
+ .pool-item strong,.owned-details strong{font-size:15px}
+ body>dialog{width:min(90vw,456px)}
+ body>dialog:has(.upgrade-picker){width:min(85vw,660px)}
+ .upgrade-picker .up-items{grid-template-columns:repeat(5,minmax(0,1fr))}
+ main:has(>.inventory-head){display:grid;grid-template-columns:1fr minmax(390px,38%);align-items:center}
+ main:has(>.inventory-head)>.section-title{margin:0}
+ main>.inventory-head{margin:0}
+ main>.inventory-head:has(h1){grid-column:1/-1}
+ main:has(>.inventory-head)>:is(.inventory-empty,.grid,.note){grid-column:1/-1;margin-top:22px}
+ main:has(>.hero){
+  max-width:1100px;margin:6vh auto 0;display:grid;grid-template-columns:1fr 1fr;
+  grid-template-areas:"user referrals" "prefs support" "policies policies";gap:20px
+ }
+ main:has(>.hero)>.panel{margin:0}
+ main .panel.hero{grid-area:user;padding:26px}
+ main .panel.referrals{grid-area:referrals;padding:26px;display:flex;flex-direction:column;justify-content:space-between}
+ main .preferences{grid-area:prefs}
+ main .panel.support-card{grid-area:support}
+ main .policies{grid-area:policies}
+ main:has(>.up-head){
+  max-width:1400px;margin-inline:auto;display:grid;
+  grid-template-columns:minmax(342px,37%) minmax(0,1fr);column-gap:clamp(20px,3vw,54px);
+  align-content:start;align-items:center
+ }
+ main:has(>.up-head)>:not(.up-columns){grid-column:1;min-width:0}
+ .up-head,.dial{--dial-width:min(91%,460px);--dial-offset:9%}
+ .up-columns{grid-column:2;grid-row:1/span 8;margin-top:0;gap:var(--desk-gap);align-self:start}
+ .up-column{padding:14px;--list-height:clamp(385px,58vh,680px)}
+ .up-column h2{font-size:16px;margin-bottom:14px}
+ .up-column .up-scroll{height:var(--list-height)}
+ .up-column[data-list=source] .up-scroll{height:calc(var(--list-height) + 42px)}
+ .up-column .up-items{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+ .up-empty{max-width:260px;justify-self:center}
+}
+@media(min-width:800px) and (max-width:1119px){
+ .home-games{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .case-grid,main>.grid:has(.owned){grid-template-columns:repeat(4,minmax(0,1fr))}
+ .wordmark{width:78px}
+ header{gap:6px}
+ nav{width:42%;left:46%}
+ nav button{flex-direction:column;gap:1px;font-size:11px}
+ #channel,#fullscreen:not([hidden]),#fund{height:34px;min-height:34px}
+ #channel,#fullscreen:not([hidden]){width:34px}
+ #fund{font-size:12px;padding:0 8px;gap:3px}
+ .up-column{padding:9px}
+ .up-column h2{font-size:14px}
+ .up-column .up-items{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .daily-banner strong{margin:6px 0 12px}
+ .daily-cta{padding:9px 15px}
+}

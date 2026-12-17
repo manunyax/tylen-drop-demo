@@ -596,7 +596,7 @@ function enterCase(i){
  quantity=isDaily()?1:paidQuantity
  if(isDaily())readDaily()
  backState()
- main.innerHTML='<div class="case-head"><h1>'+caseList[i].title+'</h1></div>'+
+ main.innerHTML='<div class="case-head"><button class="case-back" data-act="caseBack" aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><h1>'+caseList[i].title+'</h1></div>'+
  '<div id="reels"></div>'+
  '<div id="spin-actions" aria-live="polite"></div>'+
  '<h2>Содержимое кейса</h2>'+contents(caseList[i])
@@ -634,7 +634,10 @@ function chooseQuantity(n){
  if(rolling||prize!==null||currentCase===null||isDaily())return
  quantity=paidQuantity=n
  prepareRows()
- const overlap=$('.spin-btn').getBoundingClientRect().bottom+14-$('nav').getBoundingClientRect().top
+ const desktop=matchMedia('(min-width:800px)').matches
+ if(desktop)scrollTo(0,0)
+ const bottom=desktop?innerHeight:$('nav').getBoundingClientRect().top
+ const overlap=$('.spin-btn').getBoundingClientRect().bottom+14-bottom
  if(overlap>0)scrollBy(0,overlap)
 }
 function spinReady(){
@@ -928,8 +931,9 @@ function setupCategories(){
  bindCategoryDrag(list)
  syncEdges()
 }
+function pagedCategories(list){return list.firstElementChild.offsetWidth>list.clientWidth*.75}
 function moveCategoryLens(list,button,x){
- const width=button.offsetWidth,page=button.parentElement.offsetLeft
+ const width=button.offsetWidth,page=pagedCategories(list)?button.parentElement.offsetLeft:0
  const left=x===undefined||motionPref.off?button.offsetLeft:page+Math.max(4,Math.min(list.clientWidth-width-4,x-width/2))
  list.style.setProperty('--pos',left+'px')
  list.style.setProperty('--lens-width',width+'px')
@@ -964,7 +968,7 @@ function slideCategories(list,end,animate=true){
 function centerCategory(animate){
  const list=$('.category-list'),active=list.querySelector('[aria-pressed=true]')
  moveCategoryLens(list,active)
- slideCategories(list,active.parentElement.offsetLeft,animate)
+ if(pagedCategories(list))slideCategories(list,active.parentElement.offsetLeft,animate)
 }
 // Drag the selected segment or hold any label to pick. A short swipe on the
 // rest of the strip scrolls between pages without changing the filter.
@@ -974,7 +978,10 @@ function bindCategoryDrag(list){
  let drag,edgeTimer,ignoreClick=false
  const observer=new ResizeObserver(()=>{
   if(!list.isConnected)return observer.disconnect()
-  if(!drag)moveCategoryLens(list,selected())
+  if(!drag){
+   moveCategoryLens(list,selected())
+   if(pagedCategories(list))list.scrollLeft=selected().parentElement.offsetLeft
+  }
  })
  buttons.forEach(el=>observer.observe(el))
  list.addEventListener('click',e=>{
@@ -991,9 +998,11 @@ function bindCategoryDrag(list){
  })
  function preview(clientX){
   const local=clientX-drag.left
-  const x=local+drag.page
+  const whole=!pagedCategories(list)
+  const x=whole?local:local+drag.page
   const row=drag.page?list.lastElementChild:list.firstElementChild
-  const button=[...row.children].find(el=>x<el.offsetLeft+el.offsetWidth)||row.lastElementChild
+  const choices=whole?buttons:[...row.children]
+  const button=choices.find(el=>x<el.offsetLeft+el.offsetWidth)||choices.at(-1)
   if(button!==drag.preview){
    drag.preview?.classList.remove('held')
    drag.preview=button
@@ -1001,7 +1010,7 @@ function bindCategoryDrag(list){
   }
   moveCategoryLens(list,button,local)
   const atEdge=drag.page?local<12:local>list.clientWidth-12
-  if(!atEdge){
+  if(whole||!atEdge){
    clearTimeout(edgeTimer)
    edgeTimer=null
   }else if(!edgeTimer){
@@ -1019,7 +1028,7 @@ function bindCategoryDrag(list){
   if(!drag.mode){
    if(Math.abs(dx)<=Math.max(6,Math.abs(e.clientY-drag.y)))return
    const pageSwipe=drag.page?dx>0:dx<0
-   drag.mode=pageSwipe&&drag.item!==selected()&&e.timeStamp-drag.time<160?'panning':'picking'
+   drag.mode=pagedCategories(list)&&pageSwipe&&drag.item!==selected()&&e.timeStamp-drag.time<160?'panning':'picking'
    list.classList.add(drag.mode)
   }
   if(drag.mode==='panning')list.scrollLeft=drag.start-dx
@@ -1075,11 +1084,13 @@ function home(){
   '<div class="grid home-offers">'+
    btn('fund:promo',$('#fund svg').outerHTML+'<span>Промокод</span>','promo-banner')+
    btn('tab:2','<span>Апгрейд</span>','upgrade-banner')+
-   '<hr class="games-divider">'+
+   '<hr class="games-divider"><div class="home-games">'+
    btn('fishing','<span>Рыбалка</span>','fishing-banner')+
    btn('rocket','<span>Ракета</span>','rocket-banner')+
    btn('mines','<span>Мины</span>','mines-banner')+
    btn('seal','<span>Тюлень</span>','seal-banner')+
+   btn('blackjack','<span>Блэкджек</span>','blackjack-banner')+
+   btn('pilot','<span>Пилот</span>','pilot-banner')+'</div>'+
   '</div>'
 }
 function inventoryTile(index){
@@ -1365,6 +1376,9 @@ document.addEventListener('click',e=>{
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
  if(needsTopUp()&&['use','pick','target','source','multi','gifts','sellInventory','resell','confirmInventory','confirmSale'].includes(a))return openTopUp()
  switch(a){
+ case 'caseBack':return back()
+ case 'pilot':
+ case 'blackjack':
  case 'seal':
  case 'mines':
  case 'rocket':
@@ -1446,8 +1460,41 @@ document.addEventListener('click',e=>{
 $('#close').onclick=()=>dismissModal(dialog)
 dialog.oncancel=e=>{e.preventDefault();dismissModal(dialog)}
 dialog.onclose=backState
+// The desktop Telegram window can start out as narrow as a phone.
+function setupFullscreen(){
+ const button=$('#fullscreen')
+ const native=tg?.isVersionAtLeast('8.0')&&tg.platform!=='unknown'&&typeof tg.requestFullscreen==='function'
+ if(!native&&!document.fullscreenEnabled)return
+ button.hidden=false
+ button.classList.toggle('desktop-client',native&&['tdesktop','macos','weba','webk'].includes(tg.platform))
+ function sync(){
+  const active=native?tg.isFullscreen:!!document.fullscreenElement
+  button.setAttribute('aria-pressed',String(!!active))
+  button.title=active?'Выйти из полноэкранного режима':'На весь экран'
+  button.setAttribute('aria-label',button.title)
+  button.querySelector('path').setAttribute('d',active?
+   'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6':
+   'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6')
+ }
+ function unavailable(){
+  popup('На весь экран','<p>Не удалось развернуть приложение. Попробуй открыть его в браузере.</p>')
+ }
+ if(native){
+  tg.onEvent('fullscreenChanged',sync)
+  tg.onEvent('fullscreenFailed',e=>e?.error==='ALREADY_FULLSCREEN'?sync():unavailable())
+ }else document.addEventListener('fullscreenchange',sync)
+ button.addEventListener('click',async()=>{
+  try{
+   if(native)tg.isFullscreen?tg.exitFullscreen():tg.requestFullscreen()
+   else if(document.fullscreenElement)await document.exitFullscreen()
+   else await document.documentElement.requestFullscreen()
+  }catch{unavailable()}
+ })
+ sync()
+}
 function connect(){
  tg=window.Telegram?.WebApp
+ setupFullscreen()
  if(!tg)return
  if(tg.initDataUnsafe?.user?.id){
   savedCases=readCaseFavorites()

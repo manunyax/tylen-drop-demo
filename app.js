@@ -1069,13 +1069,15 @@ function showHeart(button,on){
 }
 function home(){
  const index=caseList.findIndex(c=>c.style==='free')
- return '<h1 class="section-title">ИГРЫ</h1>'+btn('case:'+index,
+ return '<h1 class="section-title">ПРЕДЛОЖЕНИЯ И ИГРЫ</h1>'+btn('case:'+index,
   '<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'+
   '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span>','daily-banner')+
   '<div class="grid home-offers">'+
    btn('fund:promo',$('#fund svg').outerHTML+'<span>Промокод</span>','promo-banner')+
    btn('tab:2','<span>Апгрейд</span>','upgrade-banner')+
+   '<hr class="games-divider">'+
    btn('fishing','<span>Рыбалка</span>','fishing-banner')+
+   btn('rocket','<span>Ракета</span>','rocket-banner')+
   '</div>'
 }
 function inventoryTile(index){
@@ -1361,7 +1363,8 @@ document.addEventListener('click',e=>{
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
  if(needsTopUp()&&['use','pick','target','source','multi','gifts','sellInventory','resell','confirmInventory','confirmSale'].includes(a))return openTopUp()
  switch(a){
- case 'fishing':return popup('Рыбалка','<p>Режим пока в разработке.</p>')
+ case 'rocket':
+ case 'fishing':return popup(b.textContent,'<p>Режим пока в разработке.</p>')
  case 'settings':return showSettings()
  case 'support':return supportUsername&&openChannel('https://t.me/'+supportUsername)
  case 'terms':case 'privacy':return showPolicy(a)

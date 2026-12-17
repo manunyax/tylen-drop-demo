@@ -1076,21 +1076,24 @@ function showHeart(button,on){
   {transform:'scale(.72)'},{transform:'scale(1.22)',offset:.44},{transform:'scale(1)'}
  ],{id:'favorite',duration:300,easing:'ease-out'})
 }
+function homeTile(key,label,action=key){
+ return btn(action,'<img alt="" draggable="false" src="tile-'+key+'.webp"><span>'+label+'</span>',key+'-banner')
+}
 function home(){
  const index=caseList.findIndex(c=>c.style==='free')
  return '<h1 class="section-title">ПРЕДЛОЖЕНИЯ И ИГРЫ</h1>'+btn('case:'+index,
   '<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'+
   '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span>','daily-banner')+
   '<div class="grid home-offers">'+
-   btn('fund:promo',$('#fund svg').outerHTML+'<span>Промокод</span>','promo-banner')+
-   btn('tab:2','<span>Апгрейд</span>','upgrade-banner')+
+   homeTile('promo','Промокод','fund:promo')+
+   homeTile('upgrade','Апгрейд','tab:2')+
    '<hr class="games-divider"><div class="home-games">'+
-   btn('fishing','<span>Рыбалка</span>','fishing-banner')+
-   btn('rocket','<span>Ракета</span>','rocket-banner')+
-   btn('mines','<span>Мины</span>','mines-banner')+
-   btn('seal','<span>Тюлень</span>','seal-banner')+
-   btn('blackjack','<span>Блэкджек</span>','blackjack-banner')+
-   btn('pilot','<span>Пилот</span>','pilot-banner')+'</div>'+
+   homeTile('fishing','Рыбалка')+
+   homeTile('rocket','Ракета')+
+   homeTile('mines','Мины')+
+   homeTile('seal','Тюлень')+
+   homeTile('blackjack','Блэкджек')+
+   homeTile('pilot','Пилот')+'</div>'+
   '</div>'
 }
 function inventoryTile(index){

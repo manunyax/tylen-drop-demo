@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 156" fill="#e2f6ff">
+ <path opacity=".76" d="M22 18Q23 27 31 28Q23 29 22 38Q21 29 13 28Q21 27 22 18M177 104Q178 110 183 111Q178 112 177 118Q176 112 171 111Q176 110 177 104"/>
+ <g opacity=".45">
+  <circle cx="40" cy="12" r="1.5"/><circle cx="14" cy="74" r="1.6"/>
+  <circle cx="185" cy="36" r="2"/><circle cx="168" cy="18" r="1.2"/>
+  <circle cx="31" cy="122" r="2"/><circle cx="160" cy="134" r="1.4"/>
+ </g>
+</svg>

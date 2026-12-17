@@ -1162,7 +1162,7 @@ button:is(:active,.held) .daily-cta{
 /* Home · upgrade and promo */
 .home-offers{margin-top:10px}
 .home-offers .upgrade-banner{--scene:url("upgrade-aurora.webp")}
-.home-offers .promo-banner{--scene:url("promo-aurora.webp")}
+.home-offers .promo-banner{position:relative;--scene:url("promo-gram.webp")}
 body main .home-offers button{
  display:flex;align-items:flex-end;justify-content:center;
  width:100%;min-width:0;aspect-ratio:4/5;padding:0 4% 8%;
@@ -1170,6 +1170,12 @@ body main .home-offers button{
  background:linear-gradient(transparent 69%,#02237080 82%,#031746f2),
             var(--scene) center top/cover no-repeat,#082553;
  box-shadow:inset 0 0 0 1px #bdefff5c,inset 0 2px 6px #b5ebff22,0 6px 16px #0003
+}
+body main .home-offers .fishing-banner{--scene:url("fishing-aurora.webp");aspect-ratio:1}
+body main .home-offers .promo-banner>svg{
+ position:absolute;left:64.5%;top:61.5%;width:26%;height:auto;aspect-ratio:1;
+ transform:translate(-50%,-50%) rotate(-16deg);color:white;opacity:1;
+ filter:drop-shadow(0 1px 0 #e0edff) drop-shadow(0 2px 3px #520621b0);pointer-events:none
 }
 .home-offers span{
  color:#f4fbff;text-transform:uppercase;font-size:clamp(16px,5.2vw,20px);

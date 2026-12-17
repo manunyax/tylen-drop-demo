@@ -1073,8 +1073,9 @@ function home(){
   '<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'+
   '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span>','daily-banner')+
   '<div class="grid home-offers">'+
-   btn('fund:promo','<span>Промокод</span>','promo-banner')+
+   btn('fund:promo',$('#fund svg').outerHTML+'<span>Промокод</span>','promo-banner')+
    btn('tab:2','<span>Апгрейд</span>','upgrade-banner')+
+   btn('fishing','<span>Рыбалка</span>','fishing-banner')+
   '</div>'
 }
 function inventoryTile(index){
@@ -1360,6 +1361,7 @@ document.addEventListener('click',e=>{
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
  if(needsTopUp()&&['use','pick','target','source','multi','gifts','sellInventory','resell','confirmInventory','confirmSale'].includes(a))return openTopUp()
  switch(a){
+ case 'fishing':return popup('Рыбалка','<p>Режим пока в разработке.</p>')
  case 'settings':return showSettings()
  case 'support':return supportUsername&&openChannel('https://t.me/'+supportUsername)
  case 'terms':case 'privacy':return showPolicy(a)

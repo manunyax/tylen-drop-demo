@@ -42,9 +42,12 @@ $('#channel').innerHTML=icon('telegram')
 const names=['Plush Pepe','Durov’s Cap','Heart Locket','Diamond Ring']
 const startTab=0
 let tab=startTab,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBalance=false,mult=0
+let activeGame=null
+const gameSessions=new Map()
+const gameTitles={mines:'Мины',rocket:'Ракета'}
 const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
 const note=()=>demoMode?'<div class="note">Демо · без реальных операций</div>':''
-function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||currentCase!==null||tab!==startTab?'show':'hide']()}
+function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||activeGame!==null||currentCase!==null||tab!==startTab?'show':'hide']()}
 function openChannel(url=channelUrl){
  if(tg?.isVersionAtLeast('6.1')&&tg.openTelegramLink){
   try{return tg.openTelegramLink(url)}catch{}
@@ -243,7 +246,8 @@ function go(i){
  if(upgrading)return
  if(dialog.open)return dismissModal(dialog,()=>go(i))
  clearTimeout(dailyTick)
- const changed=i!==tab||currentCase!==null
+ const changed=i!==tab||currentCase!==null||activeGame!==null
+ activeGame=null
  clearGiftMotion()
  rolling?.cancel()
  rolling=null
@@ -264,6 +268,11 @@ function render(){
  if(!bar.children.length)bar.innerHTML=tabs.map((name,i)=>btn('tab:'+i,icon(tabIcons[i])+'<span>'+name+'</span>')).join('')
  bar.querySelector('[aria-current]')?.removeAttribute('aria-current')
  bar.children[tab]?.setAttribute('aria-current','page')
+ if(activeGame){
+  renderGame()
+  backState()
+  return
+ }
  main.innerHTML=[home,cases,upgrade,inventory,profile][tab]()
  if(tab===2)main.querySelectorAll('.up-column').forEach(column=>setupUpgradeList(column,column.dataset.list==='target'))
  if(tab===1)setupCategories()
@@ -434,7 +443,7 @@ function contents(c){
 // Only the demo inventory is stored on the device. Never seed the regular
 // balance or inventory from demo winnings, including older casePool1 sessions.
 const regularAccount={balance:0,funded:false,kept:[],history:[]}
-const demoAccount={balance:0,kept:[]}
+const demoAccount={balance:0,kept:[],gameStarter:false}
 const demoKey=()=> 'tylen.demo.v1.'+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'guest')
 let demoMode=false
 function loadMode(){
@@ -545,14 +554,16 @@ try{
   demoAccount.kept=saved.kept.map(item=>
    typeof item==='number'?{id:item,starred:legacy.delete(item)}:item
   ).filter(item=>gifts[item.id]?.file||(item.upgraded&&gifts[item.id]?.poster))
-  demoAccount.balance=saved.balance
+  if(Number.isFinite(saved.balance))demoAccount.balance=saved.balance
+  demoAccount.gameStarter=saved.gameStarter===true
  }
 }catch{}
 
+function saveDemoAccount(){
+ try{sessionStorage.casePool1=JSON.stringify(demoAccount)}catch{}
+}
 function saveAccount(){
- if(demoMode){
-  try{sessionStorage.casePool1=JSON.stringify(demoAccount)}catch{}
- }
+ if(demoMode)saveDemoAccount()
  updateBalance()
 }
 function updateBalance(){
@@ -1097,6 +1108,67 @@ function home(){
    homeTile('pilot','Пилот')+'</div>'+
   '</div>'
 }
+function showGame(name){
+ clearTimeout(dailyTick)
+ activeGame=name
+ render()
+ scrollTo(0,0)
+ $('#game-title')?.focus({preventScroll:true})
+}
+const gameWallet={
+ getBalance:()=>demoAccount.balance,
+ debit(amount){
+  if(!demoMode||!Number.isSafeInteger(amount)||amount<=0||amount>demoAccount.balance)return false
+  demoAccount.balance=money(demoAccount.balance-amount)
+  saveAccount()
+  return true
+ },
+ credit(amount){
+  if(!Number.isSafeInteger(amount)||amount<=0||!Number.isSafeInteger(Math.ceil(demoAccount.balance+amount)))return
+  demoAccount.balance=money(demoAccount.balance+amount)
+  saveDemoAccount()
+  updateBalance()
+ }
+}
+function gameStarter(){
+ if(!activeGame||!demoMode||demoAccount.gameStarter)return
+ demoAccount.gameStarter=true
+ demoAccount.balance=money(demoAccount.balance+100)
+ saveAccount()
+ render()
+ $('#game-title')?.focus({preventScroll:true})
+}
+function renderGame(){
+ const name=activeGame
+ const existing=main.querySelector('.game-page')
+ if(existing?.dataset.game===name&&existing.dataset.demo===String(demoMode)){
+  const starter=existing.querySelector('[data-act="gameStarter"]')
+  if(starter)starter.hidden=demoAccount.gameStarter
+  gameSessions.get(name)?.render()
+  return
+ }
+ main.innerHTML='<section class="game-page" data-game="'+name+'" data-demo="'+demoMode+'" aria-labelledby="game-title">'+
+  '<div class="game-page-head">'+btn('caseBack','<span aria-hidden="true">‹</span> Игры','game-return')+
+  '<span class="game-demo-badge">Демо · без реальных ставок</span></div>'+
+  '<h1 id="game-title" tabindex="-1">'+gameTitles[name]+'</h1><div class="game-content"></div></section>'
+ const content=main.querySelector('.game-content')
+ if(!demoMode){
+  content.innerHTML='<div class="game-gate"><p>Для игры нужны только тестовые GRAM. Обычный баланс не используется.</p>'+
+   btn('gameDemo','Включить демо','primary')+'</div>'
+  return
+ }
+ const factory=name==='mines'?window.TylenMines:window.TylenRocket
+ if(!factory){
+  content.textContent='Не удалось загрузить игру. Обновите страницу.'
+  return
+ }
+ if(!gameSessions.has(name))gameSessions.set(name,factory.create(gameWallet))
+ const starter=document.createElement('div')
+ starter.className='game-starter'
+ starter.innerHTML=btn('gameStarter','Получить 100 демо GRAM','game-starter-button')
+ starter.firstElementChild.hidden=demoAccount.gameStarter
+ content.append(starter,gameSessions.get(name).render())
+}
 function inventoryTile(index){
  const i=account().kept[index].id
  const details='<div class="owned-details">'+art(i)+giftLabel(gifts[i])+'</div>'
@@ -1222,7 +1294,9 @@ function sellOwned(index){
 function back(){
  if(upgrading||$('.reward-stage'))return
  if(dialog.open)return dismissModal(dialog)
+ const previous=activeGame
  go(currentCase!==null?tab:startTab)
+ if(previous)main.querySelector('[data-act='+previous+']')?.focus({preventScroll:true})
 }
 // Only demo history persists locally. The result picker mutates its IDs.
 const historyKey=()=> 'tylen.history.v1.'+(tg?.initDataUnsafe?.user?.id||'guest')
@@ -1384,9 +1458,12 @@ document.addEventListener('click',e=>{
  case 'pilot':
  case 'blackjack':
  case 'seal':
- case 'mines':
- case 'rocket':
  case 'fishing':return popup(b.textContent,'<p>Режим пока в разработке.</p>')
+ case 'mines':case 'rocket':return showGame(a)
+ case 'gameDemo':
+  if(activeGame&&!demoMode){setMode(true);render();$('#game-title')?.focus({preventScroll:true})}
+  return
+ case 'gameStarter':return gameStarter()
  case 'settings':return showSettings()
  case 'support':return supportUsername&&openChannel('https://t.me/'+supportUsername)
  case 'terms':case 'privacy':return showPolicy(a)
@@ -1456,7 +1533,9 @@ document.addEventListener('click',e=>{
  case 'launchBot':return openChannel('https://t.me/gudvweyurwetest_bot')
  case 'copyInvite':return copyInvite(b)
  case 'shareInvite':return openChannel('https://t.me/share/url?url='+encodeURIComponent(dialog.querySelector('.invite-panel input').value)+'&text='+encodeURIComponent('Загляни в ТЮЛЕНЬ DROP!'))
- case 'fund':return dialog.open?dismissModal(dialog,()=>openTopUp(v)):openTopUp(v)
+ case 'fund':
+  if(activeGame&&!dialog.open)return popup('Демо GRAM','<p>В играх используется только демобаланс. Реальных переводов и вывода здесь нет.</p>')
+  return dialog.open?dismissModal(dialog,()=>openTopUp(v)):openTopUp(v)
  }
  render()
 })

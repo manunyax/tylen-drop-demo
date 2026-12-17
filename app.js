@@ -1077,8 +1077,7 @@ function showHeart(button,on){
  ],{id:'favorite',duration:300,easing:'ease-out'})
 }
 function homeTile(key,label,action=key){
- const mark=key==='promo'?$('#fund svg').outerHTML:''
- const art='<span class="home-art"><img alt="" draggable="false" src="tile-'+key+'.webp?v=winter106">'+mark+'</span>'
+ const art='<img class="home-art" alt="" draggable="false" src="scene-'+key+'.webp">'
  return btn(action,art+'<span class="case-price">'+label+'</span>',key+'-banner')
 }
 function home(){

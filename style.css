@@ -1159,65 +1159,34 @@ button:is(:active,.held) .daily-cta{
 .daily-cta::after{content:"";width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;border-width:2px 2px 0 0}
 @media(max-width:350px){.daily-cta{padding-inline:11px;font-size:12px}}
 
-/* Home · winter offers and game scenes */
+/* Full-bleed home illustrations with separate glass labels. */
 .home-offers{margin-top:10px}
 body main .home-offers button{
  position:relative;isolation:isolate;overflow:hidden;
  width:100%;min-width:0;aspect-ratio:1;padding:0;
- border-radius:22px;border:1px solid #deeeff38;
- background:linear-gradient(145deg,#edf5ff20,transparent 48%,#b4c1ce0d),rgba(112,121,133,var(--case-tint,.1));
- --frost:blur(15px) saturate(.72);
- -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
- box-shadow:inset 0 1px 1px #fff2,inset 0 -1px 8px #cceaff09
+ border-radius:22px;border:1px solid #c3eaff69;
+ background:#082553;
+ -webkit-backdrop-filter:none;backdrop-filter:none;
+ box-shadow:inset 0 1px 3px #def7ff38,0 4px 12px #010f3438
 }
-body main .home-offers>button{
- background:linear-gradient(transparent 62%,#02236f55 76%,#021b57d9),
-  url("daily-santa.webp") left center / 235% 100% no-repeat,#082553;
- border-color:#bdefff5c
-}
+body main .home-offers>button{aspect-ratio:4/5}
 .home-offers .home-art{
- position:absolute;display:block;top:3%;height:min(69%,92% - 34px);left:5%;width:90%;
- pointer-events:none;transition:transform .28s cubic-bezier(.2,.8,.25,1)
+ position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;pointer-events:none;
+ transform-origin:center top;transition:transform .28s cubic-bezier(.2,.8,.25,1)
 }
-.home-offers .home-art img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px #01124055)}
-.home-offers>button .home-art{height:min(72%,92% - 34px)}
-.home-offers .promo-banner .home-art{
- aspect-ratio:509/540;width:auto;left:50%;translate:-50% 0
-}
-body main .home-offers .promo-banner .home-art svg{
- position:absolute;width:24%;height:auto;aspect-ratio:1;left:69.5%;top:66.5%;
- transform:translate(-50%,-50%) rotate(-22deg);color:white;opacity:1;
- padding:1.6%;background:radial-gradient(#d50925 60%,#ce0b20 66%,transparent 70%);border-radius:50%
+.home-offers button::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+ background:linear-gradient(transparent 56%,#03184215 68%,#04143888 85%,#031435be)
 }
 .home-offers .case-price{
  position:absolute;bottom:5%;width:90%;left:5%;height:19%;min-height:30px;
  text-transform:uppercase;letter-spacing:-.02em;font-size:clamp(13px,3.8vw,16px)
 }
-.home-offers>button .case-price{height:17%}
-/* One 3 × 2 landscape sheet. Inset each crop to avoid bleeding at fractional widths. */
-.home-games .fishing-banner{--scene:0.25% 0.5%}
-.home-games .rocket-banner{--scene:50% 0.5%}
-.home-games .mines-banner{--scene:99.75% 0.5%}
-.home-games .seal-banner{--scene:0.25% 99.5%}
-.home-games .blackjack-banner{--scene:50% 99.5%}
-.home-games .pilot-banner{--scene:99.75% 99.5%}
-body main .home-games button{
- background:linear-gradient(transparent 50%,#03184230 65%,#041438bd 87%,#031435e6),
-  url("game-scenes.webp") var(--scene) / 303% 202% no-repeat,#082553;
- border-color:#c3eaff69;
- -webkit-backdrop-filter:none;backdrop-filter:none;
- box-shadow:inset 0 1px 3px #def7ff38,0 4px 12px #010f3438
-}
-.home-games .home-art img{filter:drop-shadow(0 3px 5px #000b35a6)}
+.home-offers>button .case-price{height:15%}
 @media (hover:hover) and (pointer:fine){
- .home-offers button:hover .home-art{transform:translateY(-1%) scale(1.035)}
+ .home-offers button:hover .home-art{transform:scale(1.025)}
 }
-.home-offers button:is(.held,:active) .home-art{transform:scale(.965)}
-@media(min-width:800px){
- body main .home-offers>button{aspect-ratio:4/5}
- .home-offers>button .home-art{top:5%;height:min(73%,89% - 34px)}
- .home-offers>button .case-price{height:14%;bottom:6%}
-}
+.home-offers button:is(.held,:active) .home-art{transform:scale(1.01)}
 .home-offers .games-divider{
  grid-column:1/-1;width:100%;margin:5px 0;border:0;height:1px;overflow:visible;
  background:linear-gradient(90deg,transparent,#c9edff80 40% 60%,transparent);

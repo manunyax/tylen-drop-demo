@@ -1174,6 +1174,7 @@ body main .home-offers button{
 .home-offers .fishing-banner{--scene:url("fishing-aurora.webp")}
 .home-offers .rocket-banner{--scene:url("rocket-aurora.webp")}
 .home-offers .mines-banner{--scene:url("mines-aurora.webp")}
+.home-offers .seal-banner{--scene:url("seal-aurora.webp")}
 .home-offers .games-divider{
  grid-column:1/-1;width:100%;margin:5px 0;border:0;height:1px;overflow:visible;
  background:linear-gradient(90deg,transparent,#c9edff80 40% 60%,transparent);

@@ -1079,6 +1079,7 @@ function home(){
    btn('fishing','<span>Рыбалка</span>','fishing-banner')+
    btn('rocket','<span>Ракета</span>','rocket-banner')+
    btn('mines','<span>Мины</span>','mines-banner')+
+   btn('seal','<span>Тюлень</span>','seal-banner')+
   '</div>'
 }
 function inventoryTile(index){
@@ -1364,6 +1365,7 @@ document.addEventListener('click',e=>{
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
  if(needsTopUp()&&['use','pick','target','source','multi','gifts','sellInventory','resell','confirmInventory','confirmSale'].includes(a))return openTopUp()
  switch(a){
+ case 'seal':
  case 'mines':
  case 'rocket':
  case 'fishing':return popup(b.textContent,'<p>Режим пока в разработке.</p>')

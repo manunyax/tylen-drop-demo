@@ -1087,7 +1087,7 @@ function home(){
   '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span>','daily-banner')+
   '<div class="grid home-offers">'+
    homeTile('promo','Промокод','fund:promo')+
-   homeTile('upgrade','Апгрейд','tab:2','art111')+
+   homeTile('upgrade','Апгрейд','tab:2','art112')+
    '<hr class="games-divider"><div class="home-games">'+
    homeTile('fishing','Рыбалка')+
    homeTile('rocket','Ракета')+

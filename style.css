@@ -95,8 +95,7 @@ header button,.tile,.panel,nav,dialog,.primary,#close,main button:not(.case-card
  background:var(--surface);box-shadow:var(--rim);
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
 header button::after,main button:not(.case-card,:where(.preferences button,.case-categories button,.policies button)):not(.tile>button:first-child)::after,dialog button::after,
-nav::after,.case-price::after,.daily-rule::after,.panel::after,.tile::after,
-.daily-cta::before,.home-label::before{
+nav::after,.case-price::after,.daily-rule::after,.panel::after,.tile::after{
  content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;
  background:linear-gradient(131deg,#fff1 1%,#f0fcffb0 10%,#ffffff04 30%,transparent 60%,#c4e6ff25 77%,#ffffff9e 94%,#fff1);
  -webkit-mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);
@@ -1153,24 +1152,9 @@ body main button.daily-banner,body main .home-offers button{
 }
 .daily-when{display:flex;align-items:center;gap:5px;color:#a6eaff;font-size:12px;font-weight:720;font-variant-numeric:tabular-nums}
 .daily-when svg{height:15px;width:15px}
-.daily-banner strong{margin:6px 0 12px;color:white;font-size:clamp(20px,6.7vw,28px);line-height:1;letter-spacing:-.04em;font-weight:850;text-shadow:0 2px 6px #00133e80}
-.daily-cta{
- position:relative;display:flex;align-items:center;justify-content:center;
- border-radius:24px;color:var(--ice);font-weight:800;
- text-shadow:0 0 8px #d4f4ff99,0 1px 3px #020e27;
- -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
- background:var(--sheen),linear-gradient(180deg,#e1f6ff21,#0c183d40),#14234742;
- box-shadow:var(--rim),inset 0 0 0 1px #effaff91,inset 0 0 12px #ecf8ff21,0 0 10px #def6ff3d
-}
-button:is(:active,.held) .daily-cta{
- background:var(--sheen),#d6f5ff36;color:white;
- box-shadow:var(--rim),inset 0 0 0 1px #f4fcffcf,0 0 14px #def6ff66
-}
-.daily-cta{gap:10px;padding:8px 15px;font-size:13px}
-.daily-cta::after{content:"";width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;border-width:2px 2px 0 0}
-@media(max-width:350px){.daily-cta{padding-inline:11px;font-size:12px}}
+.daily-banner strong{margin:0 0 10px;color:white;font-size:clamp(20px,7vw,30px);line-height:1;letter-spacing:-.04em;font-weight:850;text-shadow:0 2px 6px #00133e80}
 
-/* Full-bleed home illustrations with separate glass labels. */
+/* Offer titles sit directly on the artwork. */
 .home-offers{margin-top:10px}
 body main .home-offers button{
  width:100%;min-width:0;aspect-ratio:4/5;padding:0
@@ -1183,28 +1167,14 @@ body main .home-offers button{
 }
 .home-offers button::before{
  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
- background:linear-gradient(transparent 56%,#0318420c 68%,#0414385c 85%,#03143594)
+ background:linear-gradient(transparent 58%,#05143922 70%,#041438aa 88%,#041232db)
 }
 .home-offers .home-label{
- position:absolute;bottom:7px;left:7px;right:7px;min-height:32px;height:20%;
- display:flex;align-items:center;justify-content:space-between;padding-inline:7% 8%;gap:5px;text-transform:uppercase;
- border-radius:15px;pointer-events:none;white-space:nowrap;
- font-size:clamp(13px,3.8vw,16px);font-weight:750;line-height:1;letter-spacing:-.02em;
- color:#f3fbff;text-shadow:0 1px 4px #00112dea,0 0 7px #08234c88;
- background:var(--sheen),linear-gradient(140deg,#deefff1f,#081d414d);
- box-shadow:inset 0 1px 1px #ffffff32,inset 0 0 0 1px #dcefff28,0 2px 6px #0414381c;
- -webkit-backdrop-filter:blur(6px) saturate(120%);backdrop-filter:blur(6px) saturate(120%)
+ position:absolute;bottom:7%;inset-inline:0;text-align:center;text-transform:uppercase;
+ pointer-events:none;white-space:nowrap;line-height:1.1;
+ font-size:clamp(16px,4.8vw,22px);font-weight:850;letter-spacing:.015em;
+ color:var(--ice);text-shadow:0 2px 5px #00112d,0 0 12px #9bddff66
 }
-.home-offers>button .home-label{height:16%}
-.home-label::after{
- content:"";width:.44em;height:.44em;flex:none;transform:rotate(45deg);
- border:solid currentColor;border-width:2px 2px 0 0;border-radius:1px;
- opacity:.85;transition:translate .18s ease
-}
-.home-offers button:is(.held,:active) .home-label{
- background:var(--sheen),#c1eaff21;color:white
-}
-.home-offers button:is(.held,:active) .home-label::after{translate:2px 0}
 @media (hover:hover) and (pointer:fine){
  .home-offers button:hover .home-art{transform:scale(1.025)}
 }
@@ -1269,10 +1239,9 @@ body dialog .promo-draft button.primary:enabled{color:var(--ice);text-shadow:0 0
  main:has(>.daily-banner)>.section-title{grid-column:1/-1}
  .home-offers{display:contents}
  body main button.daily-banner{aspect-ratio:auto;min-width:0}
- .daily-banner strong{font-size:clamp(28px,3.1vw,52px);margin:9px 0 18px}
+ .daily-banner strong{font-size:clamp(28px,3.1vw,52px);margin:0 0 14px}
  .daily-when{font-size:clamp(13px,1.05vw,17px)}
- .daily-cta{padding:12px 24px;font-size:clamp(14px,1.13vw,18px)}
- .home-offers button .home-label{font-size:clamp(13px,1.14vw,18px)}
+ .home-offers button .home-label{font-size:clamp(16px,1.52vw,26px)}
  body main .home-offers button{transition:transform .2s ease,filter .2s ease}
  body main .home-offers button:hover:not(:active,.held),.case-entry:hover .case-card{
   filter:brightness(1.09);transform:translateY(-3px)
@@ -1349,6 +1318,4 @@ body dialog .promo-draft button.primary:enabled{color:var(--ice);text-shadow:0 0
  .up-column{padding:9px}
  .up-column h2{font-size:14px}
  .up-column .up-items{grid-template-columns:repeat(2,minmax(0,1fr))}
- .daily-banner strong{margin:6px 0 12px}
- .daily-cta{padding:9px 15px}
 }

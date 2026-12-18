@@ -518,7 +518,6 @@ function refreshDaily(){
  const time=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
  if(promo){
   promo.querySelector('time').textContent=left?'Через '+time:'Раз в 24 часа'
-  promo.querySelector('.daily-cta').textContent=left||dailyCheck?'К кейсу':'Открыть кейс'
  }
  if(badge){
   if(left){
@@ -1083,8 +1082,7 @@ function homeTile(key,label,action=key,version='art109'){
 function home(){
  const index=caseList.findIndex(c=>c.style==='free')
  return '<h1 class="section-title">ПРЕДЛОЖЕНИЯ</h1>'+btn('case:'+index,
-  '<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'+
-  '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span>','daily-banner')+
+  '<strong>Бесплатный<br>кейс</strong>'+('<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'),'daily-banner')+
   '<div class="grid home-offers">'+
    homeTile('promo','Промокод','fund:promo')+
    homeTile('upgrade','Апгрейд','tab:2','art113')+

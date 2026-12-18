@@ -1171,6 +1171,7 @@ body main button.daily-banner{
 }
 .daily-when svg{height:1.16em;width:1.16em}
 .daily-cta{
+ margin-left:clamp(-12px,-1.7cqw,-5px);
  display:inline-flex;align-items:center;gap:.7em;margin-top:.5cqw;
  padding:.64em 1.15em;border-radius:99px;white-space:nowrap;
  font-size:clamp(11px,3.55cqw,20px);line-height:1.12;font-weight:800;

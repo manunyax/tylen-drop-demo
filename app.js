@@ -1091,9 +1091,9 @@ function home(){
    homeTile('upgrade','Апгрейд','offers-arctic.webp?v=blue118','tab:2','Улучшить подарок')+
    '<hr class="games-divider"><div class="grid home-games">'+
     homeTile('fishing','Рыбалка','arctic-fishing.webp')+
-    homeTile('rocket','Ракета','arctic-rocket.webp')+
+    homeTile('rocket','Ракета','arctic-rocket.webp?v=waves122')+
     homeTile('mines','Мины','arctic-mines.webp')+
-    homeTile('seal','Тюлень','arctic-seal.webp')+
+    homeTile('seal','Тюлень','arctic-seal.webp?v=waves122')+
     homeTile('blackjack','Блэкджек','arctic-blackjack.webp')+
     homeTile('pilot','Пилот','arctic-pilot.webp')+
    '</div>'+

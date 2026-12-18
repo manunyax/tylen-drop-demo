@@ -1131,51 +1131,78 @@ body main .up-column .up-kinds button.on{
 @media(max-width:350px){.up-column .up-card b{font-size:10px;gap:1px}.up-column .up-card b svg{width:10px}}
 .up-card img.art{aspect-ratio:1;object-fit:contain}
 
-/* Home · daily gift */
+/* Arctic offers */
+@font-face{
+ font-family:Manrope;src:url(fonts/manrope-cyrillic.woff2) format("woff2");
+ font-weight:200 800;font-display:swap;
+ unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116
+}
+@font-face{
+ font-family:Manrope;src:url(fonts/manrope-latin.woff2) format("woff2");
+ font-weight:200 800;font-display:swap;
+ unicode-range:U+0000-00FF,U+2000-206F
+}
+body main :is(button.daily-banner,.home-offers button){
+ container-type:inline-size;display:block;width:100%;min-width:0;padding:0;
+ isolation:isolate;overflow:hidden;border:0;border-radius:26px;
+ background:#021852;box-shadow:0 6px 15px #00102a55;color:#f7fdff;
+ font-family:Manrope,Inter,sans-serif;text-align:left;
+ -webkit-backdrop-filter:none;backdrop-filter:none
+}
+body main :is(button.daily-banner,.home-offers button)::after{
+ background:linear-gradient(145deg,#fff9,#a3eaff45 50%,#b1daff7d)
+}
 body main button.daily-banner{
- display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
- width:100%;padding:14px var(--section-inset);aspect-ratio:2.43;min-height:135px;
- text-align:left;border-radius:22px;overflow:hidden;
+ aspect-ratio:2.43;background:linear-gradient(90deg,#062a7c7d,transparent 54%),
+ url("daily-arctic.webp") 62% top/cover no-repeat,#032275
 }
-body:has(.home-offers) #frost{opacity:.26}
-body main button.daily-banner,body main .home-offers button{
- isolation:isolate;overflow:hidden;border-radius:24px;
- background:linear-gradient(140deg,#d5f4ff12,transparent 46%,#09234d14);
- border:1px solid #d6f1ff5c;box-shadow:inset 0 1px 0 #ffffff20,0 5px 16px #00112c1c;
- --frost:blur(18px) saturate(135%);
- -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)
+.daily-text{
+ position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;
+ justify-content:center;padding-left:5.5%;gap:1.75cqw
 }
-.daily-banner::before{
- content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
- background:url("daily-santa.webp") 45% center/cover no-repeat;
- --fade:radial-gradient(ellipse 32% 65% at 76% 51%,#000 35%,#000c 60%,transparent 100%);
- -webkit-mask-image:var(--fade);mask-image:var(--fade)
+.daily-banner strong{
+ font-weight:800;font-size:6.78cqw;letter-spacing:-.042em;line-height:1.04;
+ color:white;text-shadow:0 2px 6px #001a6666
 }
-.daily-when{display:flex;align-items:center;gap:5px;color:#a6eaff;font-size:12px;font-weight:720;font-variant-numeric:tabular-nums}
-.daily-when svg{height:15px;width:15px}
-.daily-banner strong{margin:0 0 10px;color:white;font-size:clamp(20px,7vw,30px);line-height:1;letter-spacing:-.04em;font-weight:850;text-shadow:0 2px 6px #00133e80}
-
-/* Offer titles sit directly on the artwork. */
+.daily-when{
+ display:flex;align-items:center;gap:.4em;font-size:clamp(11px,3.55cqw,20px);
+ color:#d4f7ff;font-weight:650;line-height:1.3;font-variant-numeric:tabular-nums;
+ text-shadow:0 1px 3px #00247599
+}
+.daily-when svg{height:1.16em;width:1.16em}
+.daily-cta{
+ display:inline-flex;align-items:center;gap:.7em;margin-top:.5cqw;
+ padding:.64em 1.15em;border-radius:99px;white-space:nowrap;
+ font-size:clamp(11px,3.55cqw,20px);line-height:1.12;font-weight:800;
+ color:#f3fcff;text-shadow:0 1px 4px #001e5c,0 0 9px #dcfaff85;
+ background:var(--sheen),linear-gradient(155deg,#d9f9ff48,#2a69bd66);
+ box-shadow:inset 0 0 0 1px #e4faffaa,inset 0 1px 4px #ffffff38,0 3px 12px #00236655;
+ -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)
+}
+.daily-cta::after{
+ content:"";width:.47em;height:.47em;transform:rotate(45deg);
+ border:solid currentColor;border-width:.14em .14em 0 0
+}
+.daily-banner:is(.held,:active) .daily-cta{background-color:#bdeaff55}
 .home-offers{margin-top:10px}
-body main .home-offers button{
- width:100%;min-width:0;aspect-ratio:4/5;padding:0
+body main .home-offers button{aspect-ratio:1/1.39}
+.home-art{
+ position:absolute;inset:0 0 auto;z-index:-1;width:100%;height:81.4%;object-fit:cover;
+ object-position:left;pointer-events:none;transform-origin:center top;
+ transition:transform .28s cubic-bezier(.2,.8,.25,1)
 }
-.home-offers .home-art{
- position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;pointer-events:none;
- --fade:radial-gradient(ellipse 52% 47% at 50% 42%,black 40%,#000c 62%,transparent 100%);
- -webkit-mask-image:var(--fade);mask-image:var(--fade);
- transform-origin:center top;transition:transform .28s cubic-bezier(.2,.8,.25,1)
+/* The two portraits share one image. */
+.upgrade-banner .home-art{object-position:right}
+.home-label{
+ position:absolute;bottom:0;inset-inline:0;height:34%;padding:0 0 8% 10%;
+ display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2.6cqw;
+ white-space:nowrap;line-height:1.08;pointer-events:none;text-shadow:none;
+ background:linear-gradient(117deg,#99dcff55,#084dcb63 70%),linear-gradient(#3a90f082,#082c7ed4);
+ -webkit-mask-image:linear-gradient(transparent 8%,black 32%);mask-image:linear-gradient(transparent 8%,black 32%);
+ -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)
 }
-.home-offers button::before{
- content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
- background:linear-gradient(transparent 63%,#04143855 92%,#04123222)
-}
-.home-offers .home-label{
- position:absolute;bottom:7%;inset-inline:0;text-align:center;text-transform:uppercase;
- pointer-events:none;white-space:nowrap;line-height:1.1;
- font-size:clamp(16px,4.8vw,22px);font-weight:850;letter-spacing:.015em;
- color:var(--ice);text-shadow:0 2px 5px #00112d,0 0 9px #00112dd9
-}
+.home-label b{color:#fff;font-size:11.5cqw;font-weight:800;letter-spacing:-.032em}
+.home-label small{color:#e0f3ff;font-size:clamp(11px,7cqw,18px);font-weight:600;letter-spacing:-.016em;line-height:1.2}
 @media (hover:hover) and (pointer:fine){
  .home-offers button:hover .home-art{transform:scale(1.025)}
 }
@@ -1240,9 +1267,6 @@ body dialog .promo-draft button.primary:enabled{color:var(--ice);text-shadow:0 0
  main:has(>.daily-banner)>.section-title{grid-column:1/-1}
  .home-offers{display:contents}
  body main button.daily-banner{aspect-ratio:auto;min-width:0}
- .daily-banner strong{font-size:clamp(28px,3.1vw,52px);margin:0 0 14px}
- .daily-when{font-size:clamp(13px,1.05vw,17px)}
- .home-offers button .home-label{font-size:clamp(16px,1.52vw,26px)}
  body main .home-offers button{transition:transform .2s ease,filter .2s ease}
  body main .home-offers button:hover:not(:active,.held),.case-entry:hover .case-card{
   filter:brightness(1.09);transform:translateY(-3px)

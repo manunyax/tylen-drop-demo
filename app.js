@@ -222,7 +222,7 @@ const resizeGlass=new ResizeObserver(()=>{
 function trackGlass(){
  resizeGlass.disconnect()
  resizeGlass.observe(document.body)
- const panels=main.querySelectorAll('.home-offers button,.case-card,.empty-gift,.panel,.tile.owned,.up-column,:scope > button,:scope > .row button:not([data-act="sort"]),.spin-options > button,.daily-rule,.spin-btn,.pick')
+ const panels=main.querySelectorAll('.case-card,.empty-gift,.panel,.tile.owned,.up-column,:scope > button:not(.daily-banner),:scope > .row button:not([data-act="sort"]),.spin-options > button,.daily-rule,.spin-btn,.pick')
  panels.forEach(el=>{
   el.classList.add('frosted')
   resizeGlass.observe(el)
@@ -1075,17 +1075,19 @@ function showHeart(button,on){
   {transform:'scale(.72)'},{transform:'scale(1.22)',offset:.44},{transform:'scale(1)'}
  ],{id:'favorite',duration:300,easing:'ease-out'})
 }
-function homeTile(key,label,action=key,version='art109'){
- const art='<img class="home-art" alt="" draggable="false" src="scene-'+key+'.webp?v='+version+'">'
- return btn(action,art+'<span class="home-label">'+label+'</span>',key+'-banner')
+function homeTile(key,label,subtitle,action){
+ const art='<img class="home-art" alt="" draggable="false" src="offers-arctic.webp">'
+ return btn(action,art+'<span class="home-label"><b>'+label+'</b><small>'+subtitle+'</small></span>',key+'-banner')
 }
 function home(){
  const index=caseList.findIndex(c=>c.style==='free')
- return '<h1 class="section-title">ПРЕДЛОЖЕНИЯ</h1>'+btn('case:'+index,
-  '<strong>Бесплатный<br>кейс</strong>'+('<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'),'daily-banner')+
+ return '<h1 class="section-title">АПГРЕЙДЫ И ИГРЫ</h1>'+btn('case:'+index,
+  '<span class="daily-text"><strong>Бесплатный<br>кейс</strong>'+
+  '<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'+
+  '<span class="daily-cta">Открыть кейс</span></span>','daily-banner')+
   '<div class="grid home-offers">'+
-   homeTile('promo','Промокод','fund:promo')+
-   homeTile('upgrade','Апгрейд','tab:2','art113')+
+   homeTile('promo','Промокод','Ввести код','fund:promo')+
+   homeTile('upgrade','Апгрейд','Улучшить подарок','tab:2')+
   '</div>'
 }
 function inventoryTile(index){

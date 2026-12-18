@@ -1075,9 +1075,10 @@ function showHeart(button,on){
   {transform:'scale(.72)'},{transform:'scale(1.22)',offset:.44},{transform:'scale(1)'}
  ],{id:'favorite',duration:300,easing:'ease-out'})
 }
-function homeTile(key,label,subtitle,action){
- const art='<img class="home-art" alt="" draggable="false" src="offers-arctic.webp?v=blue118">'
- return btn(action,art+'<span class="home-label"><b>'+label+'</b><small>'+subtitle+'</small></span>',key+'-banner')
+function homeTile(key,label,src,action=key,subtitle=''){
+ const art='<img class="home-art" alt="" draggable="false" src="'+src+'">'
+ const caption='<b>'+label+'</b>'+(subtitle?'<small>'+subtitle+'</small>':'')
+ return btn(action,art+'<span class="home-label">'+caption+'</span>',key+'-banner')
 }
 function home(){
  const index=caseList.findIndex(c=>c.style==='free')
@@ -1086,8 +1087,16 @@ function home(){
   '<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'+
   '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span></span>','daily-banner')+
   '<div class="grid home-offers">'+
-   homeTile('promo','Промокод','Ввести код','fund:promo')+
-   homeTile('upgrade','Апгрейд','Улучшить подарок','tab:2')+
+   homeTile('promo','Промокод','offers-arctic.webp?v=blue118','fund:promo','Ввести код')+
+   homeTile('upgrade','Апгрейд','offers-arctic.webp?v=blue118','tab:2','Улучшить подарок')+
+   '<hr class="games-divider"><div class="grid home-games">'+
+    homeTile('fishing','Рыбалка','arctic-fishing.webp')+
+    homeTile('rocket','Ракета','arctic-rocket.webp')+
+    homeTile('mines','Мины','arctic-mines.webp')+
+    homeTile('seal','Тюлень','arctic-seal.webp')+
+    homeTile('blackjack','Блэкджек','arctic-blackjack.webp')+
+    homeTile('pilot','Пилот','arctic-pilot.webp')+
+   '</div>'+
   '</div>'
 }
 function inventoryTile(index){

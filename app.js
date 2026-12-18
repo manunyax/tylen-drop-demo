@@ -1076,7 +1076,7 @@ function showHeart(button,on){
  ],{id:'favorite',duration:300,easing:'ease-out'})
 }
 function homeTile(key,label,subtitle,action){
- const art='<img class="home-art" alt="" draggable="false" src="offers-arctic.webp">'
+ const art='<img class="home-art" alt="" draggable="false" src="offers-arctic.webp?v=blue118">'
  return btn(action,art+'<span class="home-label"><b>'+label+'</b><small>'+subtitle+'</small></span>',key+'-banner')
 }
 function home(){

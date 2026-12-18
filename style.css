@@ -1187,7 +1187,9 @@ body main button.daily-banner{
 .home-offers{margin-top:10px}
 body main .home-offers button{aspect-ratio:1/1.39}
 .home-art{
- position:absolute;inset:0 0 auto;z-index:-1;width:100%;height:81.4%;object-fit:cover;
+ position:absolute;inset:3cqw 0 auto;z-index:-1;width:100%;height:111.4cqw;object-fit:cover;
+ --art-fade:linear-gradient(transparent,#000 2%,#000 96%,transparent);
+ -webkit-mask-image:var(--art-fade);mask-image:var(--art-fade);
  object-position:left;pointer-events:none;transform-origin:center top;
  transition:transform .28s cubic-bezier(.2,.8,.25,1)
 }

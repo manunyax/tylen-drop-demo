@@ -1137,17 +1137,18 @@ body main button.daily-banner{
  width:100%;padding:14px var(--section-inset);aspect-ratio:2.43;min-height:135px;
  text-align:left;border-radius:22px;overflow:hidden;
 }
+body:has(.home-offers) #frost{opacity:.26}
 body main button.daily-banner,body main .home-offers button{
  isolation:isolate;overflow:hidden;border-radius:24px;
- background:var(--sheen),linear-gradient(140deg,#d5f4ff28,#648ae313 48%,#09234d42);
- border:1px solid #d6f1ff5c;box-shadow:var(--rim),inset 0 0 18px #bdeaff20,0 8px 22px #00112c33;
+ background:linear-gradient(140deg,#d5f4ff12,transparent 46%,#09234d14);
+ border:1px solid #d6f1ff5c;box-shadow:inset 0 1px 0 #ffffff20,0 5px 16px #00112c1c;
  --frost:blur(18px) saturate(135%);
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)
 }
 .daily-banner::before{
  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
  background:url("daily-santa.webp") 45% center/cover no-repeat;
- --fade:linear-gradient(105deg,transparent 12%,#0002 32%,#000 58%,#000 90%,#0007);
+ --fade:radial-gradient(ellipse 32% 65% at 76% 51%,#000 35%,#000c 60%,transparent 100%);
  -webkit-mask-image:var(--fade);mask-image:var(--fade)
 }
 .daily-when{display:flex;align-items:center;gap:5px;color:#a6eaff;font-size:12px;font-weight:720;font-variant-numeric:tabular-nums}
@@ -1161,19 +1162,19 @@ body main .home-offers button{
 }
 .home-offers .home-art{
  position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;pointer-events:none;
- --fade:radial-gradient(ellipse 66% 57% at 50% 37%,black 46%,#000b 68%,transparent 100%);
+ --fade:radial-gradient(ellipse 52% 47% at 50% 42%,black 40%,#000c 62%,transparent 100%);
  -webkit-mask-image:var(--fade);mask-image:var(--fade);
  transform-origin:center top;transition:transform .28s cubic-bezier(.2,.8,.25,1)
 }
 .home-offers button::before{
  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
- background:linear-gradient(transparent 58%,#05143922 70%,#041438aa 88%,#041232db)
+ background:linear-gradient(transparent 63%,#04143855 92%,#04123222)
 }
 .home-offers .home-label{
  position:absolute;bottom:7%;inset-inline:0;text-align:center;text-transform:uppercase;
  pointer-events:none;white-space:nowrap;line-height:1.1;
  font-size:clamp(16px,4.8vw,22px);font-weight:850;letter-spacing:.015em;
- color:var(--ice);text-shadow:0 2px 5px #00112d,0 0 12px #9bddff66
+ color:var(--ice);text-shadow:0 2px 5px #00112d,0 0 9px #00112dd9
 }
 @media (hover:hover) and (pointer:fine){
  .home-offers button:hover .home-art{transform:scale(1.025)}

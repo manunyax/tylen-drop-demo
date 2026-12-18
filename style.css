@@ -1137,8 +1137,19 @@ body main button.daily-banner{
  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
  width:100%;padding:14px var(--section-inset);aspect-ratio:2.43;min-height:135px;
  text-align:left;border-radius:22px;overflow:hidden;
- background:linear-gradient(90deg,#0216439c,#031d5226 50%,transparent 68%),url("daily-santa.webp") 45% center/cover no-repeat,#082553;
- box-shadow:inset 0 0 0 1px #bdefff5c,inset 0 2px 6px #b5ebff22,0 6px 16px #0003
+}
+body main button.daily-banner,body main .home-offers button{
+ isolation:isolate;overflow:hidden;border-radius:24px;
+ background:var(--sheen),linear-gradient(140deg,#d5f4ff28,#648ae313 48%,#09234d42);
+ border:1px solid #d6f1ff5c;box-shadow:var(--rim),inset 0 0 18px #bdeaff20,0 8px 22px #00112c33;
+ --frost:blur(18px) saturate(135%);
+ -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)
+}
+.daily-banner::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:url("daily-santa.webp") 45% center/cover no-repeat;
+ --fade:linear-gradient(105deg,transparent 12%,#0002 32%,#000 58%,#000 90%,#0007);
+ -webkit-mask-image:var(--fade);mask-image:var(--fade)
 }
 .daily-when{display:flex;align-items:center;gap:5px;color:#a6eaff;font-size:12px;font-weight:720;font-variant-numeric:tabular-nums}
 .daily-when svg{height:15px;width:15px}
@@ -1162,16 +1173,12 @@ button:is(:active,.held) .daily-cta{
 /* Full-bleed home illustrations with separate glass labels. */
 .home-offers{margin-top:10px}
 body main .home-offers button{
- position:relative;isolation:isolate;overflow:hidden;
- width:100%;min-width:0;aspect-ratio:1;padding:0;
- border-radius:22px;border:1px solid #c3eaff69;
- background:#082553;
- -webkit-backdrop-filter:none;backdrop-filter:none;
- box-shadow:inset 0 1px 3px #def7ff38,0 4px 12px #010f3438
+ width:100%;min-width:0;aspect-ratio:4/5;padding:0
 }
-body main .home-offers>button{aspect-ratio:4/5}
 .home-offers .home-art{
  position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;pointer-events:none;
+ --fade:radial-gradient(ellipse 66% 57% at 50% 37%,black 46%,#000b 68%,transparent 100%);
+ -webkit-mask-image:var(--fade);mask-image:var(--fade);
  transform-origin:center top;transition:transform .28s cubic-bezier(.2,.8,.25,1)
 }
 .home-offers button::before{
@@ -1184,7 +1191,7 @@ body main .home-offers>button{aspect-ratio:4/5}
  border-radius:15px;pointer-events:none;white-space:nowrap;
  font-size:clamp(13px,3.8vw,16px);font-weight:750;line-height:1;letter-spacing:-.02em;
  color:#f3fbff;text-shadow:0 1px 4px #00112dea,0 0 7px #08234c88;
- background:linear-gradient(120deg,#e5f6ff18,#0615311c 60%,#ceebff0a);
+ background:var(--sheen),linear-gradient(140deg,#deefff1f,#081d414d);
  box-shadow:inset 0 1px 1px #ffffff32,inset 0 0 0 1px #dcefff28,0 2px 6px #0414381c;
  -webkit-backdrop-filter:blur(6px) saturate(120%);backdrop-filter:blur(6px) saturate(120%)
 }
@@ -1202,16 +1209,6 @@ body main .home-offers>button{aspect-ratio:4/5}
  .home-offers button:hover .home-art{transform:scale(1.025)}
 }
 .home-offers button:is(.held,:active) .home-art{transform:scale(1.01)}
-.home-offers .games-divider{
- grid-column:1/-1;width:100%;margin:5px 0;border:0;height:1px;overflow:visible;
- background:linear-gradient(90deg,transparent,#c9edff80 40% 60%,transparent);
- display:grid;place-items:center
-}
-.home-offers .games-divider::before{
- content:"";width:7px;height:7px;margin-top:-3px;background:#d7f6ff;
- clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%)
-}
-.home-games{display:contents}
 .promo-draft input{
  width:100%;padding:13px 15px;border-radius:16px;font:inherit;font-size:16px;
  -webkit-user-select:text;user-select:text;background:#01153166;color:var(--ice);
@@ -1269,14 +1266,12 @@ body dialog .promo-draft button.primary:enabled{color:var(--ice);text-shadow:0 0
   display:grid;grid-template-columns:3.05fr 1fr 1fr;
   column-gap:var(--desk-gap);align-items:stretch
  }
- main:has(>.daily-banner)>.section-title,.home-games,.home-offers .games-divider{grid-column:1/-1}
+ main:has(>.daily-banner)>.section-title{grid-column:1/-1}
  .home-offers{display:contents}
- body main button.daily-banner{aspect-ratio:auto;min-width:0;background-position:center}
+ body main button.daily-banner{aspect-ratio:auto;min-width:0}
  .daily-banner strong{font-size:clamp(28px,3.1vw,52px);margin:9px 0 18px}
  .daily-when{font-size:clamp(13px,1.05vw,17px)}
  .daily-cta{padding:12px 24px;font-size:clamp(14px,1.13vw,18px)}
- .home-offers .games-divider{margin:clamp(22px,3.7vh,46px) 0}
- .home-games{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--desk-gap)}
  .home-offers button .home-label{font-size:clamp(13px,1.14vw,18px)}
  body main .home-offers button{transition:transform .2s ease,filter .2s ease}
  body main .home-offers button:hover:not(:active,.held),.case-entry:hover .case-card{
@@ -1343,7 +1338,6 @@ body dialog .promo-draft button.primary:enabled{color:var(--ice);text-shadow:0 0
  .up-empty{max-width:260px;justify-self:center}
 }
 @media(min-width:800px) and (max-width:1119px){
- .home-games{grid-template-columns:repeat(3,minmax(0,1fr))}
  .case-grid,main>.grid:has(.owned){grid-template-columns:repeat(4,minmax(0,1fr))}
  .wordmark{width:78px}
  header{gap:6px}

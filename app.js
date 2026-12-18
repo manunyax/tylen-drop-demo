@@ -222,7 +222,7 @@ const resizeGlass=new ResizeObserver(()=>{
 function trackGlass(){
  resizeGlass.disconnect()
  resizeGlass.observe(document.body)
- const panels=main.querySelectorAll('.case-card,.empty-gift,.panel,.tile.owned,.up-column,:scope > button,:scope > .row button:not([data-act="sort"]),.spin-options > button,.daily-rule,.spin-btn,.pick')
+ const panels=main.querySelectorAll('.home-offers button,.case-card,.empty-gift,.panel,.tile.owned,.up-column,:scope > button,:scope > .row button:not([data-act="sort"]),.spin-options > button,.daily-rule,.spin-btn,.pick')
  panels.forEach(el=>{
   el.classList.add('frosted')
   resizeGlass.observe(el)
@@ -1082,19 +1082,12 @@ function homeTile(key,label,action=key,version='art109'){
 }
 function home(){
  const index=caseList.findIndex(c=>c.style==='free')
- return '<h1 class="section-title">ПРЕДЛОЖЕНИЯ И ИГРЫ</h1>'+btn('case:'+index,
+ return '<h1 class="section-title">ПРЕДЛОЖЕНИЯ</h1>'+btn('case:'+index,
   '<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'+
   '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span>','daily-banner')+
   '<div class="grid home-offers">'+
    homeTile('promo','Промокод','fund:promo')+
    homeTile('upgrade','Апгрейд','tab:2','art113')+
-   '<hr class="games-divider"><div class="home-games">'+
-   homeTile('fishing','Рыбалка')+
-   homeTile('rocket','Ракета')+
-   homeTile('mines','Мины')+
-   homeTile('seal','Тюлень')+
-   homeTile('blackjack','Блэкджек')+
-   homeTile('pilot','Пилот')+'</div>'+
   '</div>'
 }
 function inventoryTile(index){

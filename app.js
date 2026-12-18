@@ -1081,10 +1081,10 @@ function homeTile(key,label,subtitle,action){
 }
 function home(){
  const index=caseList.findIndex(c=>c.style==='free')
- return '<h1 class="section-title">АПГРЕЙДЫ И ИГРЫ</h1>'+btn('case:'+index,
-  '<span class="daily-text"><strong>Бесплатный<br>кейс</strong>'+
+ return '<h1 class="section-title">ПРЕДЛОЖЕНИЯ И ИГРЫ</h1>'+btn('case:'+index,
+  '<span class="daily-text">'+
   '<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'+
-  '<span class="daily-cta">Открыть кейс</span></span>','daily-banner')+
+  '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span></span>','daily-banner')+
   '<div class="grid home-offers">'+
    homeTile('promo','Промокод','Ввести код','fund:promo')+
    homeTile('upgrade','Апгрейд','Улучшить подарок','tab:2')+

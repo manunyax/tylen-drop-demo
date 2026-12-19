@@ -56,12 +56,14 @@ const minesGame=(()=>{
      <label class="ice-caption" for="ice-bet">Ставка <small id="ice-available"></small></label>
      <div class="ice-stakes">
       <label>${diamond()}<input aria-label="Ставка в GRAM" id="ice-bet" type="text" inputmode="decimal" autocomplete="off" maxlength="12" value="${amount}" placeholder="Ставка"><span>GRAM</span></label>
-      ${btn('ice:half','½')+btn('ice:twice','×2')+btn('ice:max','Макс')}
+      ${btn('ice:half','½')+btn('ice:add1','+1')+btn('ice:add5','+5')+btn('ice:max','Макс')}
      </div>
      <div class="ice-caption">Количество мин</div>
      <div class="ice-choices" role="group" aria-label="Количество мин">
       <span>Мины</span>
-      ${presets.map(n=>`<button data-act="iceCount:${n}">${n}</button>`).join('')}
+      <div class="ice-track" style="--slots:${presets.length};--pos:${presets.indexOf(count)*100}%">
+       ${presets.map(n=>`<button data-act="iceCount:${n}">${n}</button>`).join('')}
+      </div>
      </div>
     </div>
     <div class="ice-preview"><div class="ice-caption">Следующие шаги</div><div id="ice-steps"></div></div>
@@ -73,6 +75,7 @@ const minesGame=(()=>{
   </section>`
  }
  function mount(){
+  bindLens($('.ice-track'),()=>presets.indexOf(count),i=>choose(presets[i]))
   const input=$('#ice-bet')
   input.oninput=()=>{
    const value=input.value.trim().replace(',','.')
@@ -112,11 +115,18 @@ const minesGame=(()=>{
   $('#ice-count').setAttribute('aria-label','Мин на поле '+playedCount)
   $('#ice-count').textContent=playedCount
   score.className=result?(result.payout?'win':'loss'):''
-  if(result)score.textContent=result.payout?'Выигрыш '+fmt(result.payout)+' GRAM':'Мина! −'+fmt(result.bet)+' GRAM'
-  else score.innerHTML=times(current)+'<span>→</span><em>'+times(next)+'</em>'
+  if(result){
+   score.textContent=result.payout?fmt(result.payout):'−'+fmt(result.bet)
+   score.setAttribute('aria-label',(result.payout?'Выигрыш ':'Проигрыш ')+fmt(result.payout||result.bet)+' GRAM')
+  }else{
+   score.removeAttribute('aria-label')
+   score.innerHTML=times(current)+'<span>→</span><em>'+times(next)+'</em>'
+  }
   $('#ice-available').textContent=demoMode?'Доступно '+fmt(demoAccount.balance)+' GRAM':'Демо'
   $('.ice-options').querySelectorAll('input,button').forEach(el=>el.disabled=!!r)
-  $('.ice-choices').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',presets[i]===count))
+  const track=$('.ice-track')
+  track.style.setProperty('--pos',presets.indexOf(count)*100+'%')
+  track.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',presets[i]===count))
   $('[data-act="ice:max"]').disabled=!!r||account().balance<.01
   const start=r?hits:0
   $('#ice-steps').innerHTML=Array.from({length:Math.min(3,size-count-start)},(_,i)=>{
@@ -223,7 +233,8 @@ const minesGame=(()=>{
   }
   if(round())return openCell(Number(v))
   if(v==='half')changeBet(Math.max(.01,amount/2))
-  if(v==='twice')changeBet(Math.max(.01,amount*2))
+  if(v==='add1')changeBet(amount+1)
+  if(v==='add5')changeBet(amount+5)
   if(v==='max'){
    const available=account().balance
    changeBet(Math.floor(available*100+.00001)/100)

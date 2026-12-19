@@ -1366,7 +1366,7 @@ function showPolicy(id){
 function preview(title){popup(title,'<p>Этот раздел пока доступен только для просмотра.</p>'+note())}
 let activePress
 document.addEventListener('pointerdown',e=>{
- if(!e.isPrimary||e.button!==0||e.target.closest('nav,.spin-count,.category-list'))return
+ if(!e.isPrimary||e.button!==0||e.target.closest('nav,.spin-count,.category-list,.ice-track'))return
  const button=e.target.closest('button:enabled')
  if(!button)return
  activePress?.end?.(true)
@@ -1540,7 +1540,7 @@ render()
 const requestedPolicy=new URLSearchParams(location.search).get('document')
 if(requestedPolicy==='privacy'||requestedPolicy==='terms')showPolicy(requestedPolicy)
 if(document.readyState==='complete')connect();else window.addEventListener('load',connect,{once:true})
-// Both selectors preview the drag and commit only on release. Taps use normal clicks.
+// The dock, case count and mine count preview a drag and commit on release.
 function bindLens(bar,current,commit){
  let drag,ignoreClick=false
  bar.addEventListener('click',e=>{

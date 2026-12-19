@@ -1,0 +1,226 @@
+/* Each quadrant is a complete, aligned state, including the waterline. */
+.ice-art{
+ display:block;width:100%;aspect-ratio:1;pointer-events:none;flex:none;
+ background:url(mines-ice.webp) 4% 3% / 220% auto no-repeat
+}
+.ice-art.fish{background-position:96% 3%}
+.ice-art.bomb{background-position:4% 97%}
+.ice-art.mascot{background-position:100% 100%;background-size:200%}
+.ice-game{
+ --pale:#eafaff;--blue:#8adeff;--edge:1px solid #bfedff47;
+ --roof:calc(var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px));
+ --field:min(100%,clamp(244px,calc(100dvh - 426px - var(--roof) - var(--floor)),440px));
+ display:grid;gap:12px;max-width:100%;margin:auto;align-items:center;
+ font-variant-numeric:tabular-nums
+}
+.ice-lake{width:var(--field);margin:auto;max-width:100%}
+.ice-heading{position:relative;display:flex;align-items:center;gap:10px;height:80px;padding-top:5px}
+.ice-heading h1{font-size:21px;margin:0;font-weight:800;color:var(--ice);letter-spacing:-.04em;text-shadow:0 0 10px #ccfaff60}
+body main .ice-heading button{
+ display:grid;place-items:center;line-height:1;width:38px;height:38px;padding:0;
+ color:var(--ice);font-size:20px;font-weight:680;z-index:1
+}
+.ice-heading button:last-child{margin-left:auto}
+.ice-heading .mascot{
+ position:absolute;z-index:1;left:53%;transform:translateX(-50%);bottom:-8px;width:86px;
+ filter:drop-shadow(0 3px 4px #030e3d88)
+}
+.ice-water,.ice-desk{
+ position:relative;border:var(--edge);border-radius:26px;
+ box-shadow:inset 0 1px 2px #c7f5ff47,0 12px 30px #0107254d;
+ background:var(--sheen),linear-gradient(165deg,#0d366dc7,#021333cf);
+ -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)
+}
+.ice-water{
+ padding:2% 2% 0;isolation:isolate;
+ background:radial-gradient(ellipse at 50% 12%,#05639194,transparent 65%),linear-gradient(175deg,#0b3463ea,#010f2aed 80%);
+ box-shadow:0 10px 24px #000b234d,inset 0 1px 2px #d4ffff70,inset 0 0 20px #1694ff44
+}
+.ice-field{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;touch-action:manipulation}
+body main .ice-field .ice-cell{
+ display:block;position:relative;width:100%;min-width:0;aspect-ratio:1;padding:0;
+ background:none;border:none;box-shadow:none;border-radius:22%;opacity:1;
+ -webkit-backdrop-filter:none;backdrop-filter:none;transition:opacity .32s ease;isolation:isolate
+}
+main .ice-game .ice-field .ice-cell[data-act]::after{content:none}
+.ice-cell .ice-art{position:relative;transition:filter .15s,translate .15s}
+.ice-cell .floe{filter:saturate(.91) brightness(.93)}
+.ice-cell:nth-child(3n+1) .floe,.ice-cell:nth-child(8n) .floe{transform:scaleX(-1)}
+.ice-cell:nth-child(4n+2) .floe{filter:saturate(.92) brightness(.99)}
+.ice-cell:nth-child(7n) .floe{filter:hue-rotate(7deg) brightness(.95)}
+@media(hover:hover){
+ body main .ice-cell:enabled:hover .floe{filter:brightness(1.17) drop-shadow(0 0 5px #9ffaff80);translate:0 -2px}
+}
+body main .ice-cell:focus-visible{outline:2px solid white;outline-offset:-2px}
+body main .ice-field .ice-cell.unpicked{opacity:.36}
+.ice-cell.hit-mine{z-index:1}
+.ice-cell.hit-mine .bomb{filter:drop-shadow(0 0 6px #ff3333) brightness(1.15)}
+.ice-cell .surfaced{animation:ice-breach .48s cubic-bezier(.16,.76,.35,1)}
+.ice-cell .surfaced::after{
+ content:"";position:absolute;inset:-12%;pointer-events:none;
+ background:radial-gradient(circle at 30% 16%,white 1.8%,transparent 3%),
+   radial-gradient(circle at 82% 24%,#90faff 1.7%,transparent 3%),
+   radial-gradient(circle at 20% 62%,#7aefff 2%,transparent 3%),
+   radial-gradient(circle at 83% 75%,white 1.6%,transparent 3%),
+   radial-gradient(circle at 60% 90%,#abebff 1.6%,transparent 3%);
+ opacity:0;animation:ice-splash .46s .05s ease-out
+}
+.ice-water:has(.hit-mine) .ice-field{animation:ice-rumble .32s ease-out}
+.ice-water:has(.win) .ice-score strong{animation:ice-prize .45s ease-out}
+.ice-cell.unpicked .ice-art{animation:ice-reveal .4s ease-out both}
+@keyframes ice-rumble{20%{transform:translateX(-3px)}45%{transform:translateX(3px)}70%{transform:translateX(-1px)}}
+@keyframes ice-prize{from{transform:scale(.88);opacity:.2}65%{transform:scale(1.05)}}
+@keyframes ice-reveal{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+.ice-cell:has(.surfaced)::before{
+ content:"";position:absolute;inset:10%;border-radius:50%;border:3px solid #b5ffff;opacity:0;
+ animation:ice-splash .48s ease-out;pointer-events:none
+}
+.ice-cell.hit-mine:has(.surfaced)::before{border-color:#ff946c}
+@keyframes ice-breach{
+ 0%{opacity:0;scale:.67;rotate:-6deg}
+ 48%{opacity:1;scale:1.09;rotate:2deg}
+ 100%{scale:1;rotate:0deg}
+}
+@keyframes ice-splash{from{opacity:.9;scale:.6}to{opacity:0;scale:1.5}}
+.ice-score{
+ height:43px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+ padding:0 2%;font-size:13px;font-weight:670;white-space:nowrap;letter-spacing:-.02em;color:var(--ice)
+}
+.ice-score>span,.ice-score strong,#ice-steps span{display:flex;align-items:center;gap:5px}
+.ice-score .ice-art,#ice-steps .ice-art{width:27px}
+:is(.ice-score,#ice-steps,.history-list) .ice-art{background:url(mines-icons.webp) left center/200% auto no-repeat}
+:is(.ice-score,#ice-steps,.history-list) .ice-art.bomb{background-position:right center}
+.ice-score strong{justify-content:center;gap:8px;font-size:15px;text-shadow:0 0 8px #bdefff77}
+.ice-score strong span{color:#92add6;font-weight:500}
+.ice-score em{font-style:normal;color:var(--blue)}
+.ice-score strong.win,.ice-score strong.loss{font-size:13px;white-space:normal;text-align:center;line-height:1.1;overflow-wrap:anywhere}
+.ice-score .win{color:#7cffde;text-shadow:0 0 8px #12dddd70}
+.ice-score .loss{color:#ff9797;text-shadow:0 0 8px #ff294680}
+.ice-desk{
+ border-radius:23px;padding:12px;min-width:0;
+ background:var(--sheen),linear-gradient(135deg,#102548b5,#061739a1)
+}
+.ice-caption,.ice-preview{display:none}
+.ice-options{display:flex;flex-direction:column-reverse;gap:8px}
+.ice-stakes,.ice-choices{
+ display:flex;align-items:center;gap:4px;padding:3px;min-width:0;border-radius:24px;
+ background:#020d2c61;box-shadow:inset 0 0 0 1px #b8e4ff38,inset 0 3px 7px #020e3038
+}
+.ice-stakes label{flex:1;display:flex;align-items:center;gap:6px;min-width:0;padding:0 7px 0 10px}
+.ice-stakes label:has(.ice-long) span{display:none}
+.ice-stakes label:focus-within{box-shadow:0 0 0 1px #deffff7d;border-radius:24px}
+.ice-stakes label:has([aria-invalid=true]){color:#ffaaaa}
+.ice-stakes label svg,.ice-action svg{flex:none;color:var(--ice);filter:drop-shadow(0 0 5px #dcfcff77)}
+.ice-stakes label span,.ice-choices>span{font-size:12px;color:#c5defb;font-weight:650}
+.ice-choices>span{margin:0 6px 0 10px}
+#ice-bet{
+ width:100%;min-width:0;color:inherit;font:inherit;font-size:16px;font-weight:700;appearance:none;
+ border:0;background:none;outline:none;padding:7px 0;border-radius:0;-webkit-text-fill-color:currentColor
+}
+body main .ice-game .ice-stakes button,body main .ice-game .ice-choices button,.ice-choices label{
+ display:grid;place-items:center;min-width:0;position:relative;
+ border-radius:22px;line-height:1;height:36px;font-size:14px;font-weight:680;
+ background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;
+ padding:0;transition:background .16s,box-shadow .16s
+}
+body main .ice-game .ice-stakes button{background:var(--sheen),#ffffff0d;min-width:42px}
+body main .ice-game .ice-stakes button:last-child{min-width:62px;font-size:13px}
+body main .ice-game .ice-choices button{flex:1}
+.ice-choices label{
+ display:flex;justify-content:center;gap:4px;flex:1.45;cursor:pointer;font-size:12px;color:#d9ecff
+}
+.ice-choices label select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.ice-choices label:focus-within{outline:2px solid var(--ice)}
+main .ice-game .ice-options .ice-choices button[data-act]::after{content:none}
+body main .ice-game .ice-choices button[aria-pressed=true],.ice-choices label.chosen{
+ background:radial-gradient(ellipse at top left,#f5fcff57,transparent 78%),#7fbaff3d;
+ box-shadow:var(--rim),inset 0 0 0 1px #e6f9ff75;color:white;text-shadow:0 0 7px #edfcff9c
+}
+.ice-options button:disabled,.ice-choices label:has(:disabled){opacity:.78;cursor:default}
+.ice-choices label:has(select:disabled){pointer-events:none}
+.ice-water:has(.ice-cell:enabled) .ice-score em{color:#7cffe4}
+.ice-water:has(.ice-cell:enabled){border-color:#b7eeff87}
+.ice-game .ice-action{
+ display:flex;align-items:center;justify-content:center;gap:13px;padding:10px;font-size:15px;
+ font-weight:750;line-height:1.2;min-height:46px;margin:11px 0 0;background:var(--sheen),#779ed535
+}
+.ice-game .ice-action span{display:flex;align-items:center;gap:5px;max-width:60%;overflow-wrap:anywhere;padding-left:13px;border-left:1px solid #defaff66;font-size:14px}
+body main .ice-game .ice-action svg{opacity:1}
+.ice-hint{text-align:center;font-size:11.5px;line-height:1.3;color:#cae2fd;margin:9px 0 0}
+.ice-rules{text-align:left}
+.ice-rules .ice-art,.history-list .ice-art{width:43px}
+.ice-rules p{display:flex;align-items:center;gap:12px;color:#e3f3ff;font-size:14px;line-height:1.45}
+.ice-rules small{display:block;color:#b1ccdf;font-size:12px}
+.ice-rules button{color:var(--ice)}
+body dialog:has(.ice-rules){max-height:85dvh;padding:18px}
+dialog:has(.ice-rules) h2{margin:10px 25px 20px;font-size:18px}
+@media(max-width:799px){
+ .ice-game{grid-template-columns:minmax(0,1fr)}
+ .ice-hint{text-shadow:0 1px 5px #000b1d,0 1px 3px #010619}
+ .ice-desk{padding:0;background:none;box-shadow:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+ .ice-stakes,.ice-choices,.ice-game button.ice-action{
+  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
+  background:var(--sheen),#0115369e;box-shadow:var(--rim),inset 0 0 0 1px #bdeaff4a
+ }
+ body:has(.ice-game){padding-bottom:calc(80px + var(--floor))}
+}
+@media(max-width:799px) and (max-height:760px){
+ .ice-heading{height:61px}
+ .ice-heading .mascot{width:64px;bottom:-6px}
+ .ice-game{gap:9px;--field:min(100%,max(242px,calc(100dvh - 416px - var(--roof) - var(--floor))))}
+ .ice-score{height:37px}
+}
+@media(max-width:799px) and (max-height:679px){
+ body:has(.ice-game) nav{display:none}
+ body:has(.ice-game){padding-bottom:var(--floor)}
+ .ice-game{--field:min(100%,max(232px,calc(100dvh - 342px - var(--roof) - var(--floor))))}
+}
+@media(max-width:359px),(max-width:799px) and (max-height:735px){
+ .ice-heading h1{font-size:17px}
+ .ice-heading{gap:6px}
+ .ice-game .ice-action span{font-size:13px}
+
+ .ice-heading .mascot{left:59%}
+ .ice-score,.ice-score strong.loss,.ice-score strong.win{font-size:11px}
+ .ice-score strong{font-size:13px;gap:4px}
+ .ice-score .ice-art{width:22px}
+ .ice-score>span{gap:2px}
+ .ice-choices>span{margin-right:0}
+ .ice-heading button{flex:none}
+ .ice-stakes label{padding:0 5px 0 7px;gap:4px}
+ .ice-choices,.ice-stakes{gap:2px}
+}
+@media(min-width:800px){
+ .ice-game{
+  --field:clamp(340px,calc(100dvh - 310px - var(--roof)),550px);
+  width:min(100%,calc(var(--field) + 390px));grid-template-columns:minmax(0,var(--field)) minmax(320px,1fr);
+  gap:clamp(20px,2.2vw,38px);align-items:end
+ }
+ .ice-lake{width:100%}
+ .ice-heading{height:clamp(76px,10vh,108px);padding:0}
+ .ice-heading .mascot{width:clamp(84px,11vh,120px);bottom:-12px}
+ .ice-heading h1{font-size:clamp(23px,2vw,30px)}
+ .ice-score{height:54px;font-size:15px}
+ .ice-score strong{font-size:18px}
+ .ice-score strong.win,.ice-score strong.loss{font-size:16px}
+ .ice-score .ice-art{width:34px}
+ .ice-desk{display:flex;flex-direction:column;justify-content:space-between;padding:22px;gap:22px;min-height:min(100%,calc(var(--field) + 54px))}
+ .ice-caption{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;font-size:15px;font-weight:700}
+ .ice-caption small{font-size:12px;color:#c6e0ff;font-weight:550}
+ .ice-options{flex-direction:column;gap:0}
+ .ice-stakes{margin-bottom:20px}
+ .ice-choices>span{display:none}
+ .ice-preview{display:block;flex:1}
+ #ice-steps>div{display:grid;grid-template-columns:24% 26% 50%;align-items:center;font-size:14px;padding:8px 0;border-top:1px solid #d6ecff24}
+ #ice-steps>div span{gap:8px;font-weight:600}
+ #ice-steps b{color:#97e3ff}
+ #ice-steps strong{text-align:right;overflow-wrap:anywhere}
+ .ice-game .ice-action{margin:0;min-height:50px}
+}
+@media(min-width:800px) and (max-height:760px){
+ .ice-desk{padding:16px;gap:14px}
+ .ice-caption{margin-bottom:6px}
+ #ice-steps>div{padding:5px 0}
+ .ice-stakes{margin-bottom:12px}
+ .ice-game{--field:clamp(365px,calc(100dvh - 259px - var(--roof)),500px)}
+}

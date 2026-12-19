@@ -41,10 +41,10 @@ $('#close').innerHTML=icon('close')
 $('#channel').innerHTML=icon('telegram')
 const names=['Plush Pepe','Durov’s Cap','Heart Locket','Diamond Ring']
 const startTab=0
-let tab=startTab,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBalance=false,mult=0
+let inMines=false,tab=startTab,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBalance=false,mult=0
 const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
 const note=()=>demoMode?'<div class="note">Демо · без реальных операций</div>':''
-function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||currentCase!==null||tab!==startTab?'show':'hide']()}
+function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||inMines||currentCase!==null||tab!==startTab?'show':'hide']()}
 function openChannel(url=channelUrl){
  if(tg?.isVersionAtLeast('6.1')&&tg.openTelegramLink){
   try{return tg.openTelegramLink(url)}catch{}
@@ -239,11 +239,12 @@ function enterScreen(){
   {opacity:1,transform:'translate3d(0,0,0)'}
  ],{id:'tab-enter',duration:290,easing:'cubic-bezier(.28,.48,.26,1)'}))
 }
-function go(i){
+function go(i,playMines=false){
  if(upgrading)return
- if(dialog.open)return dismissModal(dialog,()=>go(i))
+ if(dialog.open)return dismissModal(dialog,()=>go(i,playMines))
  clearTimeout(dailyTick)
- const changed=i!==tab||currentCase!==null
+ const changed=i!==tab||currentCase!==null||inMines!==playMines
+ inMines=i===0&&playMines
  clearGiftMotion()
  rolling?.cancel()
  rolling=null
@@ -264,10 +265,11 @@ function render(){
  if(!bar.children.length)bar.innerHTML=tabs.map((name,i)=>btn('tab:'+i,icon(tabIcons[i])+'<span>'+name+'</span>')).join('')
  bar.querySelector('[aria-current]')?.removeAttribute('aria-current')
  bar.children[tab]?.setAttribute('aria-current','page')
- main.innerHTML=[home,cases,upgrade,inventory,profile][tab]()
+ main.innerHTML=inMines?minesGame.view():[home,cases,upgrade,inventory,profile][tab]()
+ if(inMines)minesGame.mount()
  if(tab===2)main.querySelectorAll('.up-column').forEach(column=>setupUpgradeList(column,column.dataset.list==='target'))
  if(tab===1)setupCategories()
- if(tab===0||tab===1)refreshDaily()
+ if(!inMines&&(tab===0||tab===1))refreshDaily()
  trackGlass()
  const user=tg?.initDataUnsafe?.user
  const label=user?.username?'@'+user.username:user?.first_name||'@polar_guest'
@@ -545,6 +547,7 @@ try{
    typeof item==='number'?{id:item,starred:legacy.delete(item)}:item
   ).filter(item=>gifts[item.id]?.file||(item.upgraded&&gifts[item.id]?.poster))
   demoAccount.balance=saved.balance
+  if(minesGame.validRound(saved.mines))demoAccount.mines=saved.mines
  }
 }catch{}
 
@@ -1092,7 +1095,7 @@ function home(){
    '<hr class="games-divider"><div class="grid home-games">'+
     homeTile('fishing','Рыбалка','arctic-fishing.webp')+
     homeTile('rocket','Ракета','arctic-rocket.webp?v=waves122')+
-    homeTile('mines','Мины','arctic-mines.webp')+
+    homeTile('mines','Мины','arctic-mines.webp','mines',demoMode&&demoAccount.mines?'Продолжить игру':'')+
     homeTile('seal','Тюлень','arctic-seal.webp?v=glow123')+
     homeTile('blackjack','Блэкджек','arctic-blackjack.webp?v=visor126')+
     homeTile('pilot','Пилот','arctic-pilot.webp')+
@@ -1231,12 +1234,15 @@ const historyKey=()=> 'tylen.history.v1.'+(tg?.initDataUnsafe?.user?.id||'guest'
 function readHistory(){
  if(!demoMode)return regularAccount.history
  try{
-  return JSON.parse(localStorage.getItem(historyKey())||'[]').filter(entry=>
-   (entry?.style==='upgrade'?typeof entry.won==='boolean'&&Number.isInteger(entry.target)&&Boolean(gifts[entry.target]?.file||gifts[entry.target]?.poster):caseList.some(c=>c.style===entry?.style))&&Number.isFinite(entry.at)&&
-   Number.isFinite(new Date(entry.at).getTime())&&Number.isFinite(entry.cost)&&
-   Array.isArray(entry.ids)&&(entry.ids.length>0||entry.style==='upgrade')&&entry.ids.length<=5&&
-   entry.ids.every(id=>Number.isInteger(id)&&gifts[id])
-  ).slice(0,50)
+  return JSON.parse(localStorage.getItem(historyKey())||'[]').filter(entry=>{
+   if(!Number.isFinite(entry?.at)||!Number.isFinite(new Date(entry.at).getTime())||
+      !Number.isFinite(entry.cost)||!Array.isArray(entry.ids))return false
+   if(entry.style==='mines')return entry.ids.length===0&&minesGame.validHistory(entry)
+   if(entry.ids.length>5||!entry.ids.every(id=>Number.isInteger(id)&&gifts[id]))return false
+   if(entry.style==='upgrade')return typeof entry.won==='boolean'&&Number.isInteger(entry.target)&&
+    Boolean(gifts[entry.target]?.file||gifts[entry.target]?.poster)
+   return entry.ids.length>0&&caseList.some(c=>c.style===entry.style)
+  }).slice(0,50)
  }catch{return []}
 }
 function recordOpening(ids){
@@ -1266,7 +1272,9 @@ function showHistory(){
  ).join('')
  const time=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
  const price=n=>'<b>'+n.toLocaleString('ru-RU',{maximumFractionDigits:2})+' GRAM</b>'
- const rows=readHistory().map(({style,at,cost,ids,target,won})=>{
+ const rows=readHistory().map(entry=>{
+  const {style,at,cost,ids,target,won}=entry
+  if(style==='mines')return minesGame.history(entry,time,price)
   if(style==='upgrade'){
    return '<li><div class="history-case">'+icon('up')+'<div>Апгрейд<time>'+time.format(at)+'</time></div>'+
     '<div class="history-price"><small>Стоимость</small>'+price(cost)+'</div></div><ul><li>'+art(target)+
@@ -1322,7 +1330,7 @@ async function copyInvite(button){
 function profileStats(){
  const history=readHistory()
  const volume=money(history.reduce((total,row)=>total+row.cost,0))
- const best=Math.max(0,...history.flatMap(row=>row.ids.map(id=>demoValues[id])))
+ const best=Math.max(0,...history.flatMap(row=>row.style==='mines'?row.payout:row.ids.map(id=>demoValues[id])))
  const amount=n=>'<strong>'+n.toLocaleString('ru-RU')+$('#fund svg').outerHTML+'</strong>'
  return '<div class="profile-metrics"><div>'+amount(Math.round(volume))+'Общий объём</div><div>'+amount(best)+'Лучший выигрыш</div></div>'
 }
@@ -1383,10 +1391,12 @@ document.addEventListener('click',e=>{
  if(needsTopUp()&&['use','pick','target','source','multi','gifts','sellInventory','resell','confirmInventory','confirmSale'].includes(a))return openTopUp()
  switch(a){
  case 'caseBack':return back()
+ case 'ice':return minesGame.action(v)
+ case 'iceCount':return minesGame.choose(i)
+ case 'mines':return go(0,true)
  case 'pilot':
  case 'blackjack':
  case 'seal':
- case 'mines':
  case 'rocket':
  case 'fishing':return popup(b.textContent,'<p>Режим пока в разработке.</p>')
  case 'settings':return showSettings()

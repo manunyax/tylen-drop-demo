@@ -1,6 +1,6 @@
 // Local prototype. Only the demo wallet can own an ice board.
 const minesGame=(()=>{
- const size=25, presets=[1,3,5,7,10,15,24]
+ const size=25, presets=[1,3,5,7,10,15,24], minBet=1, maxBet=1000
  const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
  const times=n=>'×'+n.toFixed(2).replace('.',',')
  const cents=n=>Math.round(n*100)/100
@@ -14,10 +14,12 @@ const minesGame=(()=>{
  const multiplier=(mines,hits)=>cents(1+hits*mines*.05)
  const payout=(bet,mines,hits)=>cents(bet*multiplier(mines,hits))
  const enough=()=>demoAccount.balance>=amount
- const validBet=n=>Number.isFinite(n)&&n>=.01&&n===cents(n)
+ const validAmount=n=>Number.isFinite(n)&&n>=.01&&n===cents(n)
+ const validBet=n=>validAmount(n)&&n>=minBet&&n<=maxBet
  const indices=a=>Array.isArray(a)&&a.every(n=>Number.isInteger(n)&&n>=0&&n<size)
  function validRound(r){
-  return !!r&&validBet(r.bet)&&indices(r.mines)&&r.mines.length>0&&r.mines.length<size&&
+  // Rounds already paid for before the limit changed can still be finished.
+  return !!r&&validAmount(r.bet)&&indices(r.mines)&&r.mines.length>0&&r.mines.length<size&&
    indices(r.hits)&&r.hits.length<size-r.mines.length&&new Set([...r.mines,...r.hits]).size===r.mines.length+r.hits.length
  }
  // Keep the stored fish count compatible with earlier demo history.
@@ -55,7 +57,7 @@ const minesGame=(()=>{
     <div class="ice-options">
      <label class="ice-caption" for="ice-bet">Ставка <small id="ice-available"></small></label>
      <div class="ice-stakes">
-      <label>${diamond()}<input aria-label="Ставка в GRAM" id="ice-bet" type="text" inputmode="decimal" autocomplete="off" maxlength="12" value="${amount}" placeholder="Ставка"><span>GRAM</span></label>
+      <label>${diamond()}<input aria-label="Ставка в GRAM" title="От 1 до 1000 GRAM" id="ice-bet" type="text" inputmode="decimal" autocomplete="off" maxlength="12" value="${amount}" placeholder="Ставка"><span>GRAM</span></label>
       ${btn('ice:half','½')+btn('ice:add1','+1')+btn('ice:add5','+5')+btn('ice:max','Макс')}
      </div>
      <div class="ice-caption">Количество мин</div>
@@ -127,21 +129,21 @@ const minesGame=(()=>{
   const track=$('.ice-track')
   track.style.setProperty('--pos',presets.indexOf(count)*100+'%')
   track.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',presets[i]===count))
-  $('[data-act="ice:max"]').disabled=!!r||account().balance<.01
+  $('[data-act="ice:max"]').disabled=!!r||account().balance<minBet
   const start=r?hits:0
   $('#ice-steps').innerHTML=Array.from({length:Math.min(3,size-count-start)},(_,i)=>{
    const step=start+i+1
-   return `<div><span>${sprite('seal')}${step}</span><b>${times(multiplier(count,step))}</b><strong>${validBet(amount)?fmt(payout(amount,count,step))+' GRAM':'—'}</strong></div>`
+   return `<div><span>${sprite('seal')}${step}</span><b>${times(multiplier(count,step))}</b><strong>${r||validBet(amount)?fmt(payout(amount,count,step))+' GRAM':'—'}</strong></div>`
   }).join('')
   const action=$('.ice-action'), hint=$('.ice-hint')
   const stake=$('#ice-bet')
   stake.classList.toggle('ice-long',stake.value.length>5)
-  stake.setAttribute('aria-invalid',!validBet(amount)||(!r&&demoMode&&demoAccount.balance>=.01&&!enough()))
+  stake.setAttribute('aria-invalid',!r&&(!validBet(amount)||(demoMode&&demoAccount.balance>=minBet&&!enough())))
   action.disabled=false
   hint.classList.toggle('next-catch',!!r)
   hint.textContent='Демо · Тестовые коэффициенты'
   const value=n=>`<span>${diamond()}${fmt(n)} GRAM</span>`
-  if(!r&&account().balance<.01){
+  if(!r&&account().balance<minBet){
    action.textContent='Пополнить баланс'
    if(!demoMode)hint.textContent='Игра доступна в демо-режиме'
   }else if(!demoMode){
@@ -153,7 +155,7 @@ const minesGame=(()=>{
    hint.innerHTML='Следующий тюлень · <b>'+fmt(payout(amount,count,hits+1))+' GRAM</b>'
   }else if(!validBet(amount)||!enough()){
    action.disabled=true
-   action.textContent=!validBet(amount)?'Введи ставку от 0,01 GRAM':'Недостаточно GRAM'
+   action.textContent=!validBet(amount)?'Ставка от 1 до 1000 GRAM':'Недостаточно GRAM'
   }else action.innerHTML=(result?'Сыграть ещё':'Начать игру')+value(amount)
  }
  function updateOptions(){
@@ -167,7 +169,7 @@ const minesGame=(()=>{
   updateOptions()
  }
  function changeBet(n){
-  amount=cents(n)
+  amount=Math.min(maxBet,Math.max(minBet,cents(n)))
   $('#ice-bet').value=amount
   updateOptions()
  }
@@ -189,6 +191,10 @@ const minesGame=(()=>{
   // A saved game from the previous 1–24 picker can still be finished.
   if(!presets.includes(count))count=3
   result={...r,lostAt,payout:value}
+  if(!validBet(amount)){
+   amount=Math.min(maxBet,Math.max(minBet,amount))
+   $('#ice-bet').value=amount
+  }
   delete demoAccount.mines
   demoAccount.balance=money(demoAccount.balance+value)
   saveAccount()
@@ -197,10 +203,17 @@ const minesGame=(()=>{
   haptic(true)
   // Two quick taps on "Забрать" must not place another bet.
   const button=$('.ice-action')
+  const shown=result
   if(!button.disabled){
    button.disabled=true
-   setTimeout(()=>{if(button.isConnected&&!round()&&result)button.disabled=false},440)
+   setTimeout(()=>{if(button.isConnected&&result===shown)button.disabled=false},440)
   }
+  // A new bet, a changed option or leaving this screen invalidates the reveal.
+  setTimeout(()=>{
+   if(!button.isConnected||result!==shown||round())return
+   result=null
+   paint()
+  },2500)
  }
  function openCell(i){
   const r=round()
@@ -213,7 +226,7 @@ const minesGame=(()=>{
  }
  function rules(){
   popup('Как играть в «Мины»',`<div class="ice-rules">
-   <p>${sprite('floe')}<span>Выбери ставку и количество мин на поле 5 × 5. Нажми «Начать игру» и открой льдинку.</span></p>
+   <p>${sprite('floe')}<span>Выбери ставку от 1 до 1000 GRAM и количество мин на поле 5 × 5. Нажми «Начать игру» и открой льдинку.</span></p>
    <p>${sprite('seal')}<span>Каждый найденный тюлень увеличивает выигрыш. Можешь забрать его сразу или открыть ещё одну льдинку.</span></p>
    <p>${sprite('bomb')}<span>Подорвался на мине — ставка сгорает. Если найдёшь всех тюленей, выигрыш зачислится автоматически.</span></p>
    <small>Демо-режим. Ставки и коэффициенты тестовые. Раунд сохраняется в этой вкладке.</small>
@@ -224,7 +237,7 @@ const minesGame=(()=>{
   if(v==='rules')return rules()
   if(v==='action'){
    if(round())return finish(null)
-   if(account().balance<.01)return openTopUp()
+   if(account().balance<minBet)return openTopUp()
    if(!demoMode){
     setMode(true)
     return render()
@@ -232,10 +245,10 @@ const minesGame=(()=>{
    return start()
   }
   if(round())return openCell(Number(v))
-  if(v==='half')changeBet(Math.max(.01,amount/2))
+  if(v==='half')changeBet(amount/2)
   if(v==='add1')changeBet(amount+1)
   if(v==='add5')changeBet(amount+5)
-  if(v==='max'){
+  if(v==='max'&&account().balance>=minBet){
    const available=account().balance
    changeBet(Math.floor(available*100+.00001)/100)
   }

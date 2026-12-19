@@ -1,9 +1,9 @@
-/* Each quadrant is a complete, aligned state, including the waterline. */
+/* Keep the waterline of the separate fish tile aligned with the ice sheet. */
 .ice-art{
  display:block;width:100%;aspect-ratio:1;pointer-events:none;flex:none;
  background:url(mines-ice.webp?v=gold130) 4% 3% / 220% auto no-repeat
 }
-.ice-art.fish{background-position:96% 3%}
+.ice-art.fish{background:url(mines-goldfish.webp) center / 98% auto no-repeat}
 .ice-art.bomb{background-position:4% 97%}
 .ice-art.mascot{background-position:100% 100%;background-size:200%}
 .ice-game{
@@ -89,15 +89,15 @@ body main .ice-field .ice-cell.unpicked{opacity:.36}
 .ice-score>span:last-child{justify-self:end}
 .ice-score>span,.ice-score strong,#ice-steps span{display:flex;align-items:center;gap:5px}
 .ice-score .ice-art,#ice-steps .ice-art{width:27px}
-:is(#ice-steps,.history-list) .ice-art{background:url(mines-icons.webp?v=gold130) left center/200% auto no-repeat}
-:is(#ice-steps,.history-list) .ice-art.bomb{background-position:right center}
+.history-list .ice-art.bomb{background:url(mines-icons.webp?v=gold130) right center/200% auto no-repeat}
 .ice-score strong{justify-content:center;gap:8px;font-size:15px;text-shadow:0 0 8px #bdefff77}
 .ice-score strong span{color:#92add6;font-weight:500}
 .ice-score em{font-style:normal;color:var(--blue)}
 .ice-score strong.win,.ice-score strong.loss{font-size:13px;white-space:normal;text-align:center;line-height:1.1;overflow-wrap:anywhere}
 .ice-score .win{color:#7cffde;text-shadow:0 0 8px #12dddd70}
 .ice-score .loss{color:#ff9797;text-shadow:0 0 8px #ff294680}
-.ice-desk{min-width:0}
+.ice-desk{display:flex;flex-direction:column;min-width:0}
+.ice-footer{display:contents}
 .ice-caption,.ice-preview{display:none}
 .ice-options{display:flex;flex-direction:column-reverse;gap:8px}
 .ice-stakes,.ice-choices{
@@ -149,6 +149,9 @@ body dialog:has(.ice-rules){max-height:85dvh;padding:18px}
 dialog:has(.ice-rules) h2{margin:10px 25px 20px;font-size:18px}
 /* Phone and windowed desktop share the same 365px board and controls. */
 .ice-hint{text-shadow:0 1px 5px #000b1d,0 1px 3px #010619}
+.ice-hint.next-catch{order:-1;margin:-5px 0 7px;font-size:13px;font-weight:550;color:var(--ice)}
+.ice-footer:has(.next-catch) .ice-action{margin:7px 0 9px}
+.ice-hint.next-catch b{color:#7cffe4;font-weight:750;white-space:nowrap}
 .ice-stakes,.ice-choices,.ice-game button.ice-action{
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
  background:var(--sheen),#0115369e;box-shadow:var(--rim),inset 0 0 0 1px #bdeaff4a
@@ -217,7 +220,9 @@ dialog:has(.ice-rules) h2{margin:10px 25px 20px;font-size:18px}
   .ice-score strong{font-size:18px}
   .ice-score strong.win,.ice-score strong.loss{font-size:16px}
   .ice-score .ice-art{width:34px}
-  .ice-desk{display:flex;flex-direction:column;justify-content:space-between;padding:22px;gap:22px}
+  .ice-desk{justify-content:space-between;padding:22px;gap:22px}
+  .ice-footer{display:block}
+  .ice-hint.next-catch{margin:9px 0 0}
   .ice-caption{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;font-size:15px;font-weight:700}
   .ice-caption small{font-size:12px;color:#c6e0ff;font-weight:550}
   .ice-options{flex-direction:column;gap:0}

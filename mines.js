@@ -127,6 +127,7 @@ const minesGame=(()=>{
   stake.classList.toggle('ice-long',stake.value.length>5)
   stake.setAttribute('aria-invalid',!validBet(amount)||(!r&&demoMode&&demoAccount.balance>=.01&&!enough()))
   action.disabled=false
+  hint.classList.toggle('next-catch',!!r)
   hint.textContent='Демо · Тестовые коэффициенты'
   const value=n=>`<span>${diamond()}${fmt(n)} GRAM</span>`
   if(!r&&account().balance<.01){
@@ -138,7 +139,7 @@ const minesGame=(()=>{
   }else if(r){
    action.disabled=!hits
    action.innerHTML=hits?'Забрать '+value(payout(amount,count,hits)):'Выбери льдинку'
-   hint.textContent='Следующая рыбка · '+fmt(payout(amount,count,hits+1))+' GRAM'
+   hint.innerHTML='Следующая рыбка · <b>'+fmt(payout(amount,count,hits+1))+' GRAM</b>'
   }else if(!validBet(amount)||!enough()){
    action.disabled=true
    action.textContent=!validBet(amount)?'Введи ставку от 0,01 GRAM':'Недостаточно GRAM'

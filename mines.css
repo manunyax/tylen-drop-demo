@@ -1,9 +1,9 @@
 /* Each quadrant is a complete, aligned state, including the waterline. */
 .ice-art{
  display:block;width:100%;aspect-ratio:1;pointer-events:none;flex:none;
- background:url(mines-ice.webp) 4% 3% / 220% auto no-repeat
+ background:url(mines-ice.webp?v=holes128) 4% 3% / 220% auto no-repeat
 }
-.ice-art.fish{background-position:96% 3%}
+.ice-art.hole{background-position:96% 3%}
 .ice-art.bomb{background-position:4% 97%}
 .ice-art.mascot{background-position:100% 100%;background-size:200%}
 .ice-game{
@@ -88,7 +88,7 @@ body main .ice-field .ice-cell.unpicked{opacity:.36}
 }
 .ice-score>span,.ice-score strong,#ice-steps span{display:flex;align-items:center;gap:5px}
 .ice-score .ice-art,#ice-steps .ice-art{width:27px}
-:is(.ice-score,#ice-steps,.history-list) .ice-art{background:url(mines-icons.webp) left center/200% auto no-repeat}
+:is(.ice-score,#ice-steps,.history-list) .ice-art{background:url(mines-icons.webp?v=holes128) left center/200% auto no-repeat}
 :is(.ice-score,#ice-steps,.history-list) .ice-art.bomb{background-position:right center}
 .ice-score strong{justify-content:center;gap:8px;font-size:15px;text-shadow:0 0 8px #bdefff77}
 .ice-score strong span{color:#92add6;font-weight:500}
@@ -117,7 +117,7 @@ body main .ice-field .ice-cell.unpicked{opacity:.36}
  width:100%;min-width:0;color:inherit;font:inherit;font-size:16px;font-weight:700;appearance:none;
  border:0;background:none;outline:none;padding:7px 0;border-radius:0;-webkit-text-fill-color:currentColor
 }
-body main .ice-game .ice-stakes button,body main .ice-game .ice-choices button,.ice-choices label{
+body main .ice-game .ice-stakes button,body main .ice-game .ice-choices button{
  display:grid;place-items:center;min-width:0;position:relative;
  border-radius:22px;line-height:1;height:36px;font-size:14px;font-weight:680;
  background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;
@@ -126,18 +126,13 @@ body main .ice-game .ice-stakes button,body main .ice-game .ice-choices button,.
 body main .ice-game .ice-stakes button{background:var(--sheen),#ffffff0d;min-width:42px}
 body main .ice-game .ice-stakes button:last-child{min-width:62px;font-size:13px}
 body main .ice-game .ice-choices button{flex:1}
-.ice-choices label{
- display:flex;justify-content:center;gap:4px;flex:1.45;cursor:pointer;font-size:12px;color:#d9ecff
-}
-.ice-choices label select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
-.ice-choices label:focus-within{outline:2px solid var(--ice)}
+.ice-choices{gap:2px}
 main .ice-game .ice-options .ice-choices button[data-act]::after{content:none}
-body main .ice-game .ice-choices button[aria-pressed=true],.ice-choices label.chosen{
+body main .ice-game .ice-choices button[aria-pressed=true]{
  background:radial-gradient(ellipse at top left,#f5fcff57,transparent 78%),#7fbaff3d;
  box-shadow:var(--rim),inset 0 0 0 1px #e6f9ff75;color:white;text-shadow:0 0 7px #edfcff9c
 }
-.ice-options button:disabled,.ice-choices label:has(:disabled){opacity:.78;cursor:default}
-.ice-choices label:has(select:disabled){pointer-events:none}
+.ice-options button:disabled{opacity:.78;cursor:default}
 .ice-water:has(.ice-cell:enabled) .ice-score em{color:#7cffe4}
 .ice-water:has(.ice-cell:enabled){border-color:#b7eeff87}
 .ice-game .ice-action{
@@ -185,7 +180,7 @@ dialog:has(.ice-rules) h2{margin:10px 25px 20px;font-size:18px}
  .ice-score strong{font-size:13px;gap:4px}
  .ice-score .ice-art{width:22px}
  .ice-score>span{gap:2px}
- .ice-choices>span{margin-right:0}
+ .ice-choices>span{display:none}
  .ice-heading button{flex:none}
  .ice-stakes label{padding:0 5px 0 7px;gap:4px}
  .ice-choices,.ice-stakes{gap:2px}

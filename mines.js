@@ -1,6 +1,6 @@
 // Local prototype. Only the demo wallet can own an ice board.
 const minesGame=(()=>{
- const size=25, presets=[1,3,5,7,10]
+ const size=25, presets=[1,3,5,7,10,15,21]
  const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
  const times=n=>'×'+n.toFixed(2).replace('.',',')
  const cents=n=>Math.round(n*100)/100
@@ -27,11 +27,12 @@ const minesGame=(()=>{
  function history(row,time,price){
   return `<li><div class="history-case"><img src="arctic-mines.webp" alt=""><div>Мины<time>${time.format(row.at)}</time></div>
    <div class="history-price"><small>Ставка</small>${price(row.cost)}</div></div>
-   <ul><li>${sprite(row.payout?'fish':'bomb')}<div>${row.payout?'Выигрыш':'Мина'}<small>Рыбок — ${row.fish} · Мин — ${row.count}</small></div>${price(row.payout)}</li></ul></li>`
+   <ul><li>${sprite(row.payout?'hole':'bomb')}<div>${row.payout?'Выигрыш':'Мина'}<small>Открыто — ${row.fish} · Мин — ${row.count}</small></div>${price(row.payout)}</li></ul></li>`
  }
  function view(){
   const r=round()
   if(r){count=r.mines.length;amount=r.bet}
+  else if(!presets.includes(count))count=3
   result=null
   return `<section class="ice-game" aria-label="Мины">
    <div class="ice-lake">
@@ -45,7 +46,7 @@ const minesGame=(()=>{
       ${Array.from({length:size},(_,i)=>`<button class="ice-cell" data-act="ice:${i}" disabled>${sprite('floe')}</button>`).join('')}
      </div>
      <div class="ice-score">
-      <span>${sprite('fish')}<b id="ice-fish"></b></span>
+      <span>${sprite('hole')}<b id="ice-holes"></b></span>
       <strong id="ice-outcome" role="status"></strong>
       <span><b id="ice-count"></b>${sprite('bomb')}</span>
      </div>
@@ -62,9 +63,6 @@ const minesGame=(()=>{
      <div class="ice-choices" role="group" aria-label="Количество мин">
       <span>Мины</span>
       ${presets.map(n=>`<button data-act="iceCount:${n}">${n}</button>`).join('')}
-      <label><b id="ice-custom"></b><svg width="12" height="7" viewBox="0 0 12 7" fill="none" aria-hidden="true"><path d="m1 1 5 5 5-5" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"/></svg>
-       <select aria-label="Выбрать от 1 до 24 мин">${Array.from({length:size-1},(_,i)=>`<option>${i+1}</option>`).join('')}</select>
-      </label>
      </div>
     </div>
     <div class="ice-preview"><div class="ice-caption">Следующие шаги</div><div id="ice-steps"></div></div>
@@ -84,7 +82,6 @@ const minesGame=(()=>{
   }
   input.onfocus=()=>input.select()
   input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
-  $('.ice-choices select').onchange=e=>choose(Number(e.target.value))
   paint()
  }
  function paint(last=-1){
@@ -92,12 +89,12 @@ const minesGame=(()=>{
   const cells=$('.ice-field').children
   for(let i=0;i<size;i++){
    const cell=cells[i], found=r?.hits.includes(i), mine=r?.mines.includes(i)
-   const kind=found||result?(mine?'bomb':'fish'):'floe'
+   const kind=found||result?(mine?'bomb':'hole'):'floe'
    const played=found||result?.lostAt===i
    cell.disabled=!active||found
    cell.classList.toggle('unpicked',!!result&&!played)
    cell.classList.toggle('hit-mine',result?.lostAt===i)
-   cell.setAttribute('aria-label',`${kind==='bomb'?'Мина':kind==='fish'?'Рыбка':'Льдинка'} ${i+1}`)
+   cell.setAttribute('aria-label',`${kind==='bomb'?'Мина':kind==='hole'?'Прорубь':'Льдинка'} ${i+1}`)
    if(!cell.firstChild.classList.contains(kind)){
     cell.innerHTML=sprite(kind)
     if(i===last)cell.firstChild.classList.add('surfaced')
@@ -108,26 +105,24 @@ const minesGame=(()=>{
  function controls(){
   const r=round(), hits=(r||result)?.hits.length||0
   const current=multiplier(count,hits), next=multiplier(count,hits+1)
+  const playedCount=result?.mines.length??count
   const score=$('#ice-outcome')
   $('.ice-preview .ice-caption').textContent=result?'В следующей игре':'Следующие шаги'
-  $('#ice-fish').textContent=hits+' / '+(size-count)
-  $('#ice-fish').setAttribute('aria-label','Поймано рыбок '+hits+' из '+(size-count))
-  $('#ice-count').setAttribute('aria-label','Мин на поле '+count)
-  $('#ice-count').textContent=count
+  $('#ice-holes').textContent=hits+' / '+(size-playedCount)
+  $('#ice-holes').setAttribute('aria-label','Открыто прорубей '+hits+' из '+(size-playedCount))
+  $('#ice-count').setAttribute('aria-label','Мин на поле '+playedCount)
+  $('#ice-count').textContent=playedCount
   score.className=result?(result.payout?'win':'loss'):''
   if(result)score.textContent=result.payout?'Выигрыш '+fmt(result.payout)+' GRAM':'Мина! −'+fmt(result.bet)+' GRAM'
   else score.innerHTML=times(current)+'<span>→</span><em>'+times(next)+'</em>'
   $('#ice-available').textContent=demoMode?'Доступно '+fmt(demoAccount.balance)+' GRAM':'Демо'
-  $('.ice-options').querySelectorAll('input,button,select').forEach(el=>el.disabled=!!r)
+  $('.ice-options').querySelectorAll('input,button').forEach(el=>el.disabled=!!r)
   $('.ice-choices').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',presets[i]===count))
-  const other=!presets.includes(count)
-  $('#ice-custom').textContent=other?count:'Ещё'
-  $('.ice-choices label').classList.toggle('chosen',other)
-  $('.ice-choices select').value=count
+  $('[data-act="ice:max"]').disabled=!!r||account().balance<.01
   const start=r?hits:0
   $('#ice-steps').innerHTML=Array.from({length:Math.min(3,size-count-start)},(_,i)=>{
    const step=start+i+1
-   return `<div><span>${sprite('fish')}${step}</span><b>${times(multiplier(count,step))}</b><strong>${validBet(amount)?fmt(payout(amount,count,step))+' GRAM':'—'}</strong></div>`
+   return `<div><span>${sprite('hole')}${step}</span><b>${times(multiplier(count,step))}</b><strong>${validBet(amount)?fmt(payout(amount,count,step))+' GRAM':'—'}</strong></div>`
   }).join('')
   const action=$('.ice-action'), hint=$('.ice-hint')
   const stake=$('#ice-bet')
@@ -136,15 +131,17 @@ const minesGame=(()=>{
   action.disabled=false
   hint.textContent='Демо · Тестовые коэффициенты'
   const value=n=>`<span>${diamond()}${fmt(n)} GRAM</span>`
-  if(!demoMode){
+  if(!r&&account().balance<.01){
+   action.textContent='Пополнить баланс'
+   if(!demoMode)hint.textContent='Игра доступна в демо-режиме'
+  }else if(!demoMode){
    action.textContent='Включить демо'
-   hint.textContent=demoAccount.mines?'Раунд сохранён в демо-режиме':demoAccount.balance<.01?'Для игры начислим 100 демо-GRAM':'Игра доступна в демо-режиме'
+   hint.textContent=demoAccount.mines?'Раунд сохранён в демо-режиме':'Игра доступна в демо-режиме'
   }else if(r){
    action.disabled=!hits
    action.innerHTML=hits?'Забрать '+value(payout(amount,count,hits)):'Выбери льдинку'
-   hint.textContent='Следующая рыбка · '+fmt(payout(amount,count,hits+1))+' GRAM'
-  }else if(demoAccount.balance<.01)action.textContent='Получить 100 демо-GRAM'
-  else if(!validBet(amount)||!enough()){
+   hint.textContent='Следующая прорубь · '+fmt(payout(amount,count,hits+1))+' GRAM'
+  }else if(!validBet(amount)||!enough()){
    action.disabled=true
    action.textContent=!validBet(amount)?'Введи ставку от 0,01 GRAM':'Недостаточно GRAM'
   }else action.innerHTML=(result?'Сыграть ещё':'Начать игру')+value(amount)
@@ -155,7 +152,7 @@ const minesGame=(()=>{
   paint()
  }
  function choose(n){
-  if(round()||!Number.isInteger(n)||n<1||n>=size)return
+  if(round()||!presets.includes(n))return
   count=n
   updateOptions()
  }
@@ -165,7 +162,7 @@ const minesGame=(()=>{
   updateOptions()
  }
  function start(){
-  if(!demoMode||round()||!validBet(amount)||!enough())return
+  if(!demoMode||round()||!presets.includes(count)||!validBet(amount)||!enough())return
   const cells=Array.from({length:size},(_,i)=>i)
   const mines=[]
   for(let i=0;i<count;i++)mines.push(cells.splice(Math.floor(Math.random()*cells.length),1)[0])
@@ -179,6 +176,8 @@ const minesGame=(()=>{
   const r=round()
   if(!r||(lostAt===null&&!r.hits.length))return
   const value=lostAt===null?payout(r.bet,r.mines.length,r.hits.length):0
+  // A saved game from the previous 1–24 picker can still be finished.
+  if(!presets.includes(count))count=3
   result={...r,lostAt,payout:value}
   delete demoAccount.mines
   demoAccount.balance=money(demoAccount.balance+value)
@@ -205,8 +204,8 @@ const minesGame=(()=>{
  function rules(){
   popup('Как играть в «Мины»',`<div class="ice-rules">
    <p>${sprite('floe')}<span>Выбери ставку и количество мин на поле 5 × 5. Нажми «Начать игру» и открой льдинку.</span></p>
-   <p>${sprite('fish')}<span>Каждая рыбка увеличивает выигрыш. Можешь забрать его сразу или открыть ещё одну льдинку.</span></p>
-   <p>${sprite('bomb')}<span>Подорвался на мине — ставка сгорает. Если найдёшь всех рыбок, выигрыш зачислится автоматически.</span></p>
+   <p>${sprite('hole')}<span>Каждая пустая прорубь увеличивает выигрыш. Можешь забрать его сразу или открыть ещё одну льдинку.</span></p>
+   <p>${sprite('bomb')}<span>Подорвался на мине — ставка сгорает. Если откроешь все безопасные льдинки, выигрыш зачислится автоматически.</span></p>
    <small>Демо-режим. Ставки и коэффициенты тестовые. Раунд сохраняется в этой вкладке.</small>
    ${btn('ice:close','Понятно','primary')}</div>`)
  }
@@ -214,16 +213,11 @@ const minesGame=(()=>{
   if(v==='close')return dismissModal(dialog)
   if(v==='rules')return rules()
   if(v==='action'){
+   if(round())return finish(null)
+   if(account().balance<.01)return openTopUp()
    if(!demoMode){
     setMode(true)
-    if(demoAccount.mines){render();return}
-    if(demoAccount.balance>=.01)return controls()
-   }
-   if(round())return finish(null)
-   if(demoAccount.balance<.01){
-    demoAccount.balance=100
-    saveAccount()
-    return changeBet(validBet(amount)?Math.min(amount,100):5)
+    return render()
    }
    return start()
   }
@@ -231,7 +225,7 @@ const minesGame=(()=>{
   if(v==='half')changeBet(Math.max(.01,amount/2))
   if(v==='twice')changeBet(Math.max(.01,amount*2))
   if(v==='max'){
-   const available=demoAccount.balance>=.01||demoMode?demoAccount.balance:100
+   const available=account().balance
    changeBet(Math.floor(available*100+.00001)/100)
   }
  }

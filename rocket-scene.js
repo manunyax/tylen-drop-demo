@@ -40,7 +40,8 @@ function createRocketScene(canvas){
  }
  function sky(t,distance,speed){
   ctx.fillStyle='#031038';ctx.fillRect(0,0,w,h)
-  const drift=distance*.085
+  // Ease the camera before a long flight exposes the edge of the sky.
+  const drift=.68*Math.tanh(distance*.125)
   if(planet.naturalWidth)ctx.drawImage(planet,-w*(.03+.048*drift),h*(-.035+.05*drift),w*1.11,h*1.12)
   ctx.save()
   ctx.globalCompositeOperation='lighter'

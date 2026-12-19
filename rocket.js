@@ -116,7 +116,7 @@ const rocketGame=(()=>{
     <div class="orbit-sky">
      <canvas aria-hidden="true"></canvas>
      <div class="orbit-readout"><span id="orbit-phase" role="status"></span><strong id="orbit-x"></strong></div>
-     <div class="orbit-payout" hidden>${$('#fund svg').outerHTML}<strong id="flight-value"></strong></div>
+     <div class="orbit-payout" hidden>${$('#fund svg').outerHTML}<strong id="flight-value"><span id="flight-amount"></span> GRAM</strong></div>
      <div class="orbit-receipt" role="status" hidden></div>
     </div>
    </div>
@@ -131,17 +131,52 @@ const rocketGame=(()=>{
      <label>×<input id="flight-target" type="text" inputmode="decimal" maxlength="5" aria-label="Коэффициент автовывода" value="${times(target).slice(1)}"></label>
      ${btn('flight:200','2')+btn('flight:500','5')+btn('flight:1000','10')}
     </div>
-    <div class="launch-estimate"><span>При автовыводе</span><strong></strong></div>
+    <div class="launch-status"></div>
     <button class="primary ice-action" id="launch-action" data-act="flight:play"></button>
-    <div class="launch-note"><span></span><button data-act="flight:practice"></button></div>
+    <div class="launch-note"><span></span><span class="launch-mode"></span><button data-act="flight:practice"></button></div>
    </div>
   </section>`
+ }
+ // Allow both a tap and a horizontal swipe on the auto cash-out switch.
+ function bindToggle(button){
+  const track=button.querySelector('.switch')
+  let drag,swiped=false
+  button.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0||button.disabled)return
+   swiped=false
+   const travel=parseFloat(getComputedStyle(track).getPropertyValue('--travel'))
+   drag={id:e.pointerId,x:e.clientX,travel}
+   button.setPointerCapture(e.pointerId)
+  }
+  button.onpointermove=e=>{
+   if(!drag||drag.id!==e.pointerId)return
+   const dx=e.clientX-drag.x
+   if(!swiped&&Math.abs(dx)<4)return
+   swiped=true
+   drag.pos=Math.max(0,Math.min(drag.travel,(automatic?drag.travel:0)+dx))
+   track.style.setProperty('--thumb',drag.pos+'px')
+   button.classList.add('sliding')
+  }
+  button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
+   if(!drag||drag.id!==e.pointerId)return
+   button.classList.remove('sliding')
+   track.style.removeProperty('--thumb')
+   if(swiped&&e.type==='pointerup'&&!button.disabled){
+    automatic=drag.pos>=drag.travel/2
+    refresh()
+   }
+   drag=null
+  }
+  button.onclick=e=>{
+   if(swiped&&e.detail)e.stopPropagation()
+   swiped=false
+  }
  }
  function mount(){
   const root=$('.rocket-game')
   ui={root,bet:$('#flight-bet'),target:$('#flight-target'),toggle:$('#auto-toggle'),button:$('#launch-action'),
    x:$('#orbit-x'),label:$('#orbit-phase'),receipt:$('.orbit-receipt'),
-   payout:$('.orbit-payout'),value:$('#flight-value'),note:$('.launch-note span'),practice:$('.launch-note button'),estimate:$('.launch-estimate'),
+   sky:$('.orbit-sky'),payout:$('.orbit-payout'),value:$('#flight-amount'),note:$('.launch-note span'),mode:$('.launch-mode'),practice:$('.launch-note button'),status:$('.launch-status'),
    fields:[...root.querySelectorAll('.ice-stakes :is(input,button),.launch-auto :is(input,button)')]}
   advance(Date.now())
   const ticket=current()?.ticket
@@ -168,6 +203,7 @@ const rocketGame=(()=>{
     refresh()
    }
   }
+  bindToggle(ui.toggle)
   scene=createRocketScene(root.querySelector('canvas'))
   refresh()
   lastFrame=-Infinity
@@ -205,6 +241,22 @@ const rocketGame=(()=>{
   if(automatic&&!validTarget(target))return 'target'
   return 'bet'
  }
+ // Some mobile WebViews ignore the font's tabular figures. Each digit gets
+ // a fixed cell, so changing a 1 to a 0 cannot shift any neighbouring glyph.
+ function digits(node,text){
+  if(node.lastValue===text)return
+  if(node.childElementCount!==text.length){
+   node.replaceChildren(...Array.from(text,char=>{
+    const cell=document.createElement('span')
+    if(char===',')cell.className='decimal'
+    cell.textContent=char
+    return cell
+   }))
+  }else{
+   for(let i=0;i<text.length;i++)if(text[i]!==node.lastValue[i])node.children[i].textContent=text[i]
+  }
+  node.lastValue=text
+ }
  function paint(now){
   const s=current(),t=s?.ticket||result?.ticket
   const state=actionState(),locked=state==='take'
@@ -216,7 +268,9 @@ const rocketGame=(()=>{
    ui.root.dataset.phase=p
    ui.button.dataset.state=state
    ui.label.textContent=locked?'В полёте':result?(t.out?'Забрано':'Ракета улетела'):''
-   ui.x.classList.toggle('won',!!result&&!!t.out)
+   ui.root.dataset.result=result?(t.out?'won':'lost'):''
+   if(t)ui.sky.style.setProperty('--places',String(Math.floor(t.bet)).length+2)
+   ui.lastX=null
    ui.payout.hidden=!locked
    ui.receipt.hidden=!result
    if(result){
@@ -234,22 +288,21 @@ const rocketGame=(()=>{
     b.setAttribute('aria-pressed',automatic&&+b.dataset.act.split(':')[1]===target)
    }
    $('#launch-balance').textContent=practice?'Тренировка':'Доступно '+fmt(account().balance)+' GRAM'
-   ui.estimate.querySelector('strong').textContent=automatic&&validTarget(target)&&validBet(bet)?fmt(amount(bet,target))+' GRAM':'—'
-   ui.estimate.firstChild.textContent=automatic?'При автовыводе':'Автовывод выключен'
+   ui.status.textContent=automatic?'Автовывод включён':'Автовывод выключен'
    const labels={bet:'Запустить',take:'Забрать',fund:'Пополнить баланс',demo:'Включить демо',amount:'Ставка от 1 до 2000 GRAM',target:'Укажи от ×1,01 до ×99,99',short:'Недостаточно GRAM'}
    ui.button.disabled=['amount','target','short'].includes(state)
    ui.button.textContent=labels[state]
    if(state==='bet')ui.button.insertAdjacentHTML('beforeend','<span>'+$('#fund svg').outerHTML+fmt(bet)+' GRAM</span>')
    ui.practice.hidden=locked||(!practice&&state!=='fund')
    ui.practice.textContent=practice?'Выйти':'Попробовать без баланса'
-   ui.note.textContent=locked?(t.practice?'Тренировка · ':'')+(t.auto?'Автовывод при '+times(t.auto):'Забери до конца полёта'):
-    practice?'Тренировка · Без списаний':state==='fund'?'':'Демо · Тестовые коэффициенты'
+   const mode=practice?'Тренировка · Без списаний':state==='fund'?'':'Демо · Тестовые коэффициенты'
+   ui.mode.textContent=locked&&t.auto?mode:''
+   ui.note.textContent=locked?(t.practice?'Тренировка · ':'')+(t.auto?'Автовывод при '+times(t.auto):'Забери до конца полёта'):mode
   }
-  const title=times(x)
-  if(ui.x.textContent!==title)ui.x.textContent=title
-  if(locked){
-   const value=fmt(amount(t.bet,x))+' GRAM'
-   if(ui.value.textContent!==value)ui.value.textContent=value
+  digits(ui.x,times(x))
+  if(locked&&ui.lastX!==x){
+   ui.lastX=x
+   digits(ui.value,amount(t.bet,x).toFixed(2).replace('.',','))
   }
  }
  function play(){

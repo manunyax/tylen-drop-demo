@@ -28,34 +28,60 @@ body > main:has(.rocket-game){display:grid;grid-template:minmax(0,1fr) / minmax(
 .orbit-sky{position:relative;min-height:0;flex:1;container-type:size}
 .orbit-sky canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 .orbit-readout{
- position:absolute;inset:6% 0 auto;display:grid;justify-items:center;gap:4px;
- color:#f2fbff;text-shadow:0 2px 6px #000942,0 0 18px #65caff8c;pointer-events:none
+ position:absolute;inset:6% 0 auto;display:flex;flex-direction:column;align-items:center;
+ text-align:center;gap:4px;color:#f2fbff;text-shadow:0 2px 6px #000942,0 0 18px #65caff8c;pointer-events:none
 }
-#orbit-phase{font-size:14px;font-weight:650;color:#d4edff}
-#orbit-x{font-size:clamp(34px,13cqh,62px);font-weight:820;line-height:1;letter-spacing:-.06em}
-.rocket-game[data-phase=flying] #orbit-x{color:#f1feff;text-shadow:0 0 20px #5feaff9c,0 1px 6px #00133b}
-.rocket-game[data-phase=gone] #orbit-x{color:#ffa6b7;text-shadow:0 0 20px #ff5a9a77}
-.rocket-game[data-phase=gone] #orbit-x.won{color:#82ffe3;text-shadow:0 0 20px #37dfc975}
+#orbit-phase{font-size:14px;line-height:1.15;font-weight:650;color:#d4edff}
 #orbit-phase:empty{display:none}
-.rocket-game[data-phase=ready] .orbit-readout{top:9%}
-.orbit-payout,.orbit-receipt{
- position:absolute;left:50%;bottom:5%;transform:translateX(-50%);white-space:nowrap;max-width:98%;
- border-radius:32px;padding:9px 18px;font-size:clamp(16px,5.1cqh,23px);line-height:1.15;font-weight:780;
- background:linear-gradient(160deg,#144678df,#051735ef 78%);
- box-shadow:inset 0 1px 2px #c9fcff87,inset 0 0 0 1px #bbeaff6e,0 4px 14px #00092780;
- text-shadow:0 0 10px #8df9ee55;pointer-events:none
+#orbit-x{font-size:clamp(34px,13cqh,62px);font-weight:820;line-height:1}
+#orbit-x,#flight-amount{display:inline-flex;font-variant-numeric:tabular-nums;letter-spacing:0}
+:is(#orbit-x,#flight-amount)>span{
+ display:flex;justify-content:center;flex:0 0 auto;width:.64em;text-align:center
 }
-.orbit-payout:not([hidden]){display:flex;align-items:center;gap:7px;color:#c9fff6}
-.orbit-payout svg{width:1.05em;height:1.05em;filter:drop-shadow(0 0 5px #9afffb8c)}
-#flight-value{font-weight:780}
-.orbit-receipt{animation:orbit-award .32s ease-out}
-@keyframes orbit-award{from{opacity:0;translate:0 7px}}
-.orbit-receipt.won{color:#82ffe3}
-.orbit-receipt.lost{color:#ffabb5}
+:is(#orbit-x,#flight-amount)>.decimal{width:.28em}
+.rocket-game[data-phase=ready] .orbit-readout{top:9%}
+.rocket-game[data-phase=flying] #orbit-x{color:#f1feff;text-shadow:0 0 20px #5feaff9c,0 1px 6px #00133b}
+/* Keep the glass, decimal point and unit stationary through the entire flight. */
+.orbit-payout,.orbit-receipt{
+ position:absolute;inset:auto 0 5%;margin-inline:auto;
+ width:min(95%,calc(7.85em + var(--places,3)*.64em));height:2.1em;
+ white-space:nowrap;pointer-events:none;border-radius:40px;
+ font-size:clamp(16px,5.1cqh,23px);line-height:1.15;font-weight:770;
+ background:linear-gradient(155deg,#d9f9ff24,transparent 58%,#7edaff15),#02173957;
+ -webkit-backdrop-filter:blur(10px) saturate(135%);backdrop-filter:blur(10px) saturate(135%);
+ box-shadow:inset 0 1px 1px #e4ffff8c,inset 0 0 0 1px #cceeff61,0 3px 14px #00092754;
+ color:#f1fcff;text-shadow:0 1px 4px #001337,0 0 8px #081e47e8
+}
+.orbit-payout:not([hidden]),.orbit-receipt:not([hidden]){
+ display:flex;align-items:center;justify-content:center
+}
+.orbit-payout svg{width:1.04em;height:1.04em;flex:none;filter:drop-shadow(0 1px 4px #003563b3) drop-shadow(0 0 5px #c0ffff80)}
+#flight-value{font-weight:770}
+#flight-amount{width:calc(1.86em + var(--places,3)*.64em);justify-content:flex-end}
+.orbit-payout{animation:cash-appear .22s ease-out}
+@keyframes cash-appear{from{opacity:0}}
+.rocket-game[data-result=won]{--neon:44 255 142;--lit:#85ffb9}
+.rocket-game[data-result=lost]{--neon:255 36 68;--lit:#ff8392}
+.rocket-game[data-phase=gone] .orbit{
+ border-color:rgb(var(--neon)/.85);
+ box-shadow:0 0 18px rgb(var(--neon)/.32),0 0 36px rgb(var(--neon)/.13)
+}
+.rocket-game[data-phase=gone] .orbit::after{
+ box-shadow:inset 0 0 3px rgb(var(--neon)/.85),inset 0 0 32px rgb(var(--neon)/.32)
+}
+.rocket-game[data-phase=gone] :is(#orbit-phase,#orbit-x){
+ color:var(--lit);text-shadow:0 1px 5px #000916,0 0 12px rgb(var(--neon)/.73),0 0 32px rgb(var(--neon)/.46)
+}
+.orbit-receipt{
+ color:var(--lit);text-shadow:0 1px 5px #001327,0 0 6px #001329,0 0 14px rgb(var(--neon)/.65);
+ box-shadow:inset 0 0 0 1px rgb(var(--neon)/.87),inset 0 0 18px rgb(var(--neon)/.22),0 0 18px rgb(var(--neon)/.38);
+ animation:cash-appear .18s ease-out
+}
+.orbit,.orbit::after{transition:border-color .26s ease,box-shadow .3s ease}
 main .rocket-game #auto-toggle::after,
 main .rocket-game .launch-note button[data-act]::after{content:none}
 .rocket-controls{gap:9px;min-width:0}
-.launch-caption,.launch-estimate{display:none}
+.launch-caption,.launch-status{display:none}
 #flight-bet,#flight-target{
  width:100%;min-width:0;color:inherit;font:inherit;font-size:16px;font-weight:700;appearance:none;
  border:none;outline:none;border-radius:0;background:none;padding:6px 0;-webkit-text-fill-color:currentColor
@@ -73,7 +99,25 @@ body main .rocket-game .launch-auto button{
  display:flex;justify-content:center;align-items:center;gap:7px;min-width:35px;height:36px;border-radius:24px
 }
 body main .rocket-game .launch-auto #auto-toggle{
- padding:0 3px 0 7px;font-size:12.5px;background:none;box-shadow:none
+ padding:0 3px 0 7px;font-size:12.5px;background:none;box-shadow:none;
+ touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
+}
+#auto-toggle .switch{transition:background-color .2s,box-shadow .24s;cursor:grab}
+#auto-toggle .switch::before{transition:transform .23s cubic-bezier(.2,.72,.24,1),box-shadow .2s}
+#auto-toggle:is(.on,:active,.held,.sliding,:focus-visible) .switch{
+ background-color:#c3eaff69;
+ box-shadow:inset 0 0 0 1px #e5faff9e,inset 0 0 8px #c6eeff98,0 0 12px #a2dcff6b
+}
+#auto-toggle:is(.on,:active,.held,.sliding,:focus-visible) .switch::before{
+ background:#f7fdff;box-shadow:0 0 4px white,0 0 11px #e3faff,0 0 21px #9edeffb3
+}
+#auto-toggle.sliding .switch::before{
+ transition:none;transform:translateX(var(--thumb));cursor:grabbing
+}
+#auto-toggle:disabled.on{opacity:.83}
+#auto-toggle:disabled .switch{cursor:default}
+#auto-toggle:enabled:is(.held,:active,.sliding) .switch{
+ box-shadow:inset 0 0 0 1px white,0 0 10px #d6f5ffd4,0 0 21px #a2deffa6
 }
 body main .rocket-game .launch-auto button:not(#auto-toggle){background:var(--sheen),#ffffff0d;flex:1}
 body main .rocket-game .launch-auto button[aria-pressed=true]{
@@ -93,16 +137,16 @@ body main .rocket-game button#launch-action{
  box-shadow:var(--rim),inset 0 0 0 1px #bdeaff4a
 }
 body main .rocket-game button#launch-action[data-state=take]{
- background:var(--sheen),#779ed535;
- box-shadow:var(--rim),inset 0 0 0 1px #dcefff57,inset 0 5px 16px #a5d6ff1a;
- text-shadow:0 1px 5px #031537
+ color:#f8feff;background:var(--sheen),#accfff0d;
+ box-shadow:inset 0 1px 2px #efffff80,inset 0 0 0 1px #def7ff57,inset 0 0 14px #aeddff22,0 0 15px #bdeaff40;
+ text-shadow:0 1px 4px #011436,0 0 5px #e9fcff,0 0 13px #c6eeff,0 0 22px #95d7ff
 }
 .rocket-game #launch-action span{font-size:14px;max-width:55%;padding-left:9px;flex-shrink:0}
 .launch-note{
  display:flex;align-items:center;justify-content:center;gap:8px;min-height:23px;margin-top:-3px;
  font-size:12px;font-weight:560;text-shadow:0 1px 5px #000b1d,0 1px 3px #010619;color:#e3efff
 }
-.launch-note span:empty{display:none}
+.launch-mode,.launch-note span:empty{display:none}
 body main .rocket-game .launch-note button:enabled{
  color:#d5faff;text-shadow:0 1px 3px #000;min-height:27px;font-size:12px;text-decoration:underline;
  text-decoration-color:#cfeeff75;text-underline-offset:3px
@@ -151,14 +195,21 @@ dialog:has(.flight-rules) h2{margin:8px 0 14px;font-size:19px}
  .rocket-controls{align-self:center}
 }
 @container ice-window (max-height:470px) and (max-width:509px){
- .orbit-readout,.rocket-game[data-phase=ready] .orbit-readout{top:5%;left:5%;right:auto}
- #orbit-x{font-size:28px}
- .orbit-receipt,.orbit-payout{font-size:14px;padding:5px 10px}
+ .orbit-readout,.rocket-game[data-phase=ready] .orbit-readout{top:3%}
+ #orbit-x{font-size:clamp(22px,12cqh,28px)}
+ .orbit-receipt,.orbit-payout{font-size:14px}
 }
 @media(min-width:800px) and (min-height:580px){
- body:has(#fullscreen[aria-pressed=true]):has(.rocket-game) > header{margin-bottom:0}
+ /* In fullscreen the title shares the account row, giving that height to the scene. */
+ body:has(#fullscreen[aria-pressed=true]):has(.rocket-game) > header{
+  position:relative;top:0;height:54px;margin-block:10px 12px
+ }
+ body:has(#fullscreen[aria-pressed=true]) .rocket-game .ice-heading{
+  z-index:5;inset:auto 0 calc(100% + 12px);height:54px;width:max-content;gap:16px
+ }
+ body:has(#fullscreen[aria-pressed=true]) .rocket-game .ice-heading h1{margin:0}
  body:has(#fullscreen[aria-pressed=true]) .ice-game.rocket-game{
-  --head:clamp(52px,8cqh,84px);
+  --head:0px;
   grid-template-rows:minmax(320px,1fr);grid-template-columns:minmax(0,1fr) clamp(320px,29vw,372px);
   gap:clamp(16px,2vw,34px)
  }
@@ -169,15 +220,20 @@ dialog:has(.flight-rules) h2{margin:8px 0 14px;font-size:19px}
  body:has(#fullscreen[aria-pressed=true]) .rocket-game .orbit-readout{top:7%;gap:7px}
  body:has(#fullscreen[aria-pressed=true]) .rocket-game #orbit-x{font-size:clamp(48px,8dvh,80px)}
  body:has(#fullscreen[aria-pressed=true]) .rocket-game #orbit-phase{font-size:18px}
- body:has(#fullscreen[aria-pressed=true]) .rocket-game :is(.launch-caption,.launch-estimate){
+ body:has(#fullscreen[aria-pressed=true]) .rocket-game :is(.launch-caption,.launch-status){
   display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:650
  }
- .orbit-receipt,.orbit-payout{font-size:clamp(21px,4cqh,32px);padding:12px 24px}
+ .orbit-receipt,.orbit-payout{font-size:clamp(21px,4cqh,32px)}
  .launch-caption small{font-size:12px;color:#bedbff}
- .launch-estimate{color:#cee6ff}
- .launch-estimate strong{color:#8df9ee}
+ body:has(#fullscreen[aria-pressed=true]) .launch-mode:not(:empty){display:inline}
+ body:has(#fullscreen[aria-pressed=true]) .launch-note span:has(+.launch-mode:not(:empty)){display:none}
+ .launch-status{color:#cee6ff}
+ .rocket-controls:has(#auto-toggle.on) .launch-status{color:#f2fcff;text-shadow:0 0 9px #b3e2ff99}
 }
 @container ice-window (max-width:320px) and (max-height:563px){
  .rocket-game .ice-heading h1{font-size:15px}
 }
-@media(prefers-reduced-motion:reduce){.orbit-receipt{animation:none}}
+@media(prefers-reduced-motion:reduce){
+ .orbit-payout,.orbit-receipt{animation:none}
+ .orbit,.orbit::after,#auto-toggle .switch,#auto-toggle .switch::before{transition:none}
+}

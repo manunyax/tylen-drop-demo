@@ -1,9 +1,7 @@
-// Local, single-tab arctic flight. The route is drawn once, before takeoff.
-// The same event timeline drives the aircraft, instruments and final payout.
+// The saved seed reproduces the same course after a reload or speed change.
 const pilotGame=(()=>{
- const speeds=[.5,1,2,4],roll=1550,first=3550,spacing=1150,brake=1150,pause=2500
- const cruiseRate=.064 // metres per millisecond
- const symbols=['+1','+2','+5','×2','×3','×5','÷2']
+ const {speeds,plan:flightPlan,sample:instruments,newSeed,elapsed,finishAt,change}=pilotFlight
+ const pause=2500
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
  const times=x=>'×'+fmt(x/100)
@@ -12,102 +10,42 @@ const pilotGame=(()=>{
  const validBet=n=>Number.isFinite(n)&&n>=1&&n<=2000&&cents(n)===n
  const round=()=>demoAccount.pilot
  const active=()=>demoMode?round():null
- const clamp=t=>Math.max(0,Math.min(1,t))
- const ease=t=>t*t*(3-2*t)
- const duration=n=>first+(n-1)*spacing+2450+brake
- const elapsed=(s,now)=>s.offset+Math.max(0,now-s.anchor)*speeds[s.speed]
- const finishAt=s=>s.anchor+Math.ceil((duration(s.route.length)-s.offset)/speeds[s.speed])
- let bet=5,speed=1,floats=false,result,ui,scene,frame,timer,watchdog,lastFrame
- function change(x,symbol){
-  if(symbol==='÷2')return Math.round(x/2)
-  const n=Number(symbol.slice(1))
-  return symbol[0]==='+'?x+100*n:x*n
- }
- function generate(){
-  const route=[],length=5+Math.floor(Math.random()*4)
-  let x=100
-  for(let i=0;i<length;i++){
-   const r=Math.random()
-   let token=r<.59?'÷2':r<.82?'+1':r<.91?'+2':r<.92?'+5':r<.98?'×2':r<.995?'×3':'×5'
-   // Don't schedule a hit that would display a zero or an oversized multiplier.
-   if(x<=25&&token==='÷2')token='+1'
-   if(change(x,token)>25000)token='÷2'
-   if(i===length-1&&route.every(t=>t!=='÷2'))token='÷2'
-   route.push(token)
-   x=change(x,token)
-  }
-  return route
- }
- function flightPlan(s){
-  const events=[]
-  let x=100,height=100
-  for(const [index,symbol] of s.route.entries()){
-   const at=first+spacing*index
-   x=change(x,symbol)
-   const next=symbol==='÷2'?Math.max(28,height*.51):Math.min(197,height*.69+73+Number(symbol[1])*6)
-   events.push({at,meters:cruiseRate*(at-roll/2),height,next,symbol,x})
-   height=next
-  }
-  const end=duration(events.length)
-  return {events,end,touch:end-brake,roll,spacing,brake,meters:cruiseRate*(end-roll/2-brake/2),water:s.water,floats:s.floats}
- }
- function instruments(plan,ms){
-  const {events,touch,end}=plan
-  const t=Math.max(0,Math.min(ms,end))
-  // Acceleration and braking are integrated so the wheels roll with the strip.
-  const slow=Math.max(0,t-touch)
-  const meters=cruiseRate*(t<roll?t*t/(2*roll):t-roll/2-slow*slow/(2*brake))
-  const index=Math.max(-1,Math.min(events.length-1,Math.floor((t-first)/spacing)))
-  const hit=events[index]
-  let height=0
-  if(!hit)height=100*ease(clamp((t-roll)/(first-roll)))
-  else{
-   height=hit.height+(hit.next-hit.height)*ease(clamp((t-hit.at)/spacing))
-   const descent=clamp((t-touch+1300)/1300)
-   height*=1-(plan.water&&!plan.floats?descent*descent:ease(descent))
-  }
-  return {t,meters,height,index,x:hit?.x??100}
- }
+ let bet=5,speed=1,result,ui,scene,frame,timer,watchdog,lastFrame
  // Preserve completed two-ticket flights and finish any old session once.
  const oldX=x=>Number.isInteger(x)&&x>=100&&x<=10000
  const oldList=t=>Array.isArray(t)&&[1,2].includes(t.length)&&t.every(b=>b&&validBet(b.bet))
  const oldCost=list=>cents(list.reduce((v,t)=>v+t.bet,0))
  const oldTotal=list=>cents(list.reduce((v,t)=>v+payout(t.bet,t.out),0))
  function validRoute(route){
-  if(!Array.isArray(route)||route.length<5||route.length>8)return false
-  let x=100
-  for(const symbol of route){
-   if(!symbols.includes(symbol))return false
-   x=change(x,symbol)
-   if(x<1||x>25000)return false
-  }
-  return true
+  const legacy=['+1','+2','+5','×2','×3','×5','÷2']
+  return Array.isArray(route)&&route.length>=5&&route.length<=8&&route.every(t=>legacy.includes(t))
  }
  function validRound(s){
   if(!s)return false
   if(s.tickets)return Number.isSafeInteger(s.start)&&s.start<=Date.now()+60000&&oldX(s.stop)&&
    oldList(s.tickets)&&s.tickets.some(t=>t.out===null)&&s.tickets.every(t=>
     (t.auto===0||oldX(t.auto)&&t.auto>100&&t.auto<10000)&&(t.out===null||oldX(t.out)&&t.out<s.stop))
-  return validBet(s.bet)&&typeof s.floats==='boolean'&&typeof s.water==='boolean'&&
-   Number.isSafeInteger(s.anchor)&&s.anchor<=Date.now()+60000&&Number.isInteger(s.speed)&&!!speeds[s.speed]&&
-   validRoute(s.route)&&Number.isFinite(s.offset)&&s.offset>=0&&s.offset<=duration(s.route.length)
+  if(!validBet(s.bet)||!Number.isSafeInteger(s.anchor)||s.anchor>Date.now()+60000||
+   !Number.isInteger(s.speed)||!speeds[s.speed]||!Number.isFinite(s.offset)||s.offset<0)return false
+  if(s.route)return validRoute(s.route)&&typeof s.floats==='boolean'&&typeof s.water==='boolean'
+  return Number.isInteger(s.seed)&&s.seed>0&&s.seed<2147483647&&s.offset<=flightPlan(s.seed).end
  }
  function validHistory(row){
   if(row.tickets)return oldList(row.tickets)&&row.tickets.every(t=>t.out===0||oldX(t.out))&&
    row.cost===oldCost(row.tickets)&&row.payout===oldTotal(row.tickets)
-  return validBet(row.bet)&&typeof row.water==='boolean'&&typeof row.floats==='boolean'&&
+  return validBet(row.bet)&&typeof row.water==='boolean'&&(row.floats===undefined||typeof row.floats==='boolean')&&
    row.cost===cents(row.bet*(row.floats?2:1))&&Number.isInteger(row.x)&&row.x>0&&row.x<=25000&&
    row.payout===(row.water&&!row.floats?0:payout(row.bet,row.x))
  }
  function landing(s){
-  return !s.water?'Посадка на остров':s.floats?'Посадка на воду':'Падение в воду'
+  return !s.water?'Посадка на остров':s.floats?'Рейс с поплавками':'Падение в воду'
  }
  function history(row,time,price){
   const entry=(label,info,value)=>`<li><img class="art" src="pilot-plane.webp" alt="">
    <div>${label}<small>${info}</small></div>${price(value)}</li>`
   const lines=row.tickets?row.tickets.map(t=>entry(t.out?'Забрал при '+times(t.out):'Самолёт улетел',
    'Ставка '+fmt(t.bet)+' GRAM',payout(t.bet,t.out))).join(''):
-   entry(landing(row),times(row.x)+(row.floats?' · С поплавками':''),row.payout)
+   entry(landing(row),times(row.x),row.payout)
   return `<li><div class="history-case"><img src="arctic-pilot.webp" alt=""><div>Пилот<time>${time.format(row.at)}</time></div>
    <div class="history-price"><small>Всего поставлено</small>${price(row.cost)}</div></div><ul>${lines}</ul></li>`
  }
@@ -125,17 +63,26 @@ const pilotGame=(()=>{
   saveHistory({style:'pilot',tickets:s.tickets,at:now,ids:[],cost:oldCost(s.tickets),payout:oldTotal(s.tickets)},true)
   saveAccount(true)
  }
+ // Honor an already purchased flight under the previous demo's rules once.
+ function retireRoute(s,now){
+  const {bet,floats,water}=s,x=s.route.reduce(change,100),cost=cents(bet*(floats?2:1))
+  const value=water&&!floats?0:payout(bet,x)
+  delete demoAccount.pilot
+  demoAccount.balance=money(demoAccount.balance+value)
+  saveHistory({style:'pilot',at:now,cost,bet,floats,water,x,payout:value,ids:[]},true)
+  saveAccount(true)
+ }
  function advance(now){
   if(result&&now>=result.at+pause)result=null
   const s=round()
   if(!s||now<finishAt(s))return
   clearTimeout(timer)
-  const at=finishAt(s),x=s.route.reduce(change,100)
-  const {bet,floats,water}=s,cost=cents(bet*(floats?2:1)),value=water&&!floats?0:payout(bet,x)
+  const at=finishAt(s),{x,water}=flightPlan(s.seed)
+  const {bet}=s,value=water?0:payout(bet,x)
   delete demoAccount.pilot
   demoAccount.balance=money(demoAccount.balance+value)
-  result=now<at+pause?{...s,x,at,cost,value}:null
-  saveHistory({style:'pilot',at,cost,bet,floats,water,x,payout:value,ids:[]},true)
+  result=now<at+pause?{...s,x,water,at,cost:bet,value}:null
+  saveHistory({style:'pilot',at,cost:bet,bet,water,x,payout:value,ids:[]},true)
   saveAccount(true)
   $('[data-act="pilot"] .home-label small')?.remove()
   if(tab===4&&demoMode&&$('#profile-stats'))$('#profile-stats').innerHTML=profileStats()
@@ -145,22 +92,22 @@ const pilotGame=(()=>{
   clearTimeout(timer)
   const now=Date.now()
   if(round()?.tickets)return retire(round(),now)
+  if(round()?.route)return retireRoute(round(),now)
   advance(now)
   if(round())timer=setTimeout(resume,Math.max(1,finishAt(round())-now+1))
  }
- function cost(){return cents(bet*(floats?2:1))}
  function state(){
   if(active())return 'flying'
   if(!demoMode||account().balance<1)return 'fund'
   if(!validBet(bet))return 'amount'
-  if(cost()>account().balance)return 'short'
+  if(bet>account().balance)return 'short'
   return 'bet'
  }
  function launch(now){
   if(state()!=='bet'||round()||result)return
-  const water=Math.random()<.5,route=generate()
-  demoAccount.balance=money(demoAccount.balance-cost())
-  demoAccount.pilot={anchor:now,offset:motionPref.off?duration(route.length):0,speed,bet,floats,water,route}
+  const seed=newSeed()
+  demoAccount.balance=money(demoAccount.balance-bet)
+  demoAccount.pilot={anchor:now,offset:motionPref.off?flightPlan(seed).end:0,speed,bet,seed}
   saveAccount(true)
   resume()
  }
@@ -184,7 +131,7 @@ const pilotGame=(()=>{
  const amount=n=>String(n).replace('.',',')
  function view(){
   const s=active()
-  if(s){bet=s.bet;speed=s.speed;floats=s.floats}
+  if(s){bet=s.bet;speed=s.speed}
   return `<section class="ice-game polar-game pilot-game" aria-label="Пилот">
    <div class="ice-heading">
     <button data-act="caseBack" aria-label="Назад к играм"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
@@ -210,14 +157,6 @@ const pilotGame=(()=>{
     <div class="ice-choices"><span>Скорость</span><div class="ice-track" role="group" aria-label="Скорость полёта" style="--slots:4">
      ${speeds.map((n,i)=>btn('air:speed'+i,fmt(n)+'×')).join('')}
     </div></div>
-    <button class="air-floats" role="switch" data-act="air:floats">
-     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="8" stroke="#fff9e6" stroke-width="6"/>
-      <circle cx="12" cy="12" r="8" stroke="#ff7141" stroke-width="6" stroke-dasharray="6.28 6.28" stroke-dashoffset="3.14"/>
-      <circle cx="12" cy="12" r="10.5" stroke="#ffce77"/><circle cx="12" cy="12" r="5.5" stroke="#9e501d" stroke-opacity=".4"/>
-     </svg>
-     Посадка на воду<small></small><span class="switch"></span>
-    </button>
     <button class="primary ice-action" id="launch-action" data-act="air:launch"></button>
     <div class="launch-note"></div>
    </div>
@@ -226,20 +165,20 @@ const pilotGame=(()=>{
  function rules(){
   popup('Как играть в «Пилота»',`<div class="flight-rules">
    <p>Поставь от 1 до 2 000 GRAM и нажми «Взлететь». Самолёт пролетит маршрут сам. Скорость можно менять в пути, результат от неё не зависит.</p>
-   <p>Стартовый множитель равен ×1. Золотые жетоны прибавляют к нему число, зелёные умножают. Красная ракета делит множитель пополам и снижает высоту.</p>
-   <p>На острове получишь ставку, умноженную на итоговый коэффициент. При падении в воду ставка сгорает. В демо оба исхода равновероятны.</p>
-   <p>«Посадка на воду» добавляет поплавки за ещё одну ставку. Тогда выплата будет и на воде. Она считается от одной ставки и может быть меньше общей суммы списания.</p>
+   <p>Самолёт летит по инерции и постепенно снижается. Бонусы при контакте подбрасывают его вверх. Ракета сбивает высоту и делит текущий множитель пополам.</p>
+   <p>На старте множитель равен ×1. Золотые монеты прибавляют 1, 2, 5 или 10. Кристаллы умножают на 2, 3, 4 или 5. Предел — ×250. Предметы, пролетевшие мимо, не учитываются.</p>
+   <p>Если колёса коснутся полосы, получишь ставку, умноженную на итоговый коэффициент. Если самолёт упадёт в море, ставка сгорит.</p>
    <small>Демо с тестовыми коэффициентами. Полёт продолжается при переходе в другой раздел.</small>
    ${btn('air:close','Понятно','primary')}</div>`)
  }
  function limit(){
-  return Math.min(2000,Math.floor(demoAccount.balance*100/(floats?2:1)+.00001)/100)
+  return Math.min(2000,Math.floor(demoAccount.balance*100+.00001)/100)
  }
  function mount(){
   resume()
   const root=$('.pilot-game')
-  ui={root,track:root.querySelector('.ice-track'),bet:$('.air-bet'),toggle:$('.air-floats'),
-   fields:root.querySelectorAll('.ice-stakes :is(input,button),.air-floats'),max:root.querySelector('[data-act="air:max"]'),
+  ui={root,track:root.querySelector('.ice-track'),bet:$('.air-bet'),
+   fields:root.querySelectorAll('.ice-stakes :is(input,button)'),max:root.querySelector('[data-act="air:max"]'),
    note:root.querySelector('.launch-note'),launch:$('#launch-action'),balance:$('#air-balance'),
    height:$('#air-height'),distance:$('#air-distance'),x:$('#air-mult'),receipt:$('.air-result')}
   bindLens(ui.track,()=>speed,setSpeed)
@@ -276,28 +215,25 @@ const pilotGame=(()=>{
   ui.max.disabled=locked||!demoMode||limit()<1
   ui.bet.classList.toggle('ice-long',ui.bet.value.length>5)
   ui.bet.setAttribute('aria-invalid',!validBet(bet)||status==='short')
-  ui.toggle.classList.toggle('on',floats)
-  ui.toggle.setAttribute('aria-checked',floats)
-  ui.toggle.querySelector('small').textContent=validBet(bet)?'+'+fmt(bet)+' GRAM':''
   if(!ui.track.classList.contains('pressed'))ui.track.style.setProperty('--pos',speed*100+'%')
   Array.from(ui.track.children).forEach((el,i)=>el.setAttribute('aria-pressed',i===speed))
   const labels={bet:'Взлететь',fund:'Пополнить баланс',amount:'Ставка от 1 до 2 000 GRAM',short:'Недостаточно GRAM',flying:stage}
   ui.launch.dataset.state=end?'ended':status
   ui.launch.disabled=locked||!['bet','fund'].includes(status)
   ui.launch.textContent=end?'Рейс завершён':labels[status]
-  if(!end&&status==='bet')ui.launch.insertAdjacentHTML('beforeend','<span>'+iconGram()+fmt(cost())+' GRAM</span>')
-  ui.note.textContent=!demoMode?'':floats&&validBet(bet)?'Демо · Выплата по ставке '+fmt(bet)+' GRAM':'Демо · Тестовые коэффициенты'
+  if(!end&&status==='bet')ui.launch.insertAdjacentHTML('beforeend','<span>'+iconGram()+fmt(bet)+' GRAM</span>')
+  ui.note.textContent=demoMode?'Демо · Тестовые коэффициенты':''
  }
  function paint(now){
   const s=active(),end=demoMode&&result,source=s||end
   if(ui.source!==source){
    ui.source=source
-   ui.plan=source?flightPlan(source):null
+   ui.plan=source?flightPlan(source.seed):null
   }
   const plan=ui.plan
   const p=plan?instruments(plan,s?elapsed(s,now):plan.end):{t:0,height:0,meters:0,index:-1,x:100}
-  const stage=!s?'':p.t<roll?'Разгон':p.t<first?'Набор высоты':p.t<plan.touch-1300?'В полёте':'Посадка'
-  const key=[stage,s?.anchor,end?.at,demoMode,account().balance,bet,ui.bet.value.length,speed,floats].join(':')
+  const stage=!s?'':p.t<plan.roll?'Разгон':p.t<plan.roll+700?'Набор высоты':p.t<plan.touch?'В полёте':plan.water?'Падение в воду':'Посадка'
+  const key=[stage,s?.anchor,end?.at,demoMode,account().balance,bet,ui.bet.value.length,speed].join(':')
   if(ui.key!==key){
    ui.key=key
    controls(state(),end,stage)
@@ -318,7 +254,7 @@ const pilotGame=(()=>{
   const now=Date.now()
   advance(now)
   const point=paint(now)
-  scene.draw(stamp,ui.plan,point,ui.value,floats,motionPref.off,reduced.matches)
+  scene.draw(stamp,ui.plan,point,ui.value,motionPref.off,reduced.matches)
  }
  function tick(stamp){
   if(!ui)return
@@ -336,8 +272,7 @@ const pilotGame=(()=>{
   if(v==='launch'){
    if(state()==='fund')return openTopUp()
    launch(now)
-  }else if(v==='floats')floats=!floats
-  else{
+  }else{
    if(v==='max'&&demoMode&&limit()>=1)bet=limit()
    else if(v==='half')bet/=2
    else if(v==='add'||v==='plus')bet+=v==='add'?1:5

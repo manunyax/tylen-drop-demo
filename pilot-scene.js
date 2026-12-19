@@ -2,14 +2,23 @@
 function createPilotScene(canvas){
  const c=canvas.getContext('2d',{alpha:false})
  const pi=Math.PI,clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
- const assets=['fjord','skipper','cloud','airstrip'].map(name=>{
+ const assets=['fjord','skipper','cloud','airstrip','pickups'].map(name=>{
   const image=new Image()
   image.src='pilot-'+name+'.webp'
   return image
  })
- const [sky,plane,cloud,strip]=assets
- let w,h,unit,last,sprite=plane,stillKey=''
- // Prefilter the plane on small displays to keep the fine details stable.
+ const [sky,plane,cloud,strip,icons]=assets
+ let w,h,unit,last,sprite,smallPlane,atlas,stillKey=''
+ // Prefilter the sprites for WebViews which downsample with only four taps.
+ function scaled(image,width){
+  while(image.width>2*width){
+   const next=document.createElement('canvas')
+   next.width=image.width/2;next.height=image.height/2
+   next.getContext('2d').drawImage(image,0,0,next.width,next.height)
+   image=next
+  }
+  return image
+ }
  function resize(){
   const ratio=Math.min(2,window.devicePixelRatio||1)
   w=canvas.clientWidth;h=canvas.clientHeight
@@ -18,13 +27,9 @@ function createPilotScene(canvas){
   canvas.width=Math.round(w*ratio)
   canvas.height=Math.round(h*ratio)
   c.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
-  sprite=plane
-  while(sprite.width>unit*.84*ratio){
-   const next=document.createElement('canvas')
-   next.width=sprite.width/2;next.height=sprite.height/2
-   next.getContext('2d').drawImage(sprite,0,0,next.width,next.height)
-   sprite=next
-  }
+  sprite=scaled(plane,unit*.39*ratio)
+  smallPlane=scaled(sprite,unit*.20*ratio)
+  atlas=scaled(icons,Math.max(108,unit*.285*ratio))
   stillKey=''
   if(last)draw(...last)
  }
@@ -46,10 +51,11 @@ function createPilotScene(canvas){
   c.closePath()
   c.fill()
  }
- function scenery(t,meters,quiet){
+ function scenery(t,meters,quiet,scroll){
+  const horizon=h+scroll
   const width=Math.max(w*1.35,h*1.6)
-  const drift=meters/900
-  if(sky.naturalWidth)c.drawImage(sky,-(width-w)*(.18+.64*drift),0,width,h)
+  const drift=meters/2260
+  if(sky.naturalWidth)c.drawImage(sky,-(width-w)*(.18+.64*drift),0,width,horizon)
   else{
    const gradient=c.createLinearGradient(0,0,0,h)
    gradient.addColorStop(0,'#092577');gradient.addColorStop(.79,'#55ccff');gradient.addColorStop(.8,'#0051a9')
@@ -58,18 +64,18 @@ function createPilotScene(canvas){
   if(cloud.naturalWidth)for(let i=0;i<7;i++){
    const k=i*7%5/5,span=unit*(.25+.28*k)
    const pos=(i/7+.027+t*.006+drift*(.5+.32*k))%1
-   const x=w-pos*(w+span),y=h*(.25+k*.45)
+   const x=w-pos*(w+span),y=h*(.25+k*.45)+scroll*.48
    c.globalAlpha=(.28+.28*k)*Math.min(1,pos*8,(1-pos)*8)
    c.drawImage(cloud,x,y-span/4,span,span*2/3)
   }
   c.globalAlpha=1
-  if(quiet)return
+  if(quiet||scroll>h*.25)return
   // Different scrolling rates give the scattered pieces of sea ice depth.
   for(let i=0;i<27;i++){
    const k=(i*17%27)/27
    const move=meters*unit*(.0007+k*.0034)
    const x=w+unit*.15-((w+unit*.3)*((i*.381)%1)+move+t*unit*.006)%(w+unit*.3)
-   const y=h*(.815+.19*k)+Math.sin(i+t*2)*h*.003
+   const y=horizon*(.815+.19*k)+Math.sin(i+t*2)*h*.003
    const len=unit*(.015+.05*k)*(1+.4*Math.sin(i*3))
    if(i%4){
     ellipse(x,y,len,unit*.0014,'#a6f6ff72')
@@ -100,41 +106,15 @@ function createPilotScene(canvas){
   }
   c.restore()
  }
- function pontoon(near){
-  c.save()
-  c.translate(near?-.035:.045,near?.356:.296)
-  const metal=c.createLinearGradient(0,-.045,0,.052)
-  metal.addColorStop(0,'#ffb22f')
-  metal.addColorStop(.21,'#fff6b8')
-  metal.addColorStop(.36,'#ffcb36')
-  metal.addColorStop(.68,'#ed7717')
-  metal.addColorStop(.71,'#e1f4ff')
-  metal.addColorStop(.8,'#2e77cc')
-  metal.addColorStop(1,'#062050')
-  c.fillStyle=metal;c.strokeStyle='#0a2b61';c.lineWidth=.007
-  c.beginPath()
-  c.moveTo(-.306,-.031)
-  c.bezierCurveTo(-.43,-.025,-.36,.055,-.205,.052)
-  c.lineTo(.215,.052)
-  c.bezierCurveTo(.324,.05,.43,-.063,.362,-.053)
-  c.bezierCurveTo(.21,-.02,-.1,-.04,-.306,-.031)
-  c.fill();c.stroke()
-  for(const mount of [-.18,.21]){
-   polygon('#11365f',mount-.025,-.032,mount+.025,-.032,mount+.03,.02,mount-.018,.02)
-   ellipse(mount,0,.008,.008,'#d7f0ff')
-  }
-  c.restore()
- }
- function airplane(x,y,size,angle,t,floats){
+ function airplane(x,y,size,angle,t){
   c.save()
   c.translate(x,y)
   c.rotate(angle)
   c.scale(size,size)
-  if(floats)pontoon(false)
-  if(sprite.width)c.drawImage(sprite,-.5,-1/3,1,2/3)
+  const texture=size<unit*.235?smallPlane:sprite
+  if(texture.width)c.drawImage(texture,-.5,-1/3,1,2/3)
   propeller(t)
   ellipse(.48,.085,.014,.028,'#e1fbff')
-  if(floats)pontoon(true)
   c.restore()
  }
  function lettering(text,x,y,size,color,outline){
@@ -144,38 +124,24 @@ function createPilotScene(canvas){
   c.strokeText(text,x,y)
   c.fillStyle=color;c.fillText(text,x,y)
  }
- function token(symbol,x,y,r,t){
-  const danger=symbol==='÷2',gold=symbol.startsWith('+')
-  const border=danger?'#8b1832':gold?'#9c4811':'#00616d'
-  const rim=danger?'#ffd4c5':gold?'#fff5b4':'#c3fff2'
-  const fill=c.createLinearGradient(x,y-r,x,y+r)
-  fill.addColorStop(0,danger?'#ff8b67':gold?'#fffca4':'#a6ffd4')
-  fill.addColorStop(.52,danger?'#fc3642':gold?'#ffc133':'#17e8ac')
-  fill.addColorStop(1,danger?'#c20235':gold?'#ed750a':'#008a7e')
-  c.save()
-  c.shadowBlur=r*.45;c.shadowColor='#02255fa6';c.shadowOffsetY=r*.12
-  if(danger){
-   polygon('#ff8725',x+r,y-r*.28,x+r*(2.15+.16*Math.sin(t*21)),y,x+r,y+r*.28)
-   polygon('#fff7a4',x+r,y-r*.19,x+r*1.8,y,x+r,y+r*.19)
-   polygon(border,x,y,x+r*1.25,y-r*1.12,x+r,y,x+r*1.25,y+r*1.12)
-   polygon('#f44041',x,y,x+r*1.13,y-r*.98,x+r*.9,y,x+r*1.13,y+r*.98)
-   ellipse(x+r,y,r*.2,r*.46,'#b3e4ff')
-   ellipse(x-r*.16,y,r*1.4,r*.76,border)
-   c.shadowColor='transparent'
-   ellipse(x-r*.16,y-r*.05,r*1.35,r*.70,fill)
-   ellipse(x-r*.15,y-r*.56,r*.62,r*.06,rim)
-   x-=r*.16
-  }else{
-   ellipse(x,y+r*.06,r,r,border)
-   c.shadowColor='transparent'
-   ellipse(x,y-r*.035,r,r,rim)
-   ellipse(x,y,r*.923,r*.923,fill)
-   ellipse(x,y,r*.79,r*.78,border)
-   ellipse(x,y+r*.052,r*.76,r*.73,fill)
-   ellipse(x-r*.15,y-r*.84,r*.22,r*.05,'#fff')
-  }
-  lettering(symbol,x,y+r*.06,Math.max(13,r*.89),'#fff',border)
-  c.restore()
+ // One transparent atlas. Draw type separately so the small numbers stay crisp.
+ function token(symbol,x,y,r){
+  const rocket=symbol==='÷2',coin=symbol.startsWith('+')
+  if(atlas.width){
+   const k=atlas.width/768
+   if(rocket)c.drawImage(atlas,55*k,0,690*k,232*k,x-1.6*r,y-.58*r,3.54*r,1.19*r)
+   else if(coin)c.drawImage(atlas,57*k,237*k,266*k,264*k,x-r,y-r,2*r,2*r)
+   else c.drawImage(atlas,434*k,238*k,281*k,256*k,x-r*1.14,y-r,2.28*r,2.08*r)
+  }else if(rocket){
+   lettering(symbol,x,y,r,'#fff','#b51a38')
+   return
+  }else ellipse(x,y,r,r,coin?'#ffc42e':'#08788c')
+  if(rocket)return
+  const size=Math.max(11,r*(symbol.length===3 ? .73 : .91))
+  c.font='900 '+size+'px Inter, Arial, sans-serif'
+  c.textAlign='center';c.textBaseline='middle'
+  c.fillStyle=coin?'#713101':'#dfffff'
+  c.fillText(symbol,x,y+size*.055,r*1.6)
  }
  function splash(x,y,size,wet,skip){
   if(skip)return
@@ -191,83 +157,109 @@ function createPilotScene(canvas){
    ellipse(px,py,size*.025,size*(.027+.026*k),i%3?'#daffff':'#55e4ff')
   }
  }
- function draw(stamp,plan,p,value,floats,still,quiet){
+ function draw(stamp,plan,p,value,still,quiet){
   if(!w||!h)return
-  last=[stamp,plan,p,value,floats,still,quiet]
-  const key=still?[p.t,value,floats,plan?.water].join('/'):''
+  last=[stamp,plan,p,value,still,quiet]
+  const key=still?[p.t,value,plan?.seed].join('/'):''
   if(key&&key===stillKey)return
   stillKey=key
   const time=still||quiet?0:stamp/1000
-  const {meters,height,index,t}=p
-  const {roll,events,spacing,touch,water,brake}=plan||{}
-  const takeoff=plan?ease((t-roll)/1750):0
-  const approach=plan?ease((t-touch+1300)/1300):0
-  const airborne=takeoff*(1-approach)
-  const wet=plan&&water?clamp((t-touch)/brake):0
-  const lost=water&&!floats
-  const px=unit*.00545,stripSize=unit*.96
-  const deck=h*.807
+  const {meters,height,t}=p
+  const {touch,water,brake,objects,hits,islands}=plan||{}
+  const wet=water?clamp((t-touch)/brake):0
   const base=Math.min(unit*.385,h*.438)
-  const size=base*(1-.28*airborne)
-  const center=Math.max(base*.62,w*.25)
-  const x=center+unit*(plan ? .08*ease(t/2400)+.075*ease((t-touch+1650)/2200) : 0)
-  const wheel=floats?.406:.331
+  const px=unit*.00545,stripSize=(plan?.runway??166)*px
+  const airborne=ease(height/48)
+  const size=base+(unit*.193-base)*airborne
+  const x=Math.max(base*.62,w*.25)+unit*.063*ease(t/2180)
+  const angle=(p.pitch||0)*(plan&&!water&&t>touch-260?ease((touch-t)/260):1)
+  // Track altitude with a soft camera. The plane and every object use the
+  // same projection, so neither the framing nor the scale can steer a pickup.
   const sea=h*.893
-  const high=Math.max(h*.34,h*.214+base*.32+18)
-  const cruise=deck-base*.72*wheel
-  const atHeight=m=>cruise-(cruise-high)*m/197
-  const y=deck+(water?sea-deck:0)*approach-size*wheel-(cruise-high)*height/197
-     +(lost?size*.84*ease(wet*1.4):floats&&wet?Math.sin(time*4)*size*.012:0)
-  const nose=x+base*.72*.45
-  const hit=events?.[index]
-  let angle=plan?-.255*Math.sin(clamp((t-roll+190)/2190)*pi):0
-  if(hit){
-   angle+=Math.max(-.24,Math.min(.3,(hit.height-hit.next)*.004))*Math.sin(clamp((t-hit.at)/spacing)*pi)
-   angle+=(lost?.47:.19)*Math.sin(clamp((t-touch+1300)/1300)*pi*(lost?.65:1))
-   if(lost)angle+=wet*.55
-  }
-  scenery(time,meters,quiet||still)
-  island(x-stripSize*.225-meters*px,deck,stripSize,time)
-  if(plan&&!water)island(x-stripSize*.364+(plan.meters-meters)*px,deck,stripSize,time)
+  const deck=h*.807
+  const climb=px*height
+  const range=deck-base*.331-h*.464
+  const scroll=climb-range*(1-Math.exp(-climb/range))
+  const ground=deck+scroll
+  const y=ground-base*.331-climb+(water?(sea-deck)*ease(wet*3.2)+size*.93*ease(wet*1.36):0)
+  const r=Math.max(13,Math.min(unit*.044,h*.063))
+  const drawX=m=>x+(m-meters)*px
+  const drawY=a=>ground-base*.331-a*px+unit*.011
+  const camera=h*.405*(1-Math.exp(-scroll/h*2.7))
+  scenery(time,meters,quiet||still,camera)
+  island(x-meters*px-stripSize*.223,ground,stripSize,time)
+  if(plan)for(const m of islands)island(drawX(m)-stripSize/2,ground,stripSize,time)
   if(height<45&&!wet){
    c.globalAlpha=clamp(1-height/45)
-   ellipse(x,deck+(water?sea-deck:0)*approach,size*.43,size*.036,'#00133778')
+   ellipse(x,ground,size*.405,size*.031,'#00133778')
    c.globalAlpha=1
   }
-  const r=Math.max(15,Math.min(unit*.055,h*.074))
-  if(plan)for(const e of events){
-   if(t>=e.at)continue
-   const tx=nose+(e.meters-meters)*px
-   if(tx>w+2*r)break
-   token(e.symbol,tx,atHeight(e.height)+base*.06,r,time)
-  }
-  if(airborne>.5&&!quiet){
-   for(let j=0;j<12;j++){
-    const u=(t/520+j/12)%1
-    ellipse(x-size*(.38+.48*u),y+size*(.105-angle*.63+Math.sin(j*23+time)*.025),
-     size*.06,size*.009,'rgba(200,245,255,'+(.55*(1-u))+')')
+  const label=Math.max(11,Math.min(unit*.039,h*.046,unit*.435/(value.length*.64)))
+  const lx=x-size*.13
+  const ly=y-size*.395-label*.72
+  if(plan&&t<touch+240){
+   const fade=clamp((t-plan.roll)/550)*clamp(1-(t-touch)/240)
+   for(const item of objects){
+    if(item.at&&t>=item.at)continue
+    const ix=drawX(item.meters),iy=drawY(item.height)
+    if(ix>w+2*r)break
+    if(ix<-2*r||iy<h*.14||iy>h+r)continue
+    // Keep the amount legible while objects pass behind it.
+    const overlap=clamp(1.7-Math.abs(iy-ly)/r)*clamp(1.5-(Math.abs(ix-lx)-label*value.length*.25)/r)
+    c.globalAlpha=fade*clamp((iy/h-.15)*13)*(1-overlap*.44)
+    token(item.symbol,ix,iy,r)
    }
+   c.globalAlpha=1
+  }
+  if(airborne>.3&&!quiet&&t<touch){
+   let i=hits.length-1
+   while(i>=0&&hits[i].at>t)i--
+   const smoke=hits[i]?.symbol==='÷2'&&t-hits[i].at<850
+   c.beginPath()
+   for(let j=0;j<=18;j++){
+    const u=j/18,past=pilotFlight.sample(plan,t-u*660)
+    const tx=drawX(past.meters)-size*.38,ty=drawY(past.height)-Math.sin(past.pitch)*size*.38
+    if(smoke){
+     const radius=size*(.047+.056*u)
+     c.globalAlpha=(1-u)*airborne*.42
+     ellipse(tx,ty+r*.17*Math.sin(10*u+time*11),radius,radius,'#25334d')
+    }else c.lineTo(tx,ty)
+   }
+   if(!smoke){
+    const trail=c.createLinearGradient(x-size*.38,0,x-size*1.54,0)
+    trail.addColorStop(0,'#e1ffffc9');trail.addColorStop(1,'#e1ffff00')
+    c.lineWidth=Math.max(1.6,size*.027);c.strokeStyle=trail
+    c.globalAlpha=airborne;c.stroke()
+   }
+   c.globalAlpha=1
   }
   c.save()
   if(wet){c.beginPath();c.rect(0,0,w,sea);c.clip()}
-  airplane(x,y,size,angle,still?0:stamp/1000,floats)
+  airplane(x,y,size,angle,still?0:stamp/1000)
   c.restore()
-  if(wet&&(!lost||wet<1))splash(x,sea,size,wet,still||quiet)
-  if(plan&&t<touch-750){
-   const label=Math.max(11,Math.min(unit*.045,h*.054,unit*.455/(value.length*.64)))
-   const ly=y-size*.375-label*.56
-   lettering(value,x,ly,label,'#fff','#05245b')
-  }
-  if(hit&&t-hit.at<650){
-   const k=(t-hit.at)/650,down=hit.symbol==='÷2'
-   const color=down?'#ff3448':hit.symbol[0]==='+'?'#ffcd42':'#43ffd8'
+  if(wet&&wet<1)splash(x,sea,size,wet,still||quiet)
+  if(!plan||t>=touch)return
+  lettering(value,lx,ly,label,'#fff','#05245b')
+  let row=0
+  for(let i=hits.length-1;i>=0;i--){
+   const hit=hits[i],k=(t-hit.at)/690
+   if(k<0)continue
+   if(k>1||row>=2)break
+   const down=hit.symbol==='÷2',color=down?'#ff7970':hit.symbol[0]==='+'?'#ffdf67':'#70ffdc'
    c.globalAlpha=clamp(2-2*k)
-   if(!quiet){
-    c.strokeStyle=color;c.lineWidth=r*.16*(1-k)
-    c.beginPath();c.arc(nose,atHeight(hit.height)+base*.06,r*(1+1.15*k),0,pi*2);c.stroke()
+   if(!quiet&&k<.42){
+    const ix=drawX(hit.meters),iy=drawY(hit.height)
+    const pulse=r*(.5+k*3)
+    c.save()
+    c.globalAlpha=1-k/.42
+    const glow=c.createRadialGradient(ix,iy,0,ix,iy,pulse)
+    glow.addColorStop(0,'#fff');glow.addColorStop(.33,color);glow.addColorStop(1,color+'00')
+    ellipse(ix,iy,pulse,pulse,glow)
+    c.restore()
    }
-   lettering(hit.symbol,nose+1.6*r,atHeight(hit.height)-r*(.8+k),r*1.18,color,'#092767')
+   lettering(hit.symbol,lx,ly-label*(1.34+.5*k+row*1.22),label*1.13,color,'#092767')
    c.globalAlpha=1
+   row++
   }
  }
  return {draw,destroy(){

@@ -29,39 +29,19 @@
  font:inherit;font-weight:700;font-size:16px;color:inherit;-webkit-text-fill-color:currentColor
 }
 .pilot-controls .ice-choices>span{display:inline}
-body main .pilot-controls .air-floats{
- display:flex;align-items:center;font-size:14px;letter-spacing:-.02em;gap:8px;
- padding:7px 12px;min-height:44px;border-radius:24px;
- background:var(--sheen),#0115369e;box-shadow:var(--rim),inset 0 0 0 1px #bdeaff4a
-}
-body main .pilot-controls .air-floats.on{
- background:var(--sheen),#114b80db;box-shadow:var(--rim),inset 0 0 0 1px #8df2ffb3
-}
-.air-floats small{margin-left:auto;color:#ffdf8f;font-size:12px;white-space:nowrap}
-.air-floats .switch{flex:none}
-.air-floats.on .switch{background:#35bacc}
-.air-floats svg{filter:drop-shadow(0 1px 2px #001940aa)}
 body main .pilot-controls button#launch-action[data-state=bet]{
  background:linear-gradient(175deg,#43caff66,transparent),#1064adcc;
  box-shadow:inset 0 1px 1px #a5f2ffb8,inset 0 0 0 1px #a0f4ff99,0 4px 14px #00205455
 }
 body main .pilot-controls button#launch-action:is([data-state=flying],[data-state=ended]){opacity:1;color:#e3faff}
-@container ice-desk (max-width:330px){
- body main .pilot-controls .air-floats{gap:6px;font-size:13px;padding:5px 9px}
- .air-floats .switch{--travel:12px;width:32px}
- .air-floats small{font-size:11px}
-}
 @container ice-desk (max-width:278px){
- .air-floats svg,body main .pilot-game .ice-stakes [data-act="air:plus"]{display:none}
- body main .pilot-controls .air-floats{gap:4px;padding-inline:6px;font-size:12px}
- .air-floats small{font-size:10px}
+ body main .pilot-game .ice-stakes [data-act="air:plus"]{display:none}
  .pilot-game #launch-action span{font-size:12px;padding-left:5px;max-width:61%}
  .pilot-controls .ice-choices>span{margin:0 2px 0 6px;font-size:11px}
  body main .pilot-game .ice-track button{font-size:12px}
 }
 @container ice-window (max-height:610px){
  body main .pilot-game :is(.ice-stakes,.ice-choices) button{height:30px}
- body main .pilot-controls .air-floats{min-height:36px;padding-block:4px}
  .air-bet{padding:3px 0}
  .pilot-controls .launch-note{min-height:16px;font-size:11px}
 }

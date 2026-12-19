@@ -9,13 +9,14 @@ function createSealScene(canvas,target){
  const clamp=u=>Math.min(1,Math.max(0,u)),mix=(a,b,t)=>a+(b-a)*t
  const smooth=u=>{const p=clamp(u);return p*p*(3-2*p)}
  const spray=Array.from({length:42},(_,i)=>({a:i*2.39996,u:(i*17%43)/43,z:(i*11%31)/31}))
- let w,h,wide,scale,t,still,dirty=true,last='',locationKey=''
+ let w,h,wide,scale,t,still,reduced,dirty=true,last='',locationKey=''
  const mark=()=>{dirty=true}
  for(const asset of [sea,ice,pup])asset.onload=mark
  function resize(){
   w=canvas.clientWidth;h=canvas.clientHeight
   wide=w>460&&w/h>1.15
-  scale=Math.min(2,window.devicePixelRatio||1)
+  // Supersample the small ice lettering on standard-DPI desktop windows.
+  scale=Math.min(2,Math.max(w<600?2:1,window.devicePixelRatio||1))
   canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)
   ctx.setTransform(scale,0,0,scale,0,0)
   mark()
@@ -54,17 +55,16 @@ function createSealScene(canvas,target){
   }
   ctx.restore()
  }
- // Perspective shifts from a zigzag in portrait to a receding diagonal in landscape.
+ // Mirror each successive floe. The lanes converge towards the horizon.
  const portrait=[[.245,.72,.44],[.26,.545,.382],[.335,.348,.278],[.278,.293,.211],[.435,.257,.122]]
- const landscape=[[.179,.703,.308],[.468,.566,.255],[.705,.451,.202],[.889,.362,.151],[1.04,.302,.117]]
+ const landscape=[[.205,.703,.308],[.265,.556,.267],[.434,.414,.194],[.345,.322,.151],[.478,.28,.112]]
  function spot(index,z){
   const row=wide?landscape:portrait
   const i=Math.max(0,Math.min(3,Math.floor(z))),f=z-i
   const v=k=>mix(row[i][k],row[i+1][k],f)
-  let x=v(0)
-  if(!wide&&index%2)x=1-x
-  if(z<0)x+=Math.min(0,z)*(wide?0:index%2?-.08:.08)
-  const bob=still?0:Math.sin(t*1.85+index*2.4)
+  const lane=v(0)+Math.min(0,z)*.08
+  const x=index%2?1-lane:lane
+  const bob=still?0:Math.sin(t*1.85+index*2.4)*(reduced ? .55 : 1)
   const width=Math.min(w*v(2),h*(wide ? .52 : .465)*v(2)/row[0][2],h*.54)
   return {x:x*w,y:v(1)*h+width*.013*bob,width,bob}
  }
@@ -107,6 +107,36 @@ function createSealScene(canvas,target){
    oval(0,0,s*.49,s*.132,'#ecfbff')
   }
  }
+ // Set the number into a blue recess, with a smaller, separately aligned ×.
+ function inscription(s,label,active,final){
+  let fs=Math.min(wide?33:22,Math.max(11,s*.148))
+  ctx.font='750 '+fs+'px Inter, Arial, sans-serif'
+  const units=ctx.measureText(label).width/fs
+  fs=Math.min(fs,s*.86/(units+1.55))
+  const width=fs*(units+1.55),r=fs*.715,d=width/2-r
+  ctx.save()
+  ctx.translate(0,-s*.026)
+  const ink=ctx.createLinearGradient(0,-r,0,r)
+  ink.addColorStop(0,active?'#1272b8':'#346b9d')
+  ink.addColorStop(1,active?'#05275c':'#103968')
+  ctx.beginPath()
+  ctx.arc(d,0,r,-pi/2,pi/2);ctx.arc(-d,0,r,pi/2,pi*1.5);ctx.closePath()
+  ctx.shadowColor='#06366b63';ctx.shadowBlur=fs*.16*scale;ctx.shadowOffsetY=fs*.07*scale
+  ctx.fillStyle=ink;ctx.fill()
+  ctx.shadowColor='transparent'
+  ctx.lineWidth=Math.max(.85,fs*.069)
+  ctx.strokeStyle=final?'#ffe898':active?'#86f9ff':'#ddf8ff'
+  ctx.stroke()
+  ctx.font='750 '+fs+'px Inter, Arial, sans-serif'
+  ctx.textAlign='left';ctx.textBaseline='alphabetic'
+  ctx.fillStyle=final?'#fff1b7':'#f6fcff'
+  ctx.fillText(label,-width/2+fs*1.09,fs*.345)
+  ctx.translate(-width/2+fs*.735,-fs*.01)
+  ctx.strokeStyle=final?'#ffd66a':'#94ecff';ctx.lineWidth=fs*.12;ctx.lineCap='round'
+  const a=fs*.16
+  ctx.beginPath();ctx.moveTo(-a,-a);ctx.lineTo(a,a);ctx.moveTo(-a,a);ctx.lineTo(a,-a);ctx.stroke()
+  ctx.restore()
+ }
  function floe(b,index,label,active,final){
   const {x,y,width:s,bob}=b
   wake(b,active)
@@ -114,16 +144,10 @@ function createSealScene(canvas,target){
   ctx.rotate(bob*.012)
   slab(s,index%2)
   if(label){
-   const fs=Math.min(wide?33:23,Math.max(wide?14:11,s*.156))
-   ctx.font='850 '+fs+'px Inter, Arial, sans-serif'
-   ctx.textAlign='center';ctx.textBaseline='middle'
-   ctx.fillStyle=active?'#063b85':'#285386'
-   ctx.lineWidth=fs*.14;ctx.strokeStyle='#f8ffff'
-   ctx.strokeText(label,0,s*.009,s*.8)
-   ctx.fillText(label,0,s*.009,s*.8)
+   inscription(s,label,active,final)
    if(active){
     ctx.save()
-    ctx.translate(0,-s*.19+Math.sin(t*3)*s*.018)
+    ctx.translate(0,-s*.205+Math.sin(t*3)*s*.016)
     ctx.lineJoin='round';ctx.lineCap='round'
     ctx.strokeStyle='#003f9c';ctx.lineWidth=s*.054
     ctx.beginPath();ctx.moveTo(-s*.055,-s*.036);ctx.lineTo(0,0);ctx.lineTo(s*.055,-s*.036);ctx.stroke()
@@ -133,7 +157,7 @@ function createSealScene(canvas,target){
    }
   }
   const pulse=Math.max(0,Math.cos(index*1.6+t*2.5))
-  if(pulse>.28)glint(s*(index%2 ? .34 : -.34),-s*.073,s*.04*pulse)
+  if(pulse>.28)glint(s*(index%2 ? .404 : -.404),s*.03,s*.036*pulse)
   ctx.restore()
  }
  // Split the actual ice texture along a jagged fracture, then let the halves
@@ -188,6 +212,7 @@ function createSealScene(canvas,target){
   ring(x,y+.13*s,s*(.25+.84*q),1-q)
   ctx.save()
   for(const a of spray){
+   if(reduced&&a.z>.36)continue
    const u=q*(.84+.53*a.z)
    if(u>=1)continue
    const v=(.44+a.u*.67)*(broken?1:.66)
@@ -215,11 +240,13 @@ function createSealScene(canvas,target){
   }
   ctx.restore()
  }
- function draw(stamp,level,steps,route,shot,result,quiet){
+ function draw(stamp,level,steps,route,shot,result,quiet,reduceMotion){
   const key=[level,steps,result?.at,shot?.at,shot?.landed,shot?.done].join('/')
   if(!w||!h||quiet&&!dirty&&last===key)return
   last=quiet?key:'';dirty=false
-  still=quiet;t=quiet?0:stamp/1000
+  // Only the explicit in-app opt-out freezes the scene. With reduced motion,
+  // keep gameplay cues, calm the water and avoid moving the background.
+  still=quiet;reduced=reduceMotion;t=quiet?0:stamp/(reduced?1450:1000)
   const age=shot?stamp-shot.at:0
   const from=shot?shot.from:steps
   const leap=shot?(still?Number(shot.landed):clamp((age-85)/495)):0
@@ -228,8 +255,8 @@ function createSealScene(canvas,target){
   const broken=landed&&!shot.safe
   const base=spot(from,-pan),dest=spot(from+1,1-pan)
   const since=still?2000:Math.max(0,age-580)
-  ocean(pos)
-  const facing=wide||from%2===0?1:-1
+  ocean(reduced?0:pos)
+  const facing=from%2===0?1:-1
   const hit=spot(steps+1,1)
   const id=[steps,w,h].join()
   if(locationKey!==id){
@@ -245,7 +272,7 @@ function createSealScene(canvas,target){
    ctx.save()
    ctx.globalAlpha=clamp(1+z)*clamp(4-z)*(z>2?1-.19*(z-2):1)
    const ahead=i>from+Number(!!shot)
-   const label=ahead?'×'+(route[i]/100).toFixed(2).replace('.',','):''
+   const label=ahead?(route[i]/100).toFixed(2).replace('.',','):''
    floe(b,i,label,!!label&&i===steps+1&&!shot&&!result,i===route.length-1)
    ctx.restore()
   }
@@ -262,12 +289,12 @@ function createSealScene(canvas,target){
   if(shot&&!landed){
    const p={x:mix(base.x,dest.x,leap),y:mix(base.y,dest.y,leap)}
    // Leave the multiplier above the crest of the jump, even in a short WebView.
-   const lift=4*leap*(1-leap)*Math.min(h*(wide ? .122 : .142),w*.275)
+   const lift=4*leap*(1-leap)*Math.min(h*(wide ? .122 : .142),w*.275)*(reduced ? .68 : 1)
    if(!quiet)splash(base,Math.max(0,age-85),false)
    traveler(p,leap>0?1:2,facing,quiet?0:(leap-.5)*.44,lift)
   }else{
    const b=landed?dest:base
-   const dir=landed&&!wide?-facing:facing
+   const dir=landed?-facing:facing
    const isLow=landed&&!quiet&&since<153
    oval(b.x,b.y+b.width*.025,b.width*.285,b.width*.051,'#04428745')
    traveler(b,isLow?2:0,dir,Math.sin(t*2.2)*.028)

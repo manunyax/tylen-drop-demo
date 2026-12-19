@@ -163,10 +163,15 @@ main .heart[aria-pressed=true]{background:var(--sheen),#e2f5ff30}
 .chance-ring strong{font-size:clamp(22px,9vw,34px);font-size:9.25cqw;letter-spacing:-.04em;font-weight:900;color:#fff;text-shadow:0 0 12px #aee4ff5c}
 .upgrade-pointer::before{top:11.5%;transform:translateX(-50%) rotate(180deg)}
 .chance-ring:is(.won,.lost) strong{font-size:7.55cqw}
-.chance-ring:is(.odds-win,.won){--result-ink:#91f5ff;--result-light:#00bfff}
+.chance-ring:is(.odds-win,.won),.ice-score .win,.seal-game[data-result=won]{
+ --result-ink:#91f5ff;--result-light:#00bfff
+}
 .chance-ring:is(.odds-loss,.lost){--result-ink:#ff7587;--result-light:#ff1747}
+.chance-ring,.ice-score .win,.seal-game[data-result=won]{
+ --result-glow:0 0 5px color-mix(in srgb,var(--result-light) 70%,transparent),0 0 17px var(--result-light),0 0 32px var(--result-light)
+}
 .chance-ring:is(.odds-win,.odds-loss,.won,.lost) strong{
- color:var(--result-ink);text-shadow:0 0 5px color-mix(in srgb,var(--result-light) 70%,transparent),0 0 17px var(--result-light),0 0 32px var(--result-light)
+ color:var(--result-ink);text-shadow:var(--result-glow)
 }
 .chance-ring:is(.odds-win,.odds-loss) strong{animation:odds-glow .34s ease-out}
 .chance-ring:is(.won,.lost) strong{animation:outcome-in .22s ease-out}

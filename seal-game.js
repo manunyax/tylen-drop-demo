@@ -3,7 +3,7 @@ const sealGame=(()=>{
  const levels=[
   {name:'Лёгкий',length:12,first:90,drop:1},
   {name:'Средний',length:10,first:80,drop:2},
-  {name:'Сложный',length:8,first:68,drop:3}
+  {name:'Сложный',length:10,first:68,drop:3}
  ]
  const chance=(level,index)=>levels[level].first-index*levels[level].drop
  // Build a single table in hundredths for the ice labels, cash-out and history.
@@ -16,31 +16,34 @@ const sealGame=(()=>{
   }
   return table
  })
+ // Saved rounds and history from the eight-floe route have no total field.
+ const oldHard=routes[2].slice(0,9)
+ const routeFor=(level,round)=>level===2&&round&&round.total===undefined?oldHard:routes[level]
  const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
  const times=x=>'×'+(x/100).toFixed(2).replace('.',',')
  const cents=n=>Math.round(n*100)/100
  const payout=(bet,level,steps)=>Math.round(Math.round(bet*100)*routes[level][steps]/100)/100
  const validBet=n=>Number.isFinite(n)&&n>=1&&n<=2000&&n===cents(n)
- const validStep=(l,i)=>Number.isInteger(l)&&!!levels[l]&&Number.isInteger(i)&&i>=0&&i<=levels[l].length
+ const validStep=r=>Number.isInteger(r.level)&&!!levels[r.level]&&Number.isInteger(r.steps)&&r.steps>=0&&
+  (r.total===undefined||r.total===levels[r.level].length)&&r.steps<routeFor(r.level,r).length
  const current=()=>demoMode?demoAccount.crossing:null
  const gem=()=>$('#fund svg').outerHTML
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
- const still=()=>motionPref.off||reduced.matches
  let level=0,bet=5,ui,scene,frame,timer,lastFrame=0
  function validRound(r){
-  return !!r&&validBet(r.bet)&&validStep(r.level,r.steps)&&r.steps<levels[r.level].length&&
+  return !!r&&validBet(r.bet)&&validStep(r)&&r.steps<routeFor(r.level,r).length-1&&
    (typeof r.pending==='boolean'||r.pending===null&&r.steps>0)
  }
  function validHistory(row){
   const {cost,level,steps,payout:value}=row
-  return validBet(cost)&&validStep(level,steps)&&(value===0?steps<levels[level].length:
+  return validBet(cost)&&validStep(row)&&(value===0?steps<routeFor(level,row).length-1:
    steps>0&&value===payout(cost,level,steps))
  }
  function history(row,time,price){
   const x=routes[row.level][row.steps]
   return `<li><div class="history-case"><img src="arctic-seal.webp" alt=""><div>Тюлень<time>${time.format(row.at)}</time></div>
    <div class="history-price"><small>Ставка</small>${price(row.cost)}</div></div>
-   <ul><li><img class="art" src="arctic-seal.webp" alt=""><div>${row.payout?'Выиграл при '+times(x):'Лёд треснул'}<small>${levels[row.level].name} · ${row.steps} из ${levels[row.level].length}</small></div>${price(row.payout)}</li></ul></li>`
+   <ul><li><img class="art" src="arctic-seal.webp" alt=""><div>${row.payout?'Выиграл при '+times(x):'Лёд треснул'}<small>${levels[row.level].name} · ${row.steps} из ${routeFor(row.level,row).length-1}</small></div>${price(row.payout)}</li></ul></li>`
  }
  function view(){
   const r=current()
@@ -87,8 +90,8 @@ const sealGame=(()=>{
   delete demoAccount.crossing
   demoAccount.balance=money(demoAccount.balance+value)
   saveAccount(true)
-  saveHistory({style:'seal',at:Date.now(),cost:r.bet,level:r.level,steps:r.steps,payout:value,ids:[]},true)
-  if(ui)ui.result={won,value,steps:r.steps,at:performance.now()}
+  saveHistory({style:'seal',at:Date.now(),cost:r.bet,level:r.level,total:r.total,steps:r.steps,payout:value,ids:[]},true)
+  if(ui)ui.result={won,value,total:r.total,steps:r.steps,at:performance.now()}
  }
  function resume(){
   const r=demoAccount.crossing
@@ -96,7 +99,7 @@ const sealGame=(()=>{
   const safe=r.pending
   r.pending=null
   if(!safe)return finish(r,false)
-  if(++r.steps===levels[r.level].length)return finish(r,true)
+  if(++r.steps===routeFor(r.level,r).length-1)return finish(r,true)
   saveAccount(true)
  }
  function unmount(){
@@ -140,7 +143,11 @@ const sealGame=(()=>{
   paint()
   lastFrame=-Infinity
   tick(performance.now())
-  timer=setInterval(()=>{if(!document.hidden&&performance.now()-lastFrame>140)update(performance.now())},100)
+  // Keep the jump visible in desktop WebViews that throttle animation frames.
+  timer=setInterval(()=>{
+   const now=performance.now()
+   if(!document.hidden&&now-lastFrame>(ui.shot?48:120))update(now)
+  },50)
  }
  function state(){
   if(current())return 'jump'
@@ -152,17 +159,18 @@ const sealGame=(()=>{
  }
  function paint(){
   const r=current(),result=ui.result,busy=!!ui.shot&&!ui.shot.done
-  const steps=r?.steps??result?.steps??0,mode=levels[level],xs=routes[level]
-  const lost=result&&!result.won,next=steps+1,odds=chance(level,Math.min(steps,mode.length-1))
+  const steps=r?.steps??result?.steps??0,xs=routeFor(level,r||result),total=xs.length-1
+  const lost=result&&!result.won,next=steps+1,odds=chance(level,Math.min(steps,total-1))
   const status=state(),lock=!!r||!!result
   ui.root.dataset.phase=result?'gone':r?'playing':'ready'
   ui.root.dataset.result=result?(lost?'lost':'won'):''
   ui.root.style.setProperty('--places',String(Math.floor(validBet(bet)?bet:5)).length+2)
   ui.label.textContent=result?(lost?'Лёд треснул':'Выиграл'):''
   ui.x.textContent=times(lost?0:xs[steps])
+  ui.x.classList.toggle('long-multiplier',!lost&&xs[steps]>=10000)
   const count=$('.crossing-count'),shield=$('.crossing-chance')
-  count.querySelector('span').textContent=steps+' / '+mode.length
-  count.setAttribute('aria-label','Пройдено льдинок '+steps+' из '+mode.length)
+  count.querySelector('span').textContent=steps+' / '+total
+  count.setAttribute('aria-label','Пройдено льдинок '+steps+' из '+total)
   shield.querySelector('span').textContent=odds+'%'
   shield.title='Шанс, что лёд выдержит, — '+odds+'%'
   shield.setAttribute('aria-label',shield.title)
@@ -180,7 +188,7 @@ const sealGame=(()=>{
   ui.balance=account().balance
   $('#seal-balance').textContent='Доступно '+fmt(ui.balance)+' GRAM'
   $('.seal-controls .launch-status span').textContent=result?'Пройдено льдинок':'Шанс на успех'
-  $('.seal-controls .launch-status strong').textContent=result?steps+' из '+mode.length:odds+'%'
+  $('.seal-controls .launch-status strong').textContent=result?steps+' из '+total:odds+'%'
   ui.main.dataset.state=status
   ui.main.disabled=busy||!!result||['invalid','short'].includes(status)
   ui.collect.hidden=!r
@@ -191,7 +199,7 @@ const sealGame=(()=>{
   ui.main.textContent=labels[status]
   if(status==='start')ui.main.insertAdjacentHTML('beforeend','<span>'+gem()+fmt(bet)+' GRAM</span>')
   $('.seal-controls .launch-note').textContent=result?
-   (lost?'Льдинка не выдержала':steps===mode.length?'Финиш! Выигрыш зачислен автоматически':'Выигрыш зачислен на демобаланс'):
+   (lost?'Льдинка не выдержала':steps===total?'Финиш! Выигрыш зачислен автоматически':'Выигрыш зачислен на демобаланс'):
    r?'Следующая льдина · '+fmt(payout(bet,level,next))+' GRAM':
    status==='fund'?'':'Демо · Первый прыжок при старте'
  }
@@ -200,7 +208,7 @@ const sealGame=(()=>{
   if(!r){
    if(state()!=='start')return
    demoAccount.balance=money(demoAccount.balance-bet)
-   r=demoAccount.crossing={bet,level,steps:0,pending:null}
+   r=demoAccount.crossing={bet,level,total:levels[level].length,steps:0,pending:null}
   }
   if(r.pending!==null)return
   r.pending=Math.random()*100<chance(level,r.steps)
@@ -210,16 +218,16 @@ const sealGame=(()=>{
  }
  function update(stamp){
   lastFrame=stamp
-  const quiet=still(),shot=ui.shot
+  const still=motionPref.off,shot=ui.shot
   if(shot&&!shot.done){
    const elapsed=stamp-shot.at
-   if(!shot.landed&&elapsed>=(quiet?100:580)){
+   if(!shot.landed&&elapsed>=(still?100:580)){
     shot.landed=true
     resume()
     haptic(true)
     paint()
    }
-   if(elapsed>=(quiet?250:820)){
+   if(elapsed>=(still?250:820)){
     shot.done=true
     if(shot.safe)ui.shot=null
     paint()
@@ -232,7 +240,7 @@ const sealGame=(()=>{
   }
   const r=current()
   if(ui.balance!==account().balance)paint()
-  scene.draw(stamp,level,r?.steps??ui.result?.steps??0,routes[level],ui.shot,ui.result,quiet)
+  scene.draw(stamp,level,r?.steps??ui.result?.steps??0,routeFor(level,r||ui.result),ui.shot,ui.result,still,reduced.matches)
  }
  function tick(stamp){
   frame=requestAnimationFrame(tick)

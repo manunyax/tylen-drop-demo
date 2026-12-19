@@ -41,17 +41,19 @@ body > main:has(.polar-game){display:grid;grid-template:minmax(0,1fr) / minmax(0
 :is(#orbit-x,#flight-amount)>.decimal{width:.28em}
 .polar-game[data-phase=ready] .orbit-readout{top:9%}
 .polar-game[data-phase=flying] #orbit-x{color:#f1feff;text-shadow:0 0 20px #5feaff9c,0 1px 6px #00133b}
-/* Keep the glass at a stable width and center the icon and amount together. */
+/* Keep the icon and amount centered together as the digits change. */
 .orbit-payout,.orbit-receipt{
  position:absolute;inset:auto 0 5%;margin-inline:auto;
  width:min(95%,calc(7.5em + var(--places,3)*.64em));height:2.1em;
  white-space:nowrap;pointer-events:none;border-radius:40px;
  font-size:clamp(16px,5.1cqh,23px);line-height:1.15;font-weight:770;
- background:linear-gradient(155deg,#e6f9ff12,transparent 58%,#b1e6ff08),#02173929;
- -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
- box-shadow:inset 0 1px 1px #effaff63,inset 0 0 0 1px #d2eeff42,0 2px 8px #000d392b
  color:#f1fcff;text-shadow:0 1px 4px #001337,0 0 8px #081e47e8
 }
+.seal-game .orbit-payout,.orbit-receipt{
+ background:linear-gradient(155deg,#e6f9ff12,transparent 58%,#b1e6ff08),#02173929;
+ -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)
+}
+.rocket-game .orbit-payout{color:#fff;text-shadow:0 1px 2px #001136,0 2px 5px #000c27}
 .orbit-payout:not([hidden]),.orbit-receipt:not([hidden]){
  display:flex;align-items:center;justify-content:center
 }

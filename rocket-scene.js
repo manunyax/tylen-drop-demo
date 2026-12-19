@@ -1,6 +1,6 @@
 // The planet, stars, exhaust, pilot, and light from the cabin move independently.
 // Coordinates on the rider are fractions of the original square sprite.
-function createRocketScene(canvas){
+function createRocketScene(canvas,resultDuration){
  const ctx=canvas.getContext('2d',{alpha:false})
  const planet=new Image(),pilot=new Image()
  planet.src='rocket-orbit.webp'
@@ -38,10 +38,10 @@ function createRocketScene(canvas){
   ctx.quadraticCurveTo(x,y+r*.05,x-r,y)
   ctx.fillStyle='#edffff';ctx.fill()
  }
- function sky(t,distance,speed){
+ function sky(t,distance,speed,quiet){
   ctx.fillStyle='#031038';ctx.fillRect(0,0,w,h)
   // Ease the camera before a long flight exposes the edge of the sky.
-  const drift=.68*Math.tanh(distance*.125)
+  const drift=quiet?0:.68*Math.tanh(distance*.125)
   if(planet.naturalWidth)ctx.drawImage(planet,-w*(.03+.048*drift),h*(-.035+.05*drift),w*1.11,h*1.12)
   ctx.save()
   ctx.globalCompositeOperation='lighter'
@@ -152,12 +152,14 @@ function createRocketScene(canvas){
   // System reduced motion keeps the pilot alive without sweeping the scenery.
   const t=still?0:stamp/(quiet?1450:1000)
   const flight=phase!=='ready',gone=phase==='gone'
-  const seconds=Math.max(0,(elapsed-Math.max(after,0))/1000)
+  // Elapsed includes the result screen. Only returning to ready stops
+  // the star field, independently of the rocket's short exit animation.
+  const seconds=flight&&!still?Math.max(0,elapsed)/1000:0
   const rise=still?Number(flight):1-Math.exp(-seconds*.76)
   const rush=still?0:clamp(after/540)
   const speed=still?0:rise*.86+Math.sin(pi*rush)*1.5
   const distance=still?0:seconds*.65+rise*.35+rush*.45
-  sky(t,quiet?0:distance,quiet?0:speed)
+  sky(t,quiet?seconds*.14:distance,quiet?0:speed,quiet)
   // Idle hover, lift-off, level flight, then a short acceleration out of frame.
   const rock=still?0:Math.sin(t*2.05)*(quiet ? .53 : 1)
   const size=Math.min(w*.56,h*.55)*(1-.17*rise)
@@ -185,13 +187,13 @@ function createRocketScene(canvas){
    ctx.restore()
   }
   if(gone&&!still&&!quiet){
-   const age=clamp(after/1350)
+   const age=clamp(after/resultDuration)
    ctx.save()
    ctx.globalCompositeOperation='lighter'
-   ctx.globalAlpha=(1-age)*Math.sin(Math.min(1,age*4)*pi/2)
+   ctx.globalAlpha=(1-age)*Math.sin(clamp(after/340)*pi/2)
    for(const a of sparks){
-    const r=(.04+.35*age)*w*a.z,angle=a.x*pi*2
-    gleam(w*.7+Math.cos(angle)*r,h*.52+Math.sin(angle)*r+h*age*age*.19,w*.012*a.z)
+    const r=(.04+.41*age*(2-age))*w*a.z,angle=a.x*pi*2
+    gleam(w*.7+Math.cos(angle)*r,h*.52+Math.sin(angle)*r+h*age*age*.52,w*.012*a.z)
    }
    ctx.restore()
   }

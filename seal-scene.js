@@ -128,41 +128,49 @@ function createSealScene(canvas,target,repaint){
   8:[11,'M3.3 4.7C-.6 4.7-.6 0 3.3 0S7.2 4.7 3.3 4.7C-1.1 4.7-1.1 10 3.3 10S7.7 4.7 3.3 4.7Z'],
   9:[11,'M1 9.5C4.2 11.3 6.6 8.3 6.6 4.1C6.6-1.9 0-.6 0 2.8S5.1 6.7 6.6 4']
  }
- const lettering=new Map()
- function inscription(s,label,active){
-  if(!lettering.has(label)){
-   const path=new Path2D()
-   let width=0
-   for(const c of '×'+label){
-    const [advance,d]=glyphs[c]
-    path.addPath(new Path2D(d),new DOMMatrix().translate(width,0))
-    width+=advance
-   }
-   lettering.set(label,{path,width})
+ // Rasterize each multiplier with transparent margins before rotating it with
+ // the ice. This keeps small strokes away from clipped texture edges on mobile.
+ const lettering=new Map(),density=6
+ function makeLabel(label,active){
+  const path=new Path2D()
+  let width=0
+  for(const c of '×'+label){
+   const [advance,d]=glyphs[c]
+   path.addPath(new Path2D(d),new DOMMatrix().translate(width,0))
+   width+=advance
   }
-  const {path,width}=lettering.get(label)
-  const unit=Math.min(wide?3.5:2.25,s*.014,s*.82/width)
-  ctx.save()
-  const span=unit*width
-  oval(0,s*.01,span*.54,s*.038,'#1765b12e')
-  ctx.scale(unit,unit)
-  ctx.transform(1,0,-.12,1,2.7-width/2,-11)
-  ctx.lineCap=ctx.lineJoin='round'
+  const image=document.createElement('canvas')
+  image.width=Math.ceil((width+6)*density)
+  image.height=22*density
+  const pen=image.getContext('2d')
+  pen.scale(density,density)
+  pen.transform(1,0,-.12,1,image.width/(2*density)+2.7-width/2,5)
+  pen.lineCap=pen.lineJoin='round'
   const layer=(size,color)=>{
-   ctx.lineWidth=size;ctx.strokeStyle=color;ctx.stroke(path)
+   pen.lineWidth=size;pen.strokeStyle=color;pen.stroke(path)
   }
-  ctx.translate(0,1.25)
-  layer(5.45,'#052b69')
-  ctx.translate(0,-1.25)
-  layer(5.45,'#06377a')
-  layer(3.55,active?'#e56b02':'#048bda')
-  ctx.translate(0,-.35)
-  const face=ctx.createLinearGradient(0,-1,0,11)
-  face.addColorStop(0,active?'#fffee0':'#fff')
-  face.addColorStop(.42,active?'#fff16a':'#f3ffff')
-  face.addColorStop(1,active?'#ffad18':'#63e4ff')
+  layer(5.45,'#074584')
+  layer(3.55,active?'#008a7c':'#048bda')
+  pen.translate(0,-.35)
+  const face=pen.createLinearGradient(0,-1,0,11)
+  face.addColorStop(0,active?'#dbfff1':'#fff')
+  face.addColorStop(.42,active?'#63ffc2':'#f3ffff')
+  face.addColorStop(1,active?'#11e4a0':'#63e4ff')
   layer(2.95,face)
-  ctx.restore()
+  return {image,width}
+ }
+ function inscription(s,label,active){
+  const key=active?'next'+label:label
+  if(!lettering.has(key)){
+   // Only the visible floes and the next few steps need cached artwork.
+   if(lettering.size>=10)lettering.delete(lettering.keys().next().value)
+   lettering.set(key,makeLabel(label,active))
+  }
+  const {image,width}=lettering.get(key)
+  const unit=Math.min(wide?3.5:2.25,s*.014,s*.82/width)
+  const span=image.width*unit/density
+  oval(0,s*.01,unit*width*.54,s*.038,'#1765b12e')
+  ctx.drawImage(image,-span/2,-16*unit,span,22*unit)
  }
  function floe(b,index,label,active,won=false){
   const {x,y,width:s,bob}=b
@@ -250,13 +258,15 @@ function createSealScene(canvas,target,repaint){
  // contact shadow as the floe drifts into the centre of the frame.
  function celebrate(b,steps,age){
   const dir=steps%2?-1:1
-  const glide=still||reduced?0:smooth(age/860)
+  // Keep the same two beats and landing point in every WebView. System
+  // motion preferences still calm the water and the moving background.
+  const glide=still?0:smooth(age/860)
   b.x=mix(b.x,w*.5,glide)
   const first=clamp((age-175)/660),second=clamp((age-985)/390)
-  const big=4*first*(1-first),small=reduced?0:4*second*(1-second)
+  const big=4*first*(1-first),small=4*second*(1-second)
   const weight=age-835,settle=age-1375
   const dip=ms=>ms>0&&ms<280?Math.sin(tau*ms/280)*(1-ms/280):0
-  b.y+=b.width*(dip(weight)*.048+(reduced?0:dip(settle)*.029))
+  b.y+=b.width*(dip(weight)*.048+dip(settle)*.029)
   floe(b,steps,'',false,true)
   function ripple(ms){
    if(ms<=0||ms>=590)return
@@ -264,19 +274,19 @@ function createSealScene(canvas,target,repaint){
    ring(b.x,b.y+b.width*.11,b.width*(.48+.38*q),.83*(1-q),q*.4)
   }
   ripple(weight)
-  if(!reduced)ripple(settle)
+  ripple(settle)
   const air=big+.46*small
   oval(b.x,b.y+b.width*.025,b.width*(.285-.13*air),b.width*.051,'rgba(4,66,135,'+(.28-.19*air)+')')
   if(big){
    const tilt=-.45-.18*big+.18*(first-.5)
    const pivot=sealHeight()*(wide ? .92:1.04)*.32
    const p={x:b.x+dir*pivot*Math.cos(tilt),y:b.y+pivot*Math.sin(tilt)}
-   const lift=Math.min(b.width*.39,h*(wide ? .078:.139))*(reduced ? .57:1)
+   const lift=Math.min(b.width*.39,h*(wide ? .078:.139))
    traveler(p,1,dir,tilt,big*lift)
   }else if(small){
    traveler(b,0,dir,.12*Math.sin(second*tau),small*b.width*.122)
   }else{
-   traveler(b,2,dir,still?0:Math.sin(t*3)*.022)
+   traveler(b,2,dir,still?0:Math.sin(age*.003)*.022)
   }
  }
  function draw(stamp,level,steps,route,shot,result,quiet,reduceMotion){

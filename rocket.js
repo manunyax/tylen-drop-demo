@@ -205,7 +205,7 @@ const rocketGame=(()=>{
    }
   }
   bindToggle(ui.toggle)
-  scene=createRocketScene(root.querySelector('canvas'))
+  scene=createRocketScene(root.querySelector('canvas'),pause)
   refresh()
   lastFrame=-Infinity
   tick(performance.now())

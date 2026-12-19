@@ -1094,7 +1094,7 @@ function home(){
     homeTile('rocket','Ракета','arctic-rocket.webp?v=waves122')+
     homeTile('mines','Мины','arctic-mines.webp')+
     homeTile('seal','Тюлень','arctic-seal.webp?v=glow123')+
-    homeTile('blackjack','Блэкджек','arctic-blackjack.webp?v=lucky125')+
+    homeTile('blackjack','Блэкджек','arctic-blackjack.webp?v=visor126')+
     homeTile('pilot','Пилот','arctic-pilot.webp')+
    '</div>'+
   '</div>'

@@ -62,19 +62,11 @@ body > main:has(.rocket-game){display:grid;grid-template:minmax(0,1fr) / minmax(
 @keyframes cash-appear{from{opacity:0}}
 .rocket-game[data-result=won]{--neon:44 255 142;--lit:#85ffb9}
 .rocket-game[data-result=lost]{--neon:255 36 68;--lit:#ff8392}
-.rocket-game[data-phase=gone] .orbit{
- border-color:rgb(var(--neon)/.85);
- box-shadow:0 0 18px rgb(var(--neon)/.32),0 0 36px rgb(var(--neon)/.13)
-}
-.rocket-game[data-phase=gone] .orbit::after{
- box-shadow:inset 0 0 3px rgb(var(--neon)/.85),inset 0 0 32px rgb(var(--neon)/.32)
-}
-.rocket-game[data-phase=gone] :is(#orbit-phase,#orbit-x){
+.rocket-game[data-phase=gone] #orbit-x{
  color:var(--lit);text-shadow:0 1px 5px #000916,0 0 12px rgb(var(--neon)/.73),0 0 32px rgb(var(--neon)/.46)
 }
 .orbit-receipt{
  color:var(--lit);text-shadow:0 1px 5px #001327,0 0 6px #001329,0 0 14px rgb(var(--neon)/.65);
- box-shadow:inset 0 0 0 1px rgb(var(--neon)/.87),inset 0 0 18px rgb(var(--neon)/.22),0 0 18px rgb(var(--neon)/.38);
  animation:cash-appear .18s ease-out
 }
 .orbit,.orbit::after{transition:border-color .26s ease,box-shadow .3s ease}
@@ -104,21 +96,11 @@ body main .rocket-game .launch-auto #auto-toggle{
 }
 #auto-toggle .switch{transition:background-color .2s,box-shadow .24s;cursor:grab}
 #auto-toggle .switch::before{transition:transform .23s cubic-bezier(.2,.72,.24,1),box-shadow .2s}
-#auto-toggle:is(.on,:active,.held,.sliding,:focus-visible) .switch{
- background-color:#c3eaff69;
- box-shadow:inset 0 0 0 1px #e5faff9e,inset 0 0 8px #c6eeff98,0 0 12px #a2dcff6b
-}
-#auto-toggle:is(.on,:active,.held,.sliding,:focus-visible) .switch::before{
- background:#f7fdff;box-shadow:0 0 4px white,0 0 11px #e3faff,0 0 21px #9edeffb3
-}
 #auto-toggle.sliding .switch::before{
  transition:none;transform:translateX(var(--thumb));cursor:grabbing
 }
 #auto-toggle:disabled.on{opacity:.83}
 #auto-toggle:disabled .switch{cursor:default}
-#auto-toggle:enabled:is(.held,:active,.sliding) .switch{
- box-shadow:inset 0 0 0 1px white,0 0 10px #d6f5ffd4,0 0 21px #a2deffa6
-}
 body main .rocket-game .launch-auto button:not(#auto-toggle){background:var(--sheen),#ffffff0d;flex:1}
 body main .rocket-game .launch-auto button[aria-pressed=true]{
  background:var(--sheen),#7fbaff3d;box-shadow:var(--rim),inset 0 0 0 1px #e6f9ff75
@@ -135,11 +117,6 @@ body main .rocket-game button#launch-action{
  background:var(--sheen),#0115369e;
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
  box-shadow:var(--rim),inset 0 0 0 1px #bdeaff4a
-}
-body main .rocket-game button#launch-action[data-state=take]{
- color:#f8feff;background:var(--sheen),#accfff0d;
- box-shadow:inset 0 1px 2px #efffff80,inset 0 0 0 1px #def7ff57,inset 0 0 14px #aeddff22,0 0 15px #bdeaff40;
- text-shadow:0 1px 4px #011436,0 0 5px #e9fcff,0 0 13px #c6eeff,0 0 22px #95d7ff
 }
 .rocket-game #launch-action span{font-size:14px;max-width:55%;padding-left:9px;flex-shrink:0}
 .launch-note{
@@ -233,7 +210,74 @@ dialog:has(.flight-rules) h2{margin:8px 0 14px;font-size:19px}
 @container ice-window (max-width:320px) and (max-height:563px){
  .rocket-game .ice-heading h1{font-size:15px}
 }
+/* Keep the expanded desktop scene and its lighting independent of compact windows. */
+@container ice-fullscreen (min-width:0px){
+ .rocket-game[data-phase=gone] .orbit{
+  border-color:rgb(var(--neon)/.85);
+  box-shadow:0 0 18px rgb(var(--neon)/.32),0 0 36px rgb(var(--neon)/.13)
+ }
+ .rocket-game[data-phase=gone] .orbit::after{
+  box-shadow:inset 0 0 3px rgb(var(--neon)/.85),inset 0 0 32px rgb(var(--neon)/.32)
+ }
+ .rocket-game[data-phase=gone] #orbit-phase{
+  color:var(--lit);text-shadow:0 1px 5px #000916,0 0 12px rgb(var(--neon)/.73),0 0 32px rgb(var(--neon)/.46)
+ }
+ .orbit-receipt{
+  box-shadow:inset 0 0 0 1px rgb(var(--neon)/.87),inset 0 0 18px rgb(var(--neon)/.22),0 0 18px rgb(var(--neon)/.38);
+ }
+ #auto-toggle:is(.on,:active,.held,.sliding,:focus-visible) .switch{
+  background-color:#c3eaff69;
+  box-shadow:inset 0 0 0 1px #e5faff9e,inset 0 0 8px #c6eeff98,0 0 12px #a2dcff6b
+ }
+ #auto-toggle:is(.on,:active,.held,.sliding,:focus-visible) .switch::before{
+  background:#f7fdff;box-shadow:0 0 4px white,0 0 11px #e3faff,0 0 21px #9edeffb3
+ }
+ #auto-toggle:enabled:is(.held,:active,.sliding) .switch{
+  box-shadow:inset 0 0 0 1px white,0 0 10px #d6f5ffd4,0 0 21px #a2deffa6
+ }
+ body main .rocket-game button#launch-action[data-state=take]{
+  color:#f8feff;background:var(--sheen),#accfff0d;
+  box-shadow:inset 0 1px 2px #efffff80,inset 0 0 0 1px #def7ff57,inset 0 0 14px #aeddff22,0 0 15px #bdeaff40;
+  text-shadow:0 1px 4px #011436,0 0 5px #e9fcff,0 0 13px #c6eeff,0 0 22px #95d7ff
+ }
+}
+/* On phones and windowed desktop, only the multiplier and amount carry result colors. */
+@container ice-window (min-width:0px){
+ .orbit-payout,.orbit-receipt{
+  width:min(95%,calc(7.5em + var(--places,3)*.64em));
+  background:linear-gradient(155deg,#e6f9ff12,transparent 58%,#b1e6ff08),#02173929;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+  box-shadow:inset 0 1px 1px #effaff63,inset 0 0 0 1px #d2eeff42,0 2px 8px #000d392b
+ }
+ .orbit-payout{gap:.29em}
+ #flight-amount{width:auto}
+ /* A new integer place eases in only when the digit count grows. */
+ #flight-amount>span:first-child{animation:cash-place .22s ease-out}
+ body main .rocket-game button#launch-action[data-state=take]{
+  --frost:blur(12px) saturate(140%) brightness(.83);
+  color:#f7fcff;background:linear-gradient(172deg,#f0f8ff18,transparent 49%,#d3efff09),#051a379c;
+  box-shadow:inset 0 1px 1px #fff4,inset 0 -1px 1px #fafcff38,inset 0 0 0 1px #d3ecff1c,
+   inset 0 0 12px #c6ecff13,0 6px 22px #0004;
+  text-shadow:0 1px 4px #00102c99,0 0 8px #daf2ff84
+ }
+ #auto-toggle .switch{
+  background:linear-gradient(#142a47,#243d5c);
+  box-shadow:inset 0 0 0 1px #c9e6ff48,inset 0 2px 4px #0919324f
+ }
+ #auto-toggle.on .switch{
+  background:linear-gradient(145deg,#6999c8,#5080af);
+  box-shadow:inset 0 0 0 1px #d1edff70,inset 0 1px 3px #29457235
+ }
+ #auto-toggle .switch::before{
+  background:linear-gradient(#fcfeff,#d6e5f4);
+  box-shadow:0 1px 3px #06183888,inset 0 0 0 1px #ffffff94
+ }
+ #auto-toggle:enabled:is(.held,:active,.sliding) .switch{
+  box-shadow:inset 0 0 0 1px #d5eeff9c,inset 0 2px 4px #11274560
+ }
+}
+@keyframes cash-place{from{width:0;opacity:0}to{width:.64em;opacity:1}}
 @media(prefers-reduced-motion:reduce){
- .orbit-payout,.orbit-receipt{animation:none}
+ .orbit-payout,.orbit-receipt,#flight-amount>span:first-child{animation:none}
  .orbit,.orbit::after,#auto-toggle .switch,#auto-toggle .switch::before{transition:none}
 }

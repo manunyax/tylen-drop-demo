@@ -103,7 +103,7 @@ const rocketGame=(()=>{
  function history(row,time,price){
   return `<li><div class="history-case"><img src="arctic-rocket.webp" alt=""><div>Ракета<time>${time.format(row.at)}</time></div>
    <div class="history-price"><small>Ставка</small>${price(row.cost)}</div></div>
-   <ul><li><img class="art" src="rocket-rider.webp" alt=""><div>${row.out?'Забрано при '+times(row.out):'Ракета улетела'}</div>${price(row.payout)}</li></ul></li>`
+   <ul><li><img class="art" src="rocket-rider.webp" alt=""><div>${row.out?'Выиграл при '+times(row.out):'Ракета улетела'}</div>${price(row.payout)}</li></ul></li>`
  }
  function view(){
   return `<section class="ice-game rocket-game" aria-label="Ракета">
@@ -267,7 +267,7 @@ const rocketGame=(()=>{
    ui.key=key
    ui.root.dataset.phase=p
    ui.button.dataset.state=state
-   ui.label.textContent=locked?'В полёте':result?(t.out?'Забрано':'Ракета улетела'):''
+   ui.label.textContent=locked?'В полёте':result?(t.out?'Выиграл':'Ракета улетела'):''
    ui.root.dataset.result=result?(t.out?'won':'lost'):''
    if(t)ui.sky.style.setProperty('--places',String(Math.floor(t.bet)).length+2)
    ui.lastX=null

@@ -1087,14 +1087,14 @@ function home(){
   '<span class="daily-when">'+icon('history')+'<time>Раз в 24 часа</time></span>'+
   '<strong>Бесплатный<br>кейс</strong><span class="daily-cta">Открыть кейс</span></span>','daily-banner')+
   '<div class="grid home-offers">'+
-   homeTile('promo','Промокод','offers-arctic.webp?v=blue118','fund:promo','Ввести код')+
-   homeTile('upgrade','Апгрейд','offers-arctic.webp?v=blue118','tab:2','Улучшить подарок')+
+   homeTile('promo','Промокод','offers-arctic.webp?v=glow123','fund:promo','Ввести код')+
+   homeTile('upgrade','Апгрейд','offers-arctic.webp?v=glow123','tab:2','Улучшить подарок')+
    '<hr class="games-divider"><div class="grid home-games">'+
     homeTile('fishing','Рыбалка','arctic-fishing.webp')+
     homeTile('rocket','Ракета','arctic-rocket.webp?v=waves122')+
     homeTile('mines','Мины','arctic-mines.webp')+
-    homeTile('seal','Тюлень','arctic-seal.webp?v=waves122')+
-    homeTile('blackjack','Блэкджек','arctic-blackjack.webp')+
+    homeTile('seal','Тюлень','arctic-seal.webp?v=glow123')+
+    homeTile('blackjack','Блэкджек','arctic-blackjack.webp?v=glow123')+
     homeTile('pilot','Пилот','arctic-pilot.webp')+
    '</div>'+
   '</div>'

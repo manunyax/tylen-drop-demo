@@ -169,22 +169,24 @@ function createPilotScene(canvas){
   const wet=water?clamp((t-touch)/brake):0
   const base=Math.min(unit*.385,h*.438)
   const px=unit*.00545,stripSize=(plan?.runway??166)*px
-  const airborne=ease(height/48)
-  const size=base+(unit*.193-base)*airborne
+  // Pull the camera back once on departure. Keep this scale through touchdown.
+  const airborne=plan?ease((t-plan.roll)/820):0
+  const flightSize=unit*.193
+  const size=base+(flightSize-base)*airborne
   const x=Math.max(base*.62,w*.25)+unit*.063*ease(t/2180)
-  const angle=(p.pitch||0)*(plan&&!water&&t>touch-260?ease((touch-t)/260):1)
+  const angle=(p.pitch||0)*(plan&&!water&&t>touch-350?ease((touch-t)/350):1)
   // Track altitude with a soft camera. The plane and every object use the
   // same projection, so neither the framing nor the scale can steer a pickup.
-  const sea=h*.893
+  const sea=h*.858
   const deck=h*.807
   const climb=px*height
-  const range=deck-base*.331-h*.464
-  const scroll=climb-range*(1-Math.exp(-climb/range))
+  const range=deck-flightSize*.331-h*.416
+  const scroll=climb-range*Math.tanh(climb/range)
   const ground=deck+scroll
-  const y=ground-base*.331-climb+(water?(sea-deck)*ease(wet*3.2)+size*.93*ease(wet*1.36):0)
+  const y=ground-size*.331-climb+(water?(sea-deck)*ease(wet*3.2)+size*.93*ease(wet*1.36):0)
   const r=Math.max(13,Math.min(unit*.044,h*.063))
   const drawX=m=>x+(m-meters)*px
-  const drawY=a=>ground-base*.331-a*px+unit*.011
+  const drawY=a=>ground-flightSize*.331-a*px+unit*.011
   const camera=h*.405*(1-Math.exp(-scroll/h*2.7))
   scenery(time,meters,quiet||still,camera)
   island(x-meters*px-stripSize*.223,ground,stripSize,time)
@@ -217,7 +219,7 @@ function createPilotScene(canvas){
    const smoke=hits[i]?.symbol==='÷2'&&t-hits[i].at<850
    c.beginPath()
    for(let j=0;j<=18;j++){
-    const u=j/18,past=pilotFlight.sample(plan,t-u*660)
+    const u=j/18,past=pilotFlight.sample(plan,Math.max(plan.roll,t-u*660))
     const tx=drawX(past.meters)-size*.38,ty=drawY(past.height)-Math.sin(past.pitch)*size*.38
     if(smoke){
      const radius=size*(.047+.056*u)

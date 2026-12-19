@@ -1,7 +1,7 @@
 // The saved seed reproduces the same course after a reload or speed change.
 const pilotGame=(()=>{
  const {speeds,plan:flightPlan,sample:instruments,newSeed,elapsed,finishAt,change}=pilotFlight
- const pause=2500
+ const pause=1200
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
  const times=x=>'×'+fmt(x/100)
@@ -28,7 +28,8 @@ const pilotGame=(()=>{
   if(!validBet(s.bet)||!Number.isSafeInteger(s.anchor)||s.anchor>Date.now()+60000||
    !Number.isInteger(s.speed)||!speeds[s.speed]||!Number.isFinite(s.offset)||s.offset<0)return false
   if(s.route)return validRoute(s.route)&&typeof s.floats==='boolean'&&typeof s.water==='boolean'
-  return Number.isInteger(s.seed)&&s.seed>0&&s.seed<2147483647&&s.offset<=flightPlan(s.seed).end
+  return Number.isInteger(s.seed)&&s.seed>0&&s.seed<2147483647&&
+   [1,pilotFlight.version].includes(s.version??1)&&s.offset<=flightPlan(s.seed,s.version??1).end
  }
  function validHistory(row){
   if(row.tickets)return oldList(row.tickets)&&row.tickets.every(t=>t.out===0||oldX(t.out))&&
@@ -77,7 +78,7 @@ const pilotGame=(()=>{
   const s=round()
   if(!s||now<finishAt(s))return
   clearTimeout(timer)
-  const at=finishAt(s),{x,water}=flightPlan(s.seed)
+  const at=finishAt(s),{x,water}=flightPlan(s.seed,s.version??1)
   const {bet}=s,value=water?0:payout(bet,x)
   delete demoAccount.pilot
   demoAccount.balance=money(demoAccount.balance+value)
@@ -107,7 +108,7 @@ const pilotGame=(()=>{
   if(state()!=='bet'||round()||result)return
   const seed=newSeed()
   demoAccount.balance=money(demoAccount.balance-bet)
-  demoAccount.pilot={anchor:now,offset:motionPref.off?flightPlan(seed).end:0,speed,bet,seed}
+  demoAccount.pilot={anchor:now,offset:motionPref.off?flightPlan(seed).end:0,speed,bet,seed,version:pilotFlight.version}
   saveAccount(true)
   resume()
  }
@@ -228,7 +229,7 @@ const pilotGame=(()=>{
   const s=active(),end=demoMode&&result,source=s||end
   if(ui.source!==source){
    ui.source=source
-   ui.plan=source?flightPlan(source.seed):null
+   ui.plan=source?flightPlan(source.seed,source.version??1):null
   }
   const plan=ui.plan
   const p=plan?instruments(plan,s?elapsed(s,now):plan.end):{t:0,height:0,meters:0,index:-1,x:100}

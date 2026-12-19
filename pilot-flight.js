@@ -1,19 +1,20 @@
 // Pilot demo physics. Coordinates use metres and the same clock on every screen.
 // A seed fixes the scenery, not the landing. Only overlap changes the flight.
 const pilotFlight=(()=>{
- const step=20,roll=1500,rate=.064,runway=166,gravity=31
+ const step=20,roll=1500,rate=.064,runway=166,gravity=23
+ const version=2
  const speeds=[.5,1,5,10]
  const clamp=x=>Math.max(0,Math.min(1,x))
  const position=t=>rate*(t<roll?t*t/(2*roll):t-roll/2)
  const elapsed=(s,now)=>s.offset+Math.max(0,now-s.anchor)*speeds[s.speed]
- const finishAt=s=>s.anchor+Math.ceil((plan(s.seed).end-s.offset)/speeds[s.speed])
+ const finishAt=s=>s.anchor+Math.ceil((plan(s.seed,s.version??1).end-s.offset)/speeds[s.speed])
  const newSeed=()=>1+Math.floor(Math.random()*2147483646)
  function change(x,symbol){
   if(symbol==='÷2')return Math.max(1,Math.round(x/2))
   const n=Number(symbol.slice(1))
   return Math.min(25000,symbol[0]==='+'?x+100*n:x*n)
  }
- function field(seed){
+ function field(seed,legacy=false){
   // Generate the whole sky before the first physics step. The object generator
   // has no access to the current or future position of the aircraft.
   const rand=()=>((seed=seed*48271%2147483647)-1)/2147483646
@@ -31,17 +32,40 @@ const pilotFlight=(()=>{
     objects.push({meters:meters+rand()*6,height,symbol})
    }
   }
-  return {islands,objects,launch}
+  if(!legacy){
+   // Low passes over open water. Leave the runway and other items clear.
+   const low=objects.filter(o=>o.height<32)
+   for(let meters=152;meters<1900;meters+=32+rand()*12){
+    if(islands.some(m=>Math.abs(meters-m)<runway/2+8))continue
+    const height=2+rand()*7
+    if(low.some(o=>Math.abs(o.meters-meters)<30&&o.height-height<21))continue
+    const symbol=rand()<.5?'÷2':rand()<.75?'+1':'+2'
+    objects.push({meters,height,symbol})
+   }
+   objects.sort((a,b)=>a.meters-b.meters)
+  }
+  return {islands,objects,launch,legacy}
  }
- function simulate({islands,objects,launch}){
+ function simulate({islands,objects,launch,legacy=false}){
   const frames=[],hits=[]
-  let height=0,vy=0,pitch=0,x=100,cursor=0,t=0
+  const dt=step/1000
+  let height=0,vy=0,impulse=0,pitch=0,x=100,cursor=0,t=0
   for(;;t+=step){
    const meters=position(t)
    if(t>roll){
-    const dt=step/1000
-    if(t===roll+step)vy=launch
-    vy=Math.max(-54,vy-gravity*dt)
+    if(legacy){
+     // Preserve the original outcome for flights already underway at update.
+     if(t===roll+step)vy=launch
+     vy=Math.max(-54,vy-31*dt)
+    }else{
+     // Ease into a climb, then let air resistance turn the dive into a glide.
+     // Apply each impulse over several steps instead of reversing instantly.
+     if(t===roll+step)impulse=launch
+     const lift=impulse*(1-Math.exp(-dt/.115))
+     impulse-=lift
+     const drag=vy*Math.abs(vy)*(vy>0?.0021:.0108)
+     vy+=lift-(gravity+drag)*dt
+    }
     height+=vy*dt
     if(height<=0)break
     // Test the plane's silhouette in world space. A fast display or skipped
@@ -59,12 +83,19 @@ const pilotFlight=(()=>{
      hits.push({at:t,meters:item.meters,height:item.height,symbol:item.symbol,x})
      // Change vertical momentum only AFTER a collision. Uncollected objects
      // keep moving past the plane, including during a climb or a dive.
-     if(rocket)vy=Math.max(-54,Math.min(-16,vy*.55-40))
-     else vy=Math.min(Math.sqrt(2*gravity*Math.max(0,210-height)),Math.max(42,vy*.5+37))
+     if(legacy){
+      vy=rocket?Math.max(-54,Math.min(-16,vy*.55-40)):
+       Math.min(Math.sqrt(62*Math.max(0,210-height)),Math.max(42,vy*.5+37))
+     }else{
+      const climb=Math.min(56,Math.sqrt(2*gravity*Math.max(0,215-height)))
+      const speed=rocket?Math.max(-53,Math.min(-19,vy*.47-36)):
+       Math.min(climb,Math.max(39,vy*.46+34))
+      impulse=speed-vy
+     }
     }
    }
-   const target=t<=roll?-.24*clamp((t-roll+260)/260):-Math.atan(vy/105)*.55
-   pitch+=(target-pitch)*.17
+   const target=t<=roll?-.19*clamp((t-roll+290)/290):-Math.atan((vy+impulse*.44)/82)*.62
+   pitch+=(target-pitch)*.13
    frames.push({height,pitch,x})
   }
   const touch=t,stop=position(touch)
@@ -76,8 +107,8 @@ const pilotFlight=(()=>{
   return {frames,hits,objects,islands,water,x,roll,touch,end,runway,brake,stop}
  }
  let cached
- function plan(seed){
-  if(cached?.seed!==seed)cached={seed,...simulate(field(seed))}
+ function plan(seed,revision=version){
+  if(cached?.seed!==seed||cached.version!==revision)cached={seed,version:revision,...simulate(field(seed,revision===1))}
   return cached
  }
  function sample(plan,ms){
@@ -92,5 +123,5 @@ const pilotFlight=(()=>{
   const i=Math.floor(t/step),a=frames[i],b=frames[i+1],f=t/step-i
   return {t,meters:position(t),x:a.x,height:a.height+(b.height-a.height)*f,pitch:a.pitch+(b.pitch-a.pitch)*f}
  }
- return {speeds,plan,sample,newSeed,elapsed,finishAt,change}
+ return {speeds,plan,sample,newSeed,elapsed,finishAt,change,version}
 })()

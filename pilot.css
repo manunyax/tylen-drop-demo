@@ -29,9 +29,12 @@
  font:inherit;font-weight:700;font-size:16px;color:inherit;-webkit-text-fill-color:currentColor
 }
 .pilot-controls .ice-choices>span{display:inline}
-body main .pilot-controls button#launch-action[data-state=bet]{
- background:linear-gradient(175deg,#43caff66,transparent),#1064adcc;
- box-shadow:inset 0 1px 1px #a5f2ffb8,inset 0 0 0 1px #a0f4ff99,0 4px 14px #00205455
+/* Keep the expanded flight deck compact without scaling the controls or header. */
+@media(min-width:800px) and (min-height:580px){
+ body:has(#fullscreen[aria-pressed=true]) .ice-game.polar-game.pilot-game{
+  width:min(100%,clamp(920px,82vw,1210px),calc(100dvh + 360px));
+  height:min(100%,71dvh,680px);align-self:start
+ }
 }
 body main .pilot-controls button#launch-action:is([data-state=flying],[data-state=ended]){opacity:1;color:#e3faff}
 @container ice-desk (max-width:278px){

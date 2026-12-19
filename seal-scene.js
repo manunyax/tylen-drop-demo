@@ -1,6 +1,6 @@
 // The camera follows a string of separate floating platforms. The sprite
 // atlas contains standing, airborne, crouched and surprised poses.
-function createSealScene(canvas,target){
+function createSealScene(canvas,target,repaint){
  const ctx=canvas.getContext('2d',{alpha:false})
  const load=file=>{const img=new Image();img.src=file;return img}
  const sea=load('seal-sea.webp'),ice=load('seal-floe.webp'),pup=load('seal-poses.webp')
@@ -21,7 +21,12 @@ function createSealScene(canvas,target){
   ctx.setTransform(scale,0,0,scale,0,0)
   mark()
  }
- const observer=new ResizeObserver(resize)
+ // Resizing clears the canvas. Paint the new view and reposition the tap
+ // target before WebKit presents the frame, even when it throttles rAF.
+ const observer=new ResizeObserver(()=>{
+  resize()
+  repaint(performance.now())
+ })
  observer.observe(canvas)
  resize()
  function oval(x,y,rx,ry,fill){
@@ -37,7 +42,7 @@ function createSealScene(canvas,target){
   ctx.quadraticCurveTo(x-.1*r,y-.1*r,x,y-r*1.35)
   ctx.fillStyle='#edffff';ctx.fill()
  }
- function ocean(pan){
+ function ocean(pan,won){
   ctx.fillStyle='#0560aa';ctx.fillRect(0,0,w,h)
   if(sea.naturalWidth){
    const sw=Math.max(w*1.025,h*1.19)
@@ -51,7 +56,7 @@ function createSealScene(canvas,target){
    const x=w*(a.u+.021*Math.sin(a.a+t*.7))
    ctx.globalAlpha=.16+.55*s
    oval(x,y,(2+w*.024*z)*s,.3+z*.66,'#67dfff')
-   if(i%3===0&&s>.74)glint(x,y,(s-.74)*Math.min(23,w*.041))
+   if(!won&&i%3===0&&s>.74)glint(x,y,(s-.74)*Math.min(23,w*.041))
   }
   ctx.restore()
  }
@@ -107,48 +112,67 @@ function createSealScene(canvas,target){
    oval(0,0,s*.49,s*.132,'#ecfbff')
   }
  }
- // Engrave the digits on the snow. Only the strokes catch the lower rim light.
- function inscription(s,label,active,final){
+ // Rounded ice lettering. Lay out a single path per value so the outline and
+ // bevel join cleanly and the comma still has space on the smallest floes.
+ const glyphs={
+  '×':[9.4,'M0 2.8L4.4 7.2M0 7.2L4.4 2.8'],
+  ',':[5.9,'M1.5 9.2L.6 11.6'],
+  0:[11,'M3.3 0C-1.1 0-1.1 10 3.3 10S7.7 0 3.3 0Z'],
+  1:[7.8,'M0 2L2.9 0V10'],
+  2:[10.8,'M0 2.1C1.4-1.6 7.8-.2 6 3.8C5.4 5.3 1.2 7.6 0 10H6.5'],
+  3:[10.6,'M0 1.3C2-1 6-.2 6 2.3Q6 4.7 2.8 4.7C8.6 4.6 6.4 12.8 0 9'],
+  4:[11,'M4 0L0 6.7H7.2M5.5 3.1V10'],
+  5:[10.7,'M5.9 0H.6L0 4.7C3.6 2.8 6.4 4.3 6.4 7C6.4 10 2.9 10.9 0 9.2'],
+  6:[11,'M5.6 .5C2.4-1.3 0 1.7 0 5.9C0 11.9 6.6 10.6 6.6 7.2S1.5 3.3 0 6'],
+  7:[10.5,'M0 0H6.4L1.8 10'],
+  8:[11,'M3.3 4.7C-.6 4.7-.6 0 3.3 0S7.2 4.7 3.3 4.7C-1.1 4.7-1.1 10 3.3 10S7.7 4.7 3.3 4.7Z'],
+  9:[11,'M1 9.5C4.2 11.3 6.6 8.3 6.6 4.1C6.6-1.9 0-.6 0 2.8S5.1 6.7 6.6 4']
+ }
+ const lettering=new Map()
+ function inscription(s,label,active){
+  if(!lettering.has(label)){
+   const path=new Path2D()
+   let width=0
+   for(const c of '×'+label){
+    const [advance,d]=glyphs[c]
+    path.addPath(new Path2D(d),new DOMMatrix().translate(width,0))
+    width+=advance
+   }
+   lettering.set(label,{path,width})
+  }
+  const {path,width}=lettering.get(label)
+  const unit=Math.min(wide?3.5:2.25,s*.014,s*.82/width)
   ctx.save()
-  ctx.font='800 100px Inter, Arial, sans-serif'
-  const units=ctx.measureText(label).width/100+.56
-  const fs=Math.min(wide?37:24,Math.max(12,s*.164),s*.77/units)
-  ctx.translate(-fs*units/2,-s*.006)
-  const ink=ctx.createLinearGradient(0,-fs*.38,0,fs*.36)
-  ink.addColorStop(0,final?'#743708':active?'#03245c':'#123a6a')
-  ink.addColorStop(1,final?'#c06a04':active?'#0463b6':'#3174aa')
-  ctx.font='800 '+fs+'px Inter, Arial, sans-serif'
-  ctx.textAlign='left';ctx.textBaseline='alphabetic'
-  ctx.shadowColor='#fff';ctx.shadowOffsetY=fs*.064*scale
-  ctx.fillStyle=ink;ctx.fillText(label,fs*.56,fs*.335)
-  ctx.translate(fs*.235,-fs*.02)
-  ctx.strokeStyle=final?'#b26104':active?'#0668b2':'#286194'
-  ctx.lineWidth=fs*.116;ctx.lineCap='round'
-  const a=fs*.149
-  ctx.beginPath();ctx.moveTo(-a,-a);ctx.lineTo(a,a);ctx.moveTo(-a,a);ctx.lineTo(a,-a);ctx.stroke()
+  const span=unit*width
+  oval(0,s*.01,span*.54,s*.038,'#1765b12e')
+  ctx.scale(unit,unit)
+  ctx.transform(1,0,-.12,1,2.7-width/2,-11)
+  ctx.lineCap=ctx.lineJoin='round'
+  const layer=(size,color)=>{
+   ctx.lineWidth=size;ctx.strokeStyle=color;ctx.stroke(path)
+  }
+  ctx.translate(0,1.25)
+  layer(5.45,'#052b69')
+  ctx.translate(0,-1.25)
+  layer(5.45,'#06377a')
+  layer(3.55,active?'#e56b02':'#048bda')
+  ctx.translate(0,-.35)
+  const face=ctx.createLinearGradient(0,-1,0,11)
+  face.addColorStop(0,active?'#fffee0':'#fff')
+  face.addColorStop(.42,active?'#fff16a':'#f3ffff')
+  face.addColorStop(1,active?'#ffad18':'#63e4ff')
+  layer(2.95,face)
   ctx.restore()
  }
- function floe(b,index,label,active,final){
+ function floe(b,index,label,active,won=false){
   const {x,y,width:s,bob}=b
   wake(b,active)
   ctx.save();ctx.translate(x,y)
   ctx.rotate(bob*.012)
   slab(s,index%2)
-  if(label){
-   inscription(s,label,active,final)
-   if(active){
-    ctx.save()
-    ctx.translate(0,-s*.205+Math.sin(t*3)*s*.016)
-    ctx.lineJoin='round';ctx.lineCap='round'
-    ctx.strokeStyle='#003f9c';ctx.lineWidth=s*.054
-    ctx.beginPath();ctx.moveTo(-s*.055,-s*.036);ctx.lineTo(0,0);ctx.lineTo(s*.055,-s*.036);ctx.stroke()
-    ctx.lineWidth=s*.029;ctx.strokeStyle=final?'#ffeb89':'#f2ffff'
-    ctx.shadowColor='#63faff';ctx.shadowBlur=6;ctx.stroke()
-    ctx.restore()
-   }
-  }
+  if(label)inscription(s,label,active)
   const pulse=Math.max(0,Math.cos(index*1.6+t*2.5))
-  if(pulse>.28)glint(s*(index%2 ? .404 : -.404),s*.03,s*.036*pulse)
+  if(!won&&pulse>.28)glint(s*(index%2 ? .404 : -.404),s*.03,s*.036*pulse)
   ctx.restore()
  }
  // Split the actual ice texture along a jagged fracture, then let the halves
@@ -175,10 +199,11 @@ function createSealScene(canvas,target){
   }
   ctx.restore()
  }
+ const sealHeight=()=>Math.min(h*(wide ? .415 : .321),w*(wide ? .288 : .405))
  function traveler(b,pose,dir,angle,lift=0,under=0){
   if(!pup.naturalWidth)return
   const [sx,sy,sw,sh]=poses[pose]
-  const height=Math.min(h*(wide ? .415 : .321),w*(wide ? .288 : .405))
+  const height=sealHeight()
   const width=height*(pose===1?(wide ? .92 : 1.04):pose===2?1.02:.918),size=width*sh/sw
   ctx.save();ctx.translate(b.x,b.y)
   if(under){
@@ -220,16 +245,39 @@ function createSealScene(canvas,target){
   }
   ctx.restore()
  }
- function celebrate(b,age){
-  if(still||age>1700)return
-  const q=clamp(age/1700)
-  ctx.save()
-  ctx.globalAlpha=Math.min(1,(1-q)*2)
-  for(const a of spray.slice(0,24)){
-   const r=(.17+q*.69)*b.width
-   glint(b.x+Math.cos(a.a)*r,b.y-b.width*.35+Math.sin(a.a)*r+q*q*34,(1+a.z)*b.width*.023)
+ // Start low, spring up with the flippers raised, then settle on the belly.
+ // The longer hop uses the rear flippers as its pivot, keeping them over the
+ // contact shadow as the floe drifts into the centre of the frame.
+ function celebrate(b,steps,age){
+  const dir=steps%2?-1:1
+  const glide=still||reduced?0:smooth(age/860)
+  b.x=mix(b.x,w*.5,glide)
+  const first=clamp((age-175)/660),second=clamp((age-985)/390)
+  const big=4*first*(1-first),small=reduced?0:4*second*(1-second)
+  const weight=age-835,settle=age-1375
+  const dip=ms=>ms>0&&ms<280?Math.sin(tau*ms/280)*(1-ms/280):0
+  b.y+=b.width*(dip(weight)*.048+(reduced?0:dip(settle)*.029))
+  floe(b,steps,'',false,true)
+  function ripple(ms){
+   if(ms<=0||ms>=590)return
+   const q=ms/590
+   ring(b.x,b.y+b.width*.11,b.width*(.48+.38*q),.83*(1-q),q*.4)
   }
-  ctx.restore()
+  ripple(weight)
+  if(!reduced)ripple(settle)
+  const air=big+.46*small
+  oval(b.x,b.y+b.width*.025,b.width*(.285-.13*air),b.width*.051,'rgba(4,66,135,'+(.28-.19*air)+')')
+  if(big){
+   const tilt=-.45-.18*big+.18*(first-.5)
+   const pivot=sealHeight()*(wide ? .92:1.04)*.32
+   const p={x:b.x+dir*pivot*Math.cos(tilt),y:b.y+pivot*Math.sin(tilt)}
+   const lift=Math.min(b.width*.39,h*(wide ? .078:.139))*(reduced ? .57:1)
+   traveler(p,1,dir,tilt,big*lift)
+  }else if(small){
+   traveler(b,0,dir,.12*Math.sin(second*tau),small*b.width*.122)
+  }else{
+   traveler(b,2,dir,still?0:Math.sin(t*3)*.022)
+  }
  }
  function draw(stamp,level,steps,route,shot,result,quiet,reduceMotion){
   const key=[level,steps,result?.at,shot?.at,shot?.landed,shot?.done].join('/')
@@ -246,7 +294,7 @@ function createSealScene(canvas,target){
   const broken=landed&&!shot.safe
   const base=spot(from,-pan),dest=spot(from+1,1-pan)
   const since=still?2000:Math.max(0,age-580)
-  ocean(reduced?0:pos)
+  ocean(reduced?0:pos,result?.won)
   const facing=from%2===0?1:-1
   const hit=spot(steps+1,1)
   const id=[steps,w,h].join()
@@ -255,17 +303,26 @@ function createSealScene(canvas,target){
    target.style.width=hit.width+'px';target.style.height=Math.max(44,hit.width*.5)+'px'
    locationKey=id
   }
-  for(let i=Math.min(route.length-1,from+4);i>=from;i--){
+  // An automatic win still has 240 ms of landing and camera motion to finish.
+  const won=result?.won&&!shot
+  const winAge=won?Math.max(0,stamp-result.at-(steps===route.length-1?240:0)):0
+  const trail=won&&still?0:1-smooth(winAge/335)
+  const nearest=won?from+1:from
+  for(let i=Math.min(route.length-1,from+4);trail>0&&i>=nearest;i--){
    const z=i-pos
    const b=spot(i,z)
    if(i===from+1&&broken){fracture(b,since);continue}
    if(i===from+1&&landed&&!quiet)b.y+=Math.sin(pi*clamp(since/220))*b.width*.043
    ctx.save()
-   ctx.globalAlpha=clamp(1+z)*clamp(4-z)*(z>2?1-.19*(z-2):1)
+   ctx.globalAlpha=trail*clamp(1+z)*clamp(4-z)*(z>2?1-.19*(z-2):1)
    const ahead=i>from+Number(!!shot)
    const label=ahead?(route[i]/100).toFixed(2).replace('.',','):''
-   floe(b,i,label,!!label&&i===steps+1&&!shot&&!result,i===route.length-1)
+   floe(b,i,label,!!label&&i===steps+1&&!shot&&!result,result?.won)
    ctx.restore()
+  }
+  if(won){
+   celebrate(base,steps,still?2500:winAge)
+   return
   }
   if(broken){
    const under=.57*smooth(since/355)+.31*Math.sin(pi*clamp(since/610))+.018*Math.sin(t*4)
@@ -290,7 +347,6 @@ function createSealScene(canvas,target){
    oval(b.x,b.y+b.width*.025,b.width*.285,b.width*.051,'#04428745')
    traveler(b,isLow?2:0,dir,Math.sin(t*2.2)*.028)
    if(landed)splash(b,since,false)
-   if(result?.won)celebrate(b,stamp-result.at)
   }
  }
  return {draw,destroy(){observer.disconnect();for(const a of [sea,ice,pup])a.onload=null}}

@@ -20,6 +20,7 @@ const minesGame=(()=>{
   return !!r&&validBet(r.bet)&&indices(r.mines)&&r.mines.length>0&&r.mines.length<size&&
    indices(r.hits)&&r.hits.length<size-r.mines.length&&new Set([...r.mines,...r.hits]).size===r.mines.length+r.hits.length
  }
+ // Keep the stored fish count compatible with earlier demo history.
  function validHistory(row){
   return Number.isInteger(row.count)&&row.count>=1&&row.count<size&&Number.isInteger(row.fish)&&
    row.fish>=0&&row.fish<=size-row.count&&Number.isFinite(row.payout)&&row.payout>=0
@@ -27,7 +28,7 @@ const minesGame=(()=>{
  function history(row,time,price){
   return `<li><div class="history-case"><img src="arctic-mines.webp" alt=""><div>Мины<time>${time.format(row.at)}</time></div>
    <div class="history-price"><small>Ставка</small>${price(row.cost)}</div></div>
-   <ul><li>${sprite(row.payout?'fish':'bomb')}<div>${row.payout?'Выигрыш':'Мина'}<small>Рыбок — ${row.fish} · Мин — ${row.count}</small></div>${price(row.payout)}</li></ul></li>`
+   <ul><li>${sprite(row.payout?'seal':'bomb')}<div>${row.payout?'Выигрыш':'Мина'}<small>Тюленей — ${row.fish} · Мин — ${row.count}</small></div>${price(row.payout)}</li></ul></li>`
  }
  function view(){
   const r=round()
@@ -45,7 +46,7 @@ const minesGame=(()=>{
      ${Array.from({length:size},(_,i)=>`<button class="ice-cell" data-act="ice:${i}" disabled>${sprite('floe')}</button>`).join('')}
     </div>
     <div class="ice-score">
-     <span>${sprite('fish')}<b id="ice-fish"></b></span>
+     <span>${sprite('seal')}<b id="ice-seals"></b></span>
      <strong id="ice-outcome" role="status"></strong>
      <span><b id="ice-count"></b>${sprite('bomb')}</span>
     </div>
@@ -87,12 +88,12 @@ const minesGame=(()=>{
   const cells=$('.ice-field').children
   for(let i=0;i<size;i++){
    const cell=cells[i], found=r?.hits.includes(i), mine=r?.mines.includes(i)
-   const kind=found||result?(mine?'bomb':'fish'):'floe'
+   const kind=found||result?(mine?'bomb':'seal'):'floe'
    const played=found||result?.lostAt===i
    cell.disabled=!active||found
    cell.classList.toggle('unpicked',!!result&&!played)
    cell.classList.toggle('hit-mine',result?.lostAt===i)
-   cell.setAttribute('aria-label',`${kind==='bomb'?'Мина':kind==='fish'?'Рыбка':'Льдинка'} ${i+1}`)
+   cell.setAttribute('aria-label',`${kind==='bomb'?'Мина':kind==='seal'?'Тюлень':'Льдинка'} ${i+1}`)
    if(!cell.firstChild.classList.contains(kind)){
     cell.innerHTML=sprite(kind)
     if(i===last)cell.firstChild.classList.add('surfaced')
@@ -106,8 +107,8 @@ const minesGame=(()=>{
   const playedCount=result?.mines.length??count
   const score=$('#ice-outcome')
   $('.ice-preview .ice-caption').textContent=result?'В следующей игре':'Следующие шаги'
-  $('#ice-fish').textContent=hits+' / '+(size-playedCount)
-  $('#ice-fish').setAttribute('aria-label','Поймано рыбок '+hits+' из '+(size-playedCount))
+  $('#ice-seals').textContent=hits+' / '+(size-playedCount)
+  $('#ice-seals').setAttribute('aria-label','Найдено тюленей '+hits+' из '+(size-playedCount))
   $('#ice-count').setAttribute('aria-label','Мин на поле '+playedCount)
   $('#ice-count').textContent=playedCount
   score.className=result?(result.payout?'win':'loss'):''
@@ -120,7 +121,7 @@ const minesGame=(()=>{
   const start=r?hits:0
   $('#ice-steps').innerHTML=Array.from({length:Math.min(3,size-count-start)},(_,i)=>{
    const step=start+i+1
-   return `<div><span>${sprite('fish')}${step}</span><b>${times(multiplier(count,step))}</b><strong>${validBet(amount)?fmt(payout(amount,count,step))+' GRAM':'—'}</strong></div>`
+   return `<div><span>${sprite('seal')}${step}</span><b>${times(multiplier(count,step))}</b><strong>${validBet(amount)?fmt(payout(amount,count,step))+' GRAM':'—'}</strong></div>`
   }).join('')
   const action=$('.ice-action'), hint=$('.ice-hint')
   const stake=$('#ice-bet')
@@ -139,7 +140,7 @@ const minesGame=(()=>{
   }else if(r){
    action.disabled=!hits
    action.innerHTML=hits?'Забрать '+value(payout(amount,count,hits)):'Выбери льдинку'
-   hint.innerHTML='Следующая рыбка · <b>'+fmt(payout(amount,count,hits+1))+' GRAM</b>'
+   hint.innerHTML='Следующий тюлень · <b>'+fmt(payout(amount,count,hits+1))+' GRAM</b>'
   }else if(!validBet(amount)||!enough()){
    action.disabled=true
    action.textContent=!validBet(amount)?'Введи ставку от 0,01 GRAM':'Недостаточно GRAM'
@@ -203,8 +204,8 @@ const minesGame=(()=>{
  function rules(){
   popup('Как играть в «Мины»',`<div class="ice-rules">
    <p>${sprite('floe')}<span>Выбери ставку и количество мин на поле 5 × 5. Нажми «Начать игру» и открой льдинку.</span></p>
-   <p>${sprite('fish')}<span>Каждая рыбка увеличивает выигрыш. Можешь забрать его сразу или открыть ещё одну льдинку.</span></p>
-   <p>${sprite('bomb')}<span>Подорвался на мине — ставка сгорает. Если найдёшь всех рыбок, выигрыш зачислится автоматически.</span></p>
+   <p>${sprite('seal')}<span>Каждый найденный тюлень увеличивает выигрыш. Можешь забрать его сразу или открыть ещё одну льдинку.</span></p>
+   <p>${sprite('bomb')}<span>Подорвался на мине — ставка сгорает. Если найдёшь всех тюленей, выигрыш зачислится автоматически.</span></p>
    <small>Демо-режим. Ставки и коэффициенты тестовые. Раунд сохраняется в этой вкладке.</small>
    ${btn('ice:close','Понятно','primary')}</div>`)
  }

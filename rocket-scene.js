@@ -149,7 +149,8 @@ function createRocketScene(canvas,resultDuration){
  function draw(stamp,phase,elapsed,after,still,quiet){
   if(!w||!h||still&&!dirty&&phase===last)return
   dirty=false;last=still?phase:''
-  // System reduced motion keeps the pilot alive without sweeping the scenery.
+  // Reduced motion softens the idle effects and holds the planet steady.
+  // The flight, exit and moving stars use the same timeline on every screen.
   const t=still?0:stamp/(quiet?1450:1000)
   const flight=phase!=='ready',gone=phase==='gone'
   // Elapsed includes the result screen. Only returning to ready stops
@@ -159,13 +160,13 @@ function createRocketScene(canvas,resultDuration){
   const rush=still?0:clamp(after/540)
   const speed=still?0:rise*.86+Math.sin(pi*rush)*1.5
   const distance=still?0:seconds*.65+rise*.35+rush*.45
-  sky(t,quiet?seconds*.14:distance,quiet?0:speed,quiet)
+  sky(t,distance,speed,quiet)
   // Idle hover, lift-off, level flight, then a short acceleration out of frame.
   const rock=still?0:Math.sin(t*2.05)*(quiet ? .53 : 1)
   const size=Math.min(w*.56,h*.55)*(1-.17*rise)
-  const x=w*(.48+(quiet ? .092 : .17)*rise+Math.sin(t*1.54)*.018+(quiet?0:rush*rush*.66))
-  const y=h*(.60-.073*rise+.019*rock-(quiet?0:.49*rush*rush))
-  const tilt=still?0:.052*rock+.17*rise-(quiet?0:.28*rush)
+  const x=w*(.48+.17*rise+Math.sin(t*1.54)*.018+rush*rush*.66)
+  const y=h*(.60-.073*rise+.019*rock-.49*rush*rush)
+  const tilt=still?0:.052*rock+.17*rise-.28*rush
   if(flight&&(!gone||after<1050)&&!still){
    const nx=x-size*(.23*Math.cos(tilt)+.335*Math.sin(tilt))
    const ny=y+size*(.335*Math.cos(tilt)-.23*Math.sin(tilt))
@@ -180,13 +181,8 @@ function createRocketScene(canvas,resultDuration){
    ctx.lineWidth=w*.005;ctx.strokeStyle='#defeff';ctx.stroke()
    ctx.restore()
   }
-  if(!gone||rush<1&&!still){
-   ctx.save()
-   if(quiet)ctx.globalAlpha=1-rush
-   rider(t,x,y,size,tilt,.25+.75*rise)
-   ctx.restore()
-  }
-  if(gone&&!still&&!quiet){
+  if(!gone||rush<1&&!still)rider(t,x,y,size,tilt,.25+.75*rise)
+  if(gone&&!still){
    const age=clamp(after/resultDuration)
    ctx.save()
    ctx.globalCompositeOperation='lighter'

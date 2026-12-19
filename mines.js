@@ -116,7 +116,7 @@ const minesGame=(()=>{
   $('#ice-count').textContent=playedCount
   score.className=result?(result.payout?'win':'loss'):''
   if(result){
-   score.textContent=result.payout?fmt(result.payout):'−'+fmt(result.bet)
+   score.textContent=result.payout?'+'+fmt(result.payout):'−'+fmt(result.bet)
    score.setAttribute('aria-label',(result.payout?'Выигрыш ':'Проигрыш ')+fmt(result.payout||result.bet)+' GRAM')
   }else{
    score.removeAttribute('aria-label')

@@ -1,0 +1,104 @@
+/* Keep the airplane, scale and both cash-out buttons in the same viewport. */
+.pilot-game .orbit{background:#0b4196}
+.pilot-game .orbit-readout,.pilot-game[data-phase=ready] .orbit-readout{top:6%;gap:3px}
+.pilot-game #orbit-x{
+ font-size:clamp(28px,min(12.5cqh,15cqw),76px);
+ letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.04
+}
+.pilot-game .orbit-payout,.pilot-game .orbit-receipt{
+ width:98%;bottom:3.5%;font-size:clamp(14px,min(5.5cqh,5.35cqw),30px);
+ text-shadow:0 2px 4px #001034,0 1px 9px #001544
+}
+.pilot-game .orbit-receipt{font-weight:820}
+.pilot-game[data-result=partial] :is(#orbit-x,.orbit-receipt){color:#ffe49e;text-shadow:0 2px 4px #07143a,0 0 16px #fcbd56}
+.pilot-bets,.air-collect:not([hidden]){
+ display:grid;grid-template-columns:repeat(var(--ticket-count,1),minmax(0,1fr));gap:7px
+}
+.pilot-game[data-count="2"]{--ticket-count:2}
+.pilot-ticket:not([hidden]){display:grid;min-width:0;gap:9px}
+.pilot-ticket input{
+ appearance:none;outline:0;border:0;border-radius:0;padding:6px 0;
+ background:none;width:100%;min-width:0;font:inherit;font-weight:700;font-size:16px;
+ color:inherit;-webkit-text-fill-color:currentColor
+}
+.pilot-auto{
+ display:flex;align-items:center;gap:3px;min-height:42px;padding:3px;
+ border-radius:24px;background:var(--sheen),#0115369e;box-shadow:var(--rim),inset 0 0 0 1px #bdeaff4a;
+ -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)
+}
+body main .pilot-game .pilot-auto button{
+ display:flex;justify-content:center;align-items:center;gap:6px;height:36px;
+ font-size:13px;font-weight:670;padding:0;line-height:1;
+ background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none
+}
+body main .pilot-auto button.air-toggle{padding:0 2px 0 6px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+body main .pilot-auto button.air-toggle[data-act]::after,
+body main .pilot-controls .ice-track button[data-act]::after{content:none}
+body main .pilot-controls .pilot-auto button:not(.air-toggle){flex:1;background:var(--sheen),#ffffff0d;min-width:33px}
+body main .pilot-controls .pilot-auto button[aria-pressed=true]{background:var(--sheen),#7fbaff3d;box-shadow:var(--rim),inset 0 0 0 1px #e6f9ff75}
+.pilot-auto label{display:flex;align-items:center;justify-content:center;min-width:0;flex:1.4;color:#cde4ff;gap:2px}
+.pilot-auto .air-target{max-width:48px}
+.pilot-auto:has(.on) label{color:white}
+.pilot-auto label:focus-within{box-shadow:0 0 0 1px #deffff7d;border-radius:24px}
+.pilot-auto label:has([aria-invalid=true]){color:#ffabb2}
+.pilot-game .ice-stakes label:has(input[aria-invalid=true]){color:#ffabb2}
+.pilot-game .pilot-ticket .ice-stakes{margin:0}
+.pilot-game[data-count="2"] :is(.air-long,.ice-stakes label span),
+body main .pilot-game[data-count="2"] .pilot-ticket :is([data-act^="air:plus"],[data-act^="air:max"],[data-act^="air:set"]){display:none}
+.pilot-game[data-count="2"] .ice-stakes label{padding-inline:7px 0;gap:4px}
+.pilot-game[data-count="2"] .pilot-auto{padding-inline:5px}
+.pilot-game[data-count="2"] .pilot-auto label{flex:1}
+.pilot-game[data-count="2"] .air-target{max-width:50px}
+body main .pilot-game[data-count="2"] .pilot-ticket .ice-stakes button{min-width:33px}
+.pilot-game .pilot-ticket :is(input,button):disabled{opacity:.82}
+body main .pilot-game .pilot-controls .air-collect button{
+ margin:0;min-height:48px;padding:4px;line-height:1.05;gap:3px;flex-direction:column;
+ color:#f0fbff;background:var(--sheen),#092953d9;box-shadow:var(--rim),inset 0 0 0 1px #c5eeff99
+}
+.air-collect b{font-size:15px}
+.air-collect small{font-weight:670;font-size:13px;color:#b8f5ff;line-height:1.1}
+body main .pilot-game .air-collect button:disabled{opacity:.8;background:#143956b0;color:#afffe9}
+.pilot-game .pilot-controls [hidden]{display:none!important}
+.pilot-game .launch-note{text-align:center}
+.pilot-game :focus-visible{outline:2px solid #bcf6ff;outline-offset:1px}
+.pilot-game input:focus-visible{outline:none}
+@container ice-desk (max-width:364px){
+ .pilot-game[data-count="2"] .ice-stakes label:has(.ice-long) svg{display:none}
+}
+@container ice-desk (max-width:340px){
+ .pilot-bets,.air-collect:not([hidden]){gap:5px}
+ .pilot-auto{gap:1px}
+ body main .pilot-game .pilot-auto button.air-toggle{gap:4px;font-size:12px;padding:0 1px 0 3px}
+ body main .pilot-game .pilot-auto button:not(.air-toggle){min-width:28px}
+ .pilot-auto .switch{--travel:10px;width:30px}
+ .pilot-game[data-count="2"] .pilot-ticket .ice-stakes{gap:2px}
+ body main .pilot-game[data-count="2"] .pilot-ticket .ice-stakes button{min-width:29px;font-size:13px}
+ .pilot-game[data-count="2"] .ice-stakes label svg{display:none}
+}
+@container ice-desk (max-width:295px){
+ .pilot-controls .air-long{display:none}
+ .pilot-game[data-count="2"] .air-toggle span:nth-child(2){display:none}
+ body main .pilot-game[data-count="2"] .pilot-ticket [data-act^="air:half"],
+ body main .pilot-game .pilot-ticket :is([data-act^="air:plus"],[data-act^="air:set500"]){display:none}
+ .pilot-controls .pilot-auto label{min-width:60px}
+ .pilot-game .pilot-controls #launch-action span{font-size:12px;padding-left:4px;max-width:62%}
+}
+@container ice-window (max-height:610px){
+ .pilot-ticket:not([hidden]){gap:6px}
+ .pilot-auto{min-height:35px}
+ body main .pilot-game .pilot-auto button,
+ body main .pilot-game .ice-choices button,
+ body main .pilot-game .ice-stakes button{height:30px}
+ .pilot-ticket input{padding:4px 0}
+ .pilot-game .orbit-readout,.pilot-game[data-phase=ready] .orbit-readout{top:4%}
+}
+@container ice-window (max-height:490px){
+ .pilot-game .launch-note{display:none}
+ .pilot-game .orbit-payout,.pilot-game .orbit-receipt{bottom:1.4%}
+}
+@media(min-width:800px) and (min-height:580px){
+ body:has(#fullscreen[aria-pressed=true]) .pilot-game .launch-caption small{font-size:12px;color:#bedbff}
+ body:has(#fullscreen[aria-pressed=true]) .pilot-game #orbit-x{font-size:clamp(44px,min(13cqh,15cqw),86px)}
+ body:has(#fullscreen[aria-pressed=true]) .pilot-game .pilot-ticket .ice-stakes{margin:0}
+ body:has(#fullscreen[aria-pressed=true]) .pilot-game .pilot-ticket{gap:14px}
+}

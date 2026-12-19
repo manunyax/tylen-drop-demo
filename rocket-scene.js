@@ -1,6 +1,6 @@
 // The planet, stars, exhaust, pilot, and light from the cabin move independently.
 // Coordinates on the rider are fractions of the original square sprite.
-function createRocketScene(canvas,resultDuration){
+function createRocketScene(canvas){
  const ctx=canvas.getContext('2d',{alpha:false})
  const planet=new Image(),pilot=new Image()
  planet.src='rocket-orbit.webp'
@@ -182,17 +182,6 @@ function createRocketScene(canvas,resultDuration){
    ctx.restore()
   }
   if(!gone||rush<1&&!still)rider(t,x,y,size,tilt,.25+.75*rise)
-  if(gone&&!still){
-   const age=clamp(after/resultDuration)
-   ctx.save()
-   ctx.globalCompositeOperation='lighter'
-   ctx.globalAlpha=(1-age)*Math.sin(clamp(after/340)*pi/2)
-   for(const a of sparks){
-    const r=(.04+.41*age*(2-age))*w*a.z,angle=a.x*pi*2
-    gleam(w*.7+Math.cos(angle)*r,h*.52+Math.sin(angle)*r+h*age*age*.52,w*.012*a.z)
-   }
-   ctx.restore()
-  }
  }
  return {draw,destroy(){observer.disconnect();pilot.onload=planet.onload=null}}
 }

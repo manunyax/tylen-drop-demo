@@ -107,33 +107,24 @@ function createSealScene(canvas,target){
    oval(0,0,s*.49,s*.132,'#ecfbff')
   }
  }
- // Set the number into a blue recess, with a smaller, separately aligned ×.
+ // Engrave the digits on the snow. Only the strokes catch the lower rim light.
  function inscription(s,label,active,final){
-  let fs=Math.min(wide?33:22,Math.max(11,s*.148))
-  ctx.font='750 '+fs+'px Inter, Arial, sans-serif'
-  const units=ctx.measureText(label).width/fs
-  fs=Math.min(fs,s*.86/(units+1.55))
-  const width=fs*(units+1.55),r=fs*.715,d=width/2-r
   ctx.save()
-  ctx.translate(0,-s*.026)
-  const ink=ctx.createLinearGradient(0,-r,0,r)
-  ink.addColorStop(0,active?'#1272b8':'#346b9d')
-  ink.addColorStop(1,active?'#05275c':'#103968')
-  ctx.beginPath()
-  ctx.arc(d,0,r,-pi/2,pi/2);ctx.arc(-d,0,r,pi/2,pi*1.5);ctx.closePath()
-  ctx.shadowColor='#06366b63';ctx.shadowBlur=fs*.16*scale;ctx.shadowOffsetY=fs*.07*scale
-  ctx.fillStyle=ink;ctx.fill()
-  ctx.shadowColor='transparent'
-  ctx.lineWidth=Math.max(.85,fs*.069)
-  ctx.strokeStyle=final?'#ffe898':active?'#86f9ff':'#ddf8ff'
-  ctx.stroke()
-  ctx.font='750 '+fs+'px Inter, Arial, sans-serif'
+  ctx.font='800 100px Inter, Arial, sans-serif'
+  const units=ctx.measureText(label).width/100+.56
+  const fs=Math.min(wide?37:24,Math.max(12,s*.164),s*.77/units)
+  ctx.translate(-fs*units/2,-s*.006)
+  const ink=ctx.createLinearGradient(0,-fs*.38,0,fs*.36)
+  ink.addColorStop(0,final?'#743708':active?'#03245c':'#123a6a')
+  ink.addColorStop(1,final?'#c06a04':active?'#0463b6':'#3174aa')
+  ctx.font='800 '+fs+'px Inter, Arial, sans-serif'
   ctx.textAlign='left';ctx.textBaseline='alphabetic'
-  ctx.fillStyle=final?'#fff1b7':'#f6fcff'
-  ctx.fillText(label,-width/2+fs*1.09,fs*.345)
-  ctx.translate(-width/2+fs*.735,-fs*.01)
-  ctx.strokeStyle=final?'#ffd66a':'#94ecff';ctx.lineWidth=fs*.12;ctx.lineCap='round'
-  const a=fs*.16
+  ctx.shadowColor='#fff';ctx.shadowOffsetY=fs*.064*scale
+  ctx.fillStyle=ink;ctx.fillText(label,fs*.56,fs*.335)
+  ctx.translate(fs*.235,-fs*.02)
+  ctx.strokeStyle=final?'#b26104':active?'#0668b2':'#286194'
+  ctx.lineWidth=fs*.116;ctx.lineCap='round'
+  const a=fs*.149
   ctx.beginPath();ctx.moveTo(-a,-a);ctx.lineTo(a,a);ctx.moveTo(-a,a);ctx.lineTo(a,-a);ctx.stroke()
   ctx.restore()
  }

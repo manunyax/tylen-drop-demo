@@ -8,11 +8,8 @@
 .seal-game #orbit-phase,.seal-game #orbit-x{text-shadow:0 2px 6px #00133cb3,0 0 17px #06335fc4}
 .seal-game #orbit-x{font-size:clamp(28px,11cqh,min(13.5cqw,52px));letter-spacing:-.035em}
 .seal-game #orbit-x.long-multiplier{max-width:100%;font-size:min(11cqh,11.3cqw,52px)}
-.seal-game[data-result=won] :is(#orbit-x,.orbit-receipt){
- color:var(--result-ink);text-shadow:0 2px 5px #001840,var(--result-glow)
-}
 .seal-game .orbit-payout,.seal-game .orbit-receipt{
- width:min(92%,calc(7.7em + var(--places,3)*.65em));bottom:4%;background-color:#00194055
+ width:min(92%,calc(7.7em + var(--places,3)*.65em));bottom:4%
 }
 .crossing-count,.crossing-chance{
  position:absolute;z-index:1;top:6%;padding:5px 9px;border-radius:22px;

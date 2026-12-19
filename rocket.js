@@ -235,8 +235,8 @@ const rocketGame=(()=>{
  }
  function actionState(){
   if(pending())return 'take'
-  if(!demoMode&&demoAccount.balance>=minBet)return 'demo'
-  if(!demoMode||demoAccount.balance<minBet)return 'fund'
+  if(account().balance<minBet)return 'fund'
+  if(!demoMode)return demoAccount.balance>=minBet?'demo':'fund'
   if(!validBet(bet))return 'amount'
   if(bet>demoAccount.balance)return 'short'
   if(automatic&&!validTarget(target))return 'target'

@@ -154,8 +154,8 @@ const sealGame=(()=>{
  }
  function state(){
   if(current())return 'jump'
-  if(!demoMode&&(demoAccount.crossing||demoAccount.balance>=1))return 'demo'
-  if(!demoMode||demoAccount.balance<1)return 'fund'
+  if(account().balance<1)return 'fund'
+  if(!demoMode)return demoAccount.crossing||demoAccount.balance>=1?'demo':'fund'
   if(!validBet(bet))return 'invalid'
   if(bet>demoAccount.balance)return 'short'
   return 'start'

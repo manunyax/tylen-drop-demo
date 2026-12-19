@@ -1,0 +1,126 @@
+/* Arctic felt and the two inlaid rails stay in place throughout the deal. */
+.bj-table{
+ background:
+  repeating-linear-gradient(45deg,#75caff06 0 1px,transparent 1px 4px),
+  repeating-linear-gradient(-45deg,#75caff06 0 1px,transparent 1px 4px),
+  radial-gradient(ellipse at 50% 43%,#167ba5 0,#094376 48%,#03133c 95%);
+ color:#f1fcff;isolation:isolate
+}
+.bj-table::before,.bj-table::after{
+ content:"";position:absolute;inset:2.5% 3%;border:1px solid #82e1ff66;
+ border-radius:17px 17px 48% 48% / 17px 17px 22% 22%;pointer-events:none;
+ box-shadow:0 0 0 3px #01184051,0 0 0 4px #aeeaff26,inset 0 0 22px #00234e7d
+}
+.bj-table::after{
+ inset:6% -12% 9%;border:0;border-bottom:1px solid #8adfff40;
+ border-radius:50%;box-shadow:0 6px 0 -5px #93e8ff40;z-index:-1
+}
+.bj-intro,.bj-layout{position:absolute;inset:0;display:grid;justify-items:center;align-items:center}
+.bj-intro{--w:min(26.5cqw,31cqh);align-content:center;gap:min(11cqh,10cqw);padding-top:2cqh}
+.bj-fan{display:flex;justify-content:center;align-items:center}
+.bj-fan .bj-card{transform-origin:50% 120%;margin:0 calc(var(--w)*-.22)}
+.bj-fan .bj-card:nth-child(1){transform:translateY(7%) rotate(-18deg)}
+.bj-fan .bj-card:nth-child(2){transform:rotate(-6deg)}
+.bj-fan .bj-card:nth-child(3){transform:rotate(6deg)}
+.bj-fan .bj-card:nth-child(4){transform:translateY(7%) rotate(18deg)}
+.bj-odds{
+ font-size:clamp(11px,min(3.7cqw,4.2cqh),19px);font-weight:550;line-height:1.55;
+ text-align:center;color:#c0e8ff;text-shadow:0 1px 4px #00133e
+}
+.bj-odds strong{display:block;color:#ffeba9;font-weight:780;font-size:1.31em;letter-spacing:-.03em}
+.bj-layout{grid-template-rows:43% 14% 43%;padding:2cqh 0}
+.bj-hand{
+ --w:min(27cqw,21cqh);display:flex;align-items:center;justify-content:center;
+ flex-direction:column;gap:1.3cqh;min-width:0;width:100%
+}
+.bj-player{width:100%;display:flex;align-items:center;justify-content:center}
+.bj-player .bj-hand{flex-direction:column-reverse}
+.bj-player.split{padding:0 3%;gap:3%}
+.bj-player.split .bj-hand{--w:min(19cqw,21cqh)}
+.bj-points,.bj-banner{
+ display:flex;align-items:center;justify-content:center;line-height:1.2;font-size:clamp(11px,min(4cqw,3.8cqh),18px);font-weight:660
+}
+.bj-points{
+ border:1px solid #b1e6ff4f;background:#00153f99;color:#d0f0ff;gap:.45em;padding:.2em .8em;border-radius:20px
+}
+.bj-points b{font-weight:850;color:white}
+.playing .bj-points{background:#063947;color:#b5ffe4;border-color:#80ffdfb5;box-shadow:0 0 12px #00ffc32b}
+.split .bj-points{font-size:clamp(10px,min(3.4cqw,3.6cqh),16px);padding-inline:.6em;gap:.33em}
+.bj-banner{gap:.65em;width:94%;font-size:clamp(12px,min(4.6cqw,6cqh),25px);text-align:center;text-shadow:0 2px 6px #00193c}
+.bj-banner::before,.bj-banner::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#9eefff91)}
+.bj-banner::after{transform:rotate(180deg)}
+.bj-banner span{font-weight:810;letter-spacing:-.025em}
+.bj-banner .loss{color:var(--loss-ink);text-shadow:var(--loss-glow)}
+.bj-banner .win{color:var(--result-ink);text-shadow:var(--result-glow)}
+.bj-cards{display:flex;justify-content:center;align-items:center;width:92%}
+.bj-cards .bj-card+.bj-card{
+ margin-left:min(calc(var(--w)*.07),calc((100% - var(--w)*var(--count))/max(1,var(--count) - 1)))
+}
+.bj-card{
+ width:var(--w);flex:none;aspect-ratio:5 / 7;position:relative;container-type:inline-size;
+ color:#041d46;filter:drop-shadow(0 3px 4px #000b2e88);text-shadow:none
+}
+.bj-front,.bj-back{
+ position:absolute;inset:0;border-radius:9% / 6.43%;overflow:hidden;
+ box-shadow:inset 0 0 0 1px #fff,inset 0 0 0 3px #b6d2e6a3;
+ background:linear-gradient(145deg,#fff,#f8fcff 54%,#daeeff)
+}
+.bj-red{color:#d51e49}
+.bj-corner{
+ position:absolute;top:5%;left:3%;width:22%;text-align:center;font-size:21cqw;line-height:1;
+ font-weight:850;letter-spacing:-.07em;display:grid;justify-items:center;gap:1cqw
+}
+.bj-corner:last-child{inset:auto 3% 5% auto;transform:rotate(180deg)}
+.bj-corner svg{width:15cqw;height:15cqw;display:block}
+.bj-spots{position:absolute;width:100%;height:100%;inset:0}
+.bj-face{
+ position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:82%;aspect-ratio:1;
+ background:url(blackjack-royals.webp) top left / 200% 200% no-repeat
+}
+.bj-face.face-Q{background-position:100% 0}
+.bj-face.face-K{background-position:0 100%}
+.bj-face.face-A{background-position:100% 100%}
+.bj-face:is(.face-Q,.face-J){clip-path:inset(0 0 3%)}
+.bj-back{
+ display:grid;place-items:center;
+ background:
+  repeating-linear-gradient(45deg,#b3e8ff38 0 1px,transparent 1px 10cqw),
+  repeating-linear-gradient(-45deg,#b3e8ff38 0 1px,transparent 1px 10cqw),
+  radial-gradient(#1499db,#052975);
+ box-shadow:inset 0 0 0 3cqw #e3faff,inset 0 0 0 6cqw #144892,inset 0 0 0 7cqw #85d9ff
+}
+.bj-back svg{
+ display:block;color:#edffff;width:58%;border:1px solid #aff6ff;border-radius:50%;
+ background:#085095;box-shadow:0 0 0 3cqw #63c6ff6e,0 0 5cqw #0f2563
+}
+.bj-card.slide{animation:bj-slide .21s ease-out var(--delay) backwards}
+.bj-card.opening{animation:bj-slide .21s ease-out 270ms backwards}
+.bj-card.turn .bj-back{animation:bj-turn .15s ease-in var(--delay) both}
+.bj-card.turn .bj-front{animation:bj-turn .15s ease-out calc(var(--delay) + 150ms) reverse backwards}
+@keyframes bj-slide{from{transform:translate(65%,-55%) rotate(12deg);opacity:0}}
+@keyframes bj-turn{from{transform:perspective(450px) rotateY(0)}to{transform:perspective(450px) rotateY(90deg)}}
+.bj-controls [hidden]{display:none!important}
+.bj-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.bj-actions [data-act="bj:double"]:has(+[hidden]){grid-column:span 2}
+body main .blackjack-game .bj-actions button{
+ min-height:45px;padding:7px;font-size:15px;font-weight:720;line-height:1.15;
+ background:var(--sheen),#0115369e;box-shadow:var(--rim),inset 0 0 0 1px #bdeaff4a
+}
+body main .blackjack-game .bj-actions button:first-child{background:var(--sheen),#08677782;color:#d6fff5}
+.bj-actions button:disabled{opacity:.55}
+@container ice-desk (max-width:278px){
+ body main .blackjack-game .ice-stakes [data-act="bj:plus"]{display:none}
+ .blackjack-game #launch-action span{font-size:12px;padding-left:5px;max-width:61%}
+}
+@container ice-window (max-height:563px){
+ body main .blackjack-game .ice-stakes button{height:30px}
+ .blackjack-game #ice-bet{padding:3px 0}
+ body main .blackjack-game .bj-actions button{min-height:40px}
+ .bj-actions{gap:6px}
+}
+@media(min-width:800px) and (min-height:580px){
+ body:has(#fullscreen[aria-pressed=true]) .ice-game.polar-game.blackjack-game{
+  width:min(100%,clamp(920px,82vw,1210px),calc(100dvh + 360px));
+  height:min(100%,76dvh,720px);align-self:start
+ }
+}

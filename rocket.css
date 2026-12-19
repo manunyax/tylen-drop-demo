@@ -28,12 +28,12 @@ body > main:has(.polar-game){display:grid;grid-template:minmax(0,1fr) / minmax(0
 .orbit-sky{position:relative;min-height:0;flex:1;container-type:size}
 .orbit-sky canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 .orbit-readout{
- position:absolute;inset:6% 0 auto;display:flex;flex-direction:column;align-items:center;
+ position:absolute;inset:6% 0 auto;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;
  text-align:center;gap:4px;color:#f2fbff;text-shadow:0 2px 6px #000942,0 0 18px #65caff8c;pointer-events:none
 }
-#orbit-phase{font-size:14px;line-height:1.15;font-weight:650;color:#d4edff}
+#orbit-phase{font-size:14px;line-height:1.15;font-weight:650;color:#d4edff;letter-spacing:normal}
 #orbit-phase:empty{display:none}
-#orbit-x{font-size:clamp(34px,13cqh,62px);font-weight:820;line-height:1}
+#orbit-x{font-size:clamp(34px,13cqh,62px);font-weight:820;line-height:1;justify-content:center;text-align:center}
 #orbit-x,#flight-amount{display:inline-flex;font-variant-numeric:tabular-nums;letter-spacing:0}
 :is(#orbit-x,#flight-amount)>span{
  display:flex;justify-content:center;flex:0 0 auto;width:.64em;text-align:center
@@ -64,12 +64,9 @@ body > main:has(.polar-game){display:grid;grid-template:minmax(0,1fr) / minmax(0
 .polar-game[data-result=won] :is(#orbit-x,.orbit-receipt){
  color:var(--result-ink);text-shadow:0 2px 5px #001840,var(--result-glow)
 }
-.polar-game[data-result=lost]{--neon:255 0 52;--lit:#ff526d}
-.polar-game[data-result=lost] #orbit-x{
- color:var(--lit);text-shadow:0 2px 6px #00091e,0 0 5px rgb(var(--neon)/.76),0 0 17px rgb(var(--neon)/.9),0 0 38px rgb(var(--neon)/.6)
-}
-.polar-game[data-result=lost] .orbit-receipt{
- color:var(--lit);text-shadow:0 1px 4px #000d2b,0 0 6px #000d26,0 0 8px rgb(var(--neon)/.95),0 0 17px rgb(var(--neon)/.9)
+.polar-game{--loss-ink:#ffd2d4;--loss-glow:0 2px 5px #430820,0 0 15px #fd1735}
+.polar-game[data-result=lost] :is(#orbit-x,.orbit-receipt){
+ color:var(--loss-ink);text-shadow:var(--loss-glow)
 }
 .orbit-receipt{animation:cash-appear .18s ease-out}
 main .polar-game #auto-toggle::after{content:none}

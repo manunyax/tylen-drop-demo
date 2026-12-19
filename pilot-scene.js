@@ -247,7 +247,7 @@ function createPilotScene(canvas){
    const hit=hits[i],k=(t-hit.at)/690
    if(k<0)continue
    if(k>1||row>=2)break
-   const down=hit.symbol==='÷2',color=down?'#ff7970':hit.symbol[0]==='+'?'#ffdf67':'#70ffdc'
+   const down=hit.symbol==='÷2',color=down?'#ff7970':hit.symbol[0]==='+'?'#b4ffce':'#70ffdc'
    c.globalAlpha=clamp(2-2*k)
    if(!quiet&&k<.42){
     const ix=drawX(hit.meters),iy=drawY(hit.height)

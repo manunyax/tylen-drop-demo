@@ -83,6 +83,7 @@ body main .ice-field .ice-cell.unpicked{opacity:.36}
 }
 @keyframes ice-splash{from{opacity:.9;scale:.6}to{opacity:0;scale:1.5}}
 .ice-score{
+ container-type:inline-size;
  height:43px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);align-items:center;
  padding:0 2%;font-size:13px;font-weight:670;white-space:nowrap;letter-spacing:-.02em;color:var(--ice)
 }
@@ -93,7 +94,7 @@ body main .ice-field .ice-cell.unpicked{opacity:.36}
 .ice-score strong{justify-content:center;gap:8px;font-size:15px;text-shadow:0 0 8px #bdefff77}
 .ice-score strong span{color:#92add6;font-weight:500}
 .ice-score em{font-style:normal;color:var(--blue)}
-.ice-score strong.win,.ice-score strong.loss{font-size:16px;white-space:normal;text-align:center;line-height:1.1;overflow-wrap:anywhere}
+.ice-score #ice-outcome:is(.win,.loss){font-size:clamp(11px,3.8cqw,17px);white-space:normal;text-align:center;line-height:1.1;overflow-wrap:anywhere;text-wrap:balance}
 .ice-score .win{color:var(--result-ink);text-shadow:var(--result-glow)}
 .ice-score .loss{color:#ff9797;text-shadow:0 0 8px #ff294680}
 .ice-desk{display:flex;flex-direction:column;min-width:0;container:ice-desk / inline-size}
@@ -197,7 +198,6 @@ body:has(.ice-game):has(#fullscreen.desktop-client){container-name:ice-window ic
  .ice-water h1{font-size:17px;padding-left:44px}
  .ice-water .mascot{left:59%;width:64px;bottom:-6px}
  .ice-score{font-size:11px}
- .ice-score strong.loss,.ice-score strong.win{font-size:14px}
  .ice-score strong{font-size:13px;gap:4px}
  .ice-score .ice-art{width:22px}
  .ice-score>span{gap:2px}
@@ -256,7 +256,6 @@ body:has(.ice-game):has(#fullscreen.desktop-client){container-name:ice-window ic
   }
   .ice-game button.ice-action{background:var(--sheen),#779ed535}
   .ice-score strong{font-size:18px}
-  .ice-score strong.win,.ice-score strong.loss{font-size:19px}
   .ice-score .ice-art{width:34px}
   .ice-desk{justify-content:space-between;padding:22px;gap:22px}
   .ice-footer{display:block}

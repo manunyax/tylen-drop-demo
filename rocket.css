@@ -70,8 +70,7 @@ body > main:has(.rocket-game){display:grid;grid-template:minmax(0,1fr) / minmax(
  color:var(--lit);text-shadow:0 1px 5px #001327,0 0 6px #001329,0 0 14px rgb(var(--neon)/.65);
  animation:cash-appear .18s ease-out
 }
-main .rocket-game #auto-toggle::after,
-main .rocket-game .launch-note button[data-act]::after{content:none}
+main .rocket-game #auto-toggle::after{content:none}
 .rocket-controls{gap:9px;min-width:0}
 .launch-caption,.launch-status{display:none}
 #flight-bet,#flight-target{
@@ -83,11 +82,9 @@ main .rocket-game .launch-note button[data-act]::after{content:none}
  background:var(--sheen),#0115369e;box-shadow:var(--rim),inset 0 0 0 1px #bdeaff4a;
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)
 }
-body main .rocket-game .launch-auto button,body main .rocket-game .launch-note button{
- background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;
- padding:0;min-width:0;font-size:13px;font-weight:680;line-height:1
-}
 body main .rocket-game .launch-auto button{
+ background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;
+ padding:0;font-size:13px;font-weight:680;line-height:1;
  display:flex;justify-content:center;align-items:center;gap:7px;min-width:35px;height:36px;border-radius:24px
 }
 body main .rocket-game .launch-auto #auto-toggle{
@@ -146,10 +143,6 @@ body main .rocket-game .rocket-controls button#launch-action[data-state=take]{
  font-size:12px;font-weight:560;text-shadow:0 1px 5px #000b1d,0 1px 3px #010619;color:#e3efff
 }
 .launch-mode,.launch-note span:empty{display:none}
-body main .rocket-game .launch-note button:enabled{
- color:#d5faff;text-shadow:0 1px 3px #000;min-height:27px;font-size:12px;text-decoration:underline;
- text-decoration-color:#cfeeff75;text-underline-offset:3px
-}
 .flight-rules{font-size:14px;text-align:left;line-height:1.4}
 .flight-rules p{color:#e8f3ff}
 .flight-rules small{color:#b4d2ec}

@@ -266,6 +266,7 @@ function render(){
  bar.querySelector('[aria-current]')?.removeAttribute('aria-current')
  bar.children[tab]?.setAttribute('aria-current','page')
  rocketGame.unmount()
+ sealGame.unmount()
  main.innerHTML=game?game.view():[home,cases,upgrade,inventory,profile][tab]()
  game?.mount()
  if(tab===2)main.querySelectorAll('.up-column').forEach(column=>setupUpgradeList(column,column.dataset.list==='target'))
@@ -550,6 +551,7 @@ try{
   demoAccount.balance=saved.balance
   if(minesGame.validRound(saved.mines))demoAccount.mines=saved.mines
   if(rocketGame.validState(saved.flight))demoAccount.flight=saved.flight
+  if(sealGame.validRound(saved.crossing))demoAccount.crossing=saved.crossing
  }
 }catch{}
 
@@ -1098,7 +1100,7 @@ function home(){
     homeTile('fishing','Рыбалка','arctic-fishing.webp')+
     homeTile('rocket','Ракета','arctic-rocket.webp?v=waves122','rocket',rocketGame.pending()?'Идёт раунд':'')+
     homeTile('mines','Мины','arctic-mines.webp','mines',demoMode&&demoAccount.mines?'Продолжить игру':'')+
-    homeTile('seal','Тюлень','arctic-seal.webp?v=glow123')+
+    homeTile('seal','Тюлень','arctic-seal.webp?v=glow123','seal',demoMode&&demoAccount.crossing?'Продолжить игру':'')+
     homeTile('blackjack','Блэкджек','arctic-blackjack.webp?v=visor126')+
     homeTile('pilot','Пилот','arctic-pilot.webp')+
    '</div>'+
@@ -1241,6 +1243,7 @@ function readHistory(demo=demoMode){
       !Number.isFinite(entry.cost)||!Array.isArray(entry.ids))return false
    if(entry.style==='mines')return entry.ids.length===0&&minesGame.validHistory(entry)
    if(entry.style==='rocket')return entry.ids.length===0&&rocketGame.validHistory(entry)
+   if(entry.style==='seal')return entry.ids.length===0&&sealGame.validHistory(entry)
    if(entry.ids.length>5||!entry.ids.every(id=>Number.isInteger(id)&&gifts[id]))return false
    if(entry.style==='upgrade')return typeof entry.won==='boolean'&&Number.isInteger(entry.target)&&
     Boolean(gifts[entry.target]?.file||gifts[entry.target]?.poster)
@@ -1279,6 +1282,7 @@ function showHistory(){
   const {style,at,cost,ids,target,won}=entry
   if(style==='mines')return minesGame.history(entry,time,price)
   if(style==='rocket')return rocketGame.history(entry,time,price)
+  if(style==='seal')return sealGame.history(entry,time,price)
   if(style==='upgrade'){
    return '<li><div class="history-case">'+icon('up')+'<div>Апгрейд<time>'+time.format(at)+'</time></div>'+
     '<div class="history-price"><small>Стоимость</small>'+price(cost)+'</div></div><ul><li>'+art(target)+
@@ -1334,7 +1338,7 @@ async function copyInvite(button){
 function profileStats(){
  const history=readHistory()
  const volume=money(history.reduce((total,row)=>total+row.cost,0))
- const best=Math.max(0,...history.flatMap(row=>['mines','rocket'].includes(row.style)?row.payout:row.ids.map(id=>demoValues[id])))
+ const best=Math.max(0,...history.flatMap(row=>['mines','rocket','seal'].includes(row.style)?row.payout:row.ids.map(id=>demoValues[id])))
  const amount=n=>'<strong>'+n.toLocaleString('ru-RU')+$('#fund svg').outerHTML+'</strong>'
  return '<div class="profile-metrics"><div>'+amount(Math.round(volume))+'Общий объём</div><div>'+amount(best)+'Лучший выигрыш</div></div>'
 }
@@ -1400,9 +1404,10 @@ document.addEventListener('click',e=>{
  case 'mines':return go(0,minesGame)
  case 'rocket':return go(0,rocketGame)
  case 'flight':return rocketGame.action(v)
+ case 'seal':return go(0,sealGame)
+ case 'hop':return sealGame.action(v)
  case 'pilot':
  case 'blackjack':
- case 'seal':
  case 'fishing':return popup(b.textContent,'<p>Режим пока в разработке.</p>')
  case 'settings':return showSettings()
  case 'support':return supportUsername&&openChannel('https://t.me/'+supportUsername)
@@ -1540,6 +1545,7 @@ function connect(){
 }
 demoMode=loadMode()
 rocketGame.resume()
+sealGame.resume()
 readDaily()
 syncMotion()
 render()

@@ -1,17 +1,17 @@
 /* Stretch the scene into the space left by the Telegram header and controls. */
-body:has(.rocket-game){display:flex;flex-direction:column}
-body:has(.rocket-game) > header{flex:none}
-body > main:has(.rocket-game){display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);flex:1;min-height:0;min-width:0}
-.ice-game.rocket-game{
+body:has(.polar-game){display:flex;flex-direction:column}
+body:has(.polar-game) > header{flex:none}
+body > main:has(.polar-game){display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);flex:1;min-height:0;min-width:0}
+.ice-game.polar-game{
  --head:clamp(54px,8cqh,68px);
  grid-template-rows:minmax(172px,1fr) auto;align-items:stretch;
  gap:10px;margin-block:0
 }
 @container ice-desktop (min-height:564px){
- body:has(.rocket-game) > header,.ice-game.rocket-game{width:clamp(365px,60cqh,480px);max-width:100%}
+ body:has(.polar-game) > header,.ice-game.polar-game{width:clamp(365px,60cqh,480px);max-width:100%}
 }
-.rocket-game .ice-heading{padding:0}
-.rocket-game .ice-heading h1{
+.polar-game .ice-heading{padding:0}
+.polar-game .ice-heading h1{
  margin:0 auto 0 10px;color:var(--ice);font-size:21px;font-weight:800;
  letter-spacing:-.04em;text-shadow:0 0 10px #ccfaff60
 }
@@ -39,8 +39,8 @@ body > main:has(.rocket-game){display:grid;grid-template:minmax(0,1fr) / minmax(
  display:flex;justify-content:center;flex:0 0 auto;width:.64em;text-align:center
 }
 :is(#orbit-x,#flight-amount)>.decimal{width:.28em}
-.rocket-game[data-phase=ready] .orbit-readout{top:9%}
-.rocket-game[data-phase=flying] #orbit-x{color:#f1feff;text-shadow:0 0 20px #5feaff9c,0 1px 6px #00133b}
+.polar-game[data-phase=ready] .orbit-readout{top:9%}
+.polar-game[data-phase=flying] #orbit-x{color:#f1feff;text-shadow:0 0 20px #5feaff9c,0 1px 6px #00133b}
 /* Keep the glass at a stable width and center the icon and amount together. */
 .orbit-payout,.orbit-receipt{
  position:absolute;inset:auto 0 5%;margin-inline:auto;
@@ -61,17 +61,17 @@ body > main:has(.rocket-game){display:grid;grid-template:minmax(0,1fr) / minmax(
 #flight-amount>span:first-child{animation:cash-place .22s ease-out}
 @keyframes cash-place{from{width:0;opacity:0}to{width:.64em;opacity:1}}
 @keyframes cash-appear{from{opacity:0}}
-.rocket-game[data-result=won]{--neon:44 255 142;--lit:#85ffb9}
-.rocket-game[data-result=lost]{--neon:255 36 68;--lit:#ff8392}
-.rocket-game[data-phase=gone] #orbit-x{
- color:var(--lit);text-shadow:0 1px 5px #000916,0 0 12px rgb(var(--neon)/.73),0 0 32px rgb(var(--neon)/.46)
+.polar-game[data-result=won]{--neon:0 255 107;--lit:#48ff94}
+.polar-game[data-result=lost]{--neon:255 0 52;--lit:#ff526d}
+.polar-game[data-phase=gone] #orbit-x{
+ color:var(--lit);text-shadow:0 2px 6px #00091e,0 0 5px rgb(var(--neon)/.76),0 0 17px rgb(var(--neon)/.9),0 0 38px rgb(var(--neon)/.6)
 }
 .orbit-receipt{
- color:var(--lit);text-shadow:0 1px 5px #001327,0 0 6px #001329,0 0 14px rgb(var(--neon)/.65);
+ color:var(--lit);text-shadow:0 1px 4px #000d2b,0 0 6px #000d26,0 0 8px rgb(var(--neon)/.95),0 0 17px rgb(var(--neon)/.9);
  animation:cash-appear .18s ease-out
 }
-main .rocket-game #auto-toggle::after{content:none}
-.rocket-controls{gap:9px;min-width:0}
+main .polar-game #auto-toggle::after{content:none}
+.polar-controls{gap:9px;min-width:0}
 .launch-caption,.launch-status{display:none}
 #flight-bet,#flight-target{
  width:100%;min-width:0;color:inherit;font:inherit;font-size:16px;font-weight:700;appearance:none;
@@ -82,12 +82,12 @@ main .rocket-game #auto-toggle::after{content:none}
  background:var(--sheen),#0115369e;box-shadow:var(--rim),inset 0 0 0 1px #bdeaff4a;
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)
 }
-body main .rocket-game .launch-auto button{
+body main .polar-game .launch-auto button{
  background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;
  padding:0;font-size:13px;font-weight:680;line-height:1;
  display:flex;justify-content:center;align-items:center;gap:7px;min-width:35px;height:36px;border-radius:24px
 }
-body main .rocket-game .launch-auto #auto-toggle{
+body main .polar-game .launch-auto #auto-toggle{
  padding:0 3px 0 7px;font-size:12.5px;background:none;box-shadow:none;
  touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
 }
@@ -113,8 +113,8 @@ body main .rocket-game .launch-auto #auto-toggle{
 }
 #auto-toggle:disabled.on{opacity:.83}
 #auto-toggle:disabled .switch{cursor:default}
-body main .rocket-game .launch-auto button:not(#auto-toggle){background:var(--sheen),#ffffff0d;flex:1}
-body main .rocket-game .launch-auto button[aria-pressed=true]{
+body main .polar-game .launch-auto button:not(#auto-toggle){background:var(--sheen),#ffffff0d;flex:1}
+body main .polar-game .launch-auto button[aria-pressed=true]{
  background:var(--sheen),#7fbaff3d;box-shadow:var(--rim),inset 0 0 0 1px #e6f9ff75
 }
 .launch-auto label{flex:1.65;min-width:62px;display:flex;align-items:center;justify-content:center;gap:1px;color:#c5defb}
@@ -122,22 +122,22 @@ body main .rocket-game .launch-auto button[aria-pressed=true]{
 .launch-auto:has(.on) label{color:#eeffff}
 .launch-auto label:focus-within{box-shadow:0 0 0 1px #deffff7d;border-radius:24px}
 .launch-auto label:has([aria-invalid=true]){color:#ffaaaa}
-.rocket-game #launch-action{
+.polar-game #launch-action{
  margin:0;min-height:48px;line-height:1.2;gap:10px;padding:8px;font-size:16px
 }
-body main .rocket-game button#launch-action{
+body main .polar-game button#launch-action{
  background:var(--sheen),#0115369e;
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
  box-shadow:var(--rim),inset 0 0 0 1px #bdeaff4a
 }
-body main .rocket-game .rocket-controls button#launch-action[data-state=take]{
+body main .polar-game .polar-controls button#launch-action[data-state=take]{
  --frost:blur(12px) saturate(140%) brightness(.83);
  color:#f7fcff;background:linear-gradient(172deg,#f0f8ff18,transparent 49%,#d3efff09),#051a379c;
  box-shadow:inset 0 1px 1px #fff4,inset 0 -1px 1px #fafcff38,inset 0 0 0 1px #d3ecff1c,
   inset 0 0 12px #c6ecff13,0 6px 22px #0004;
  text-shadow:0 1px 4px #00102c99,0 0 8px #daf2ff84
 }
-.rocket-game #launch-action span{font-size:14px;max-width:55%;padding-left:9px;flex-shrink:0}
+.polar-game #launch-action span{font-size:14px;max-width:55%;padding-left:9px;flex-shrink:0}
 .launch-note{
  display:flex;align-items:center;justify-content:center;gap:8px;min-height:23px;margin-top:-3px;
  font-size:12px;font-weight:560;text-shadow:0 1px 5px #000b1d,0 1px 3px #010619;color:#e3efff
@@ -149,70 +149,70 @@ body main .rocket-game .rocket-controls button#launch-action[data-state=take]{
 body dialog:has(.flight-rules){max-height:85dvh;padding:18px}
 dialog:has(.flight-rules) h2{margin:8px 0 14px;font-size:19px}
 @container ice-desk (max-width:340px){
- body main .rocket-game .launch-auto button{gap:4px;min-width:31px;height:34px}
- body main .rocket-game .launch-auto #auto-toggle{font-size:12px;padding:0 2px}
+ body main .polar-game .launch-auto button{gap:4px;min-width:31px;height:34px}
+ body main .polar-game .launch-auto #auto-toggle{font-size:12px;padding:0 2px}
  .launch-auto{gap:1px}
  .launch-auto .switch{--travel:11px;width:31px}
- .rocket-game #launch-action{font-size:14px;gap:6px}
- .rocket-game #launch-action span{font-size:13px}
+ .polar-game #launch-action{font-size:14px;gap:6px}
+ .polar-game #launch-action span{font-size:13px}
 }
 @container ice-desk (max-width:283px){
- body main .rocket-game .launch-auto #auto-toggle{font-size:11px}
- body main .rocket-game .launch-auto button{min-width:26px}
+ body main .polar-game .launch-auto #auto-toggle{font-size:11px}
+ body main .polar-game .launch-auto button{min-width:26px}
  .launch-auto label{min-width:52px}
  #flight-target{font-size:14px;max-width:42px}
 }
 @container ice-desktop (min-height:564px) and (max-height:663px){
- .ice-game.rocket-game{--head:52px}
+ .ice-game.polar-game{--head:52px}
 }
 @container ice-mobile (max-height:663px), ice-window (max-height:563px){
- .ice-game.rocket-game{--head:54px}
- .rocket-game .ice-heading{padding-top:5px}
- .rocket-game .ice-heading h1{font-size:17px;margin-left:6px}
+ .ice-game.polar-game{--head:54px}
+ .polar-game .ice-heading{padding-top:5px}
+ .polar-game .ice-heading h1{font-size:17px;margin-left:6px}
 }
 @container ice-window (max-height:610px){
- .ice-game.rocket-game{gap:7px}
- .rocket-controls{gap:6px}
- .rocket-game #launch-action{min-height:43px}
+ .ice-game.polar-game{gap:7px}
+ .polar-controls{gap:6px}
+ .polar-game #launch-action{min-height:43px}
  .launch-auto{min-height:36px}
- body main .rocket-game .launch-auto button{height:30px}
+ body main .polar-game .launch-auto button{height:30px}
  #flight-bet,#flight-target{padding:4px 0}
  .orbit-readout{inset-block-start:5%;gap:2px}
  #orbit-phase{font-size:12px}
 }
 @container ice-window (max-height:563px) and (min-width:510px){
- .ice-game.rocket-game{
+ .ice-game.polar-game{
   grid-template-rows:minmax(176px,1fr);grid-template-columns:1.13fr 1fr;gap:12px
  }
- .rocket-controls{align-self:center}
+ .polar-controls{align-self:center}
 }
 @container ice-window (max-height:470px) and (max-width:509px){
- .orbit-readout,.rocket-game[data-phase=ready] .orbit-readout{top:3%}
+ .orbit-readout,.polar-game[data-phase=ready] .orbit-readout{top:3%}
  #orbit-x{font-size:clamp(22px,12cqh,28px)}
  .orbit-receipt,.orbit-payout{font-size:14px}
 }
 @media(min-width:800px) and (min-height:580px){
  /* In fullscreen the title shares the account row, giving that height to the scene. */
- body:has(#fullscreen[aria-pressed=true]):has(.rocket-game) > header{
+ body:has(#fullscreen[aria-pressed=true]):has(.polar-game) > header{
   position:relative;top:0;height:54px;margin-block:10px 12px
  }
- body:has(#fullscreen[aria-pressed=true]) .rocket-game .ice-heading{
+ body:has(#fullscreen[aria-pressed=true]) .polar-game .ice-heading{
   z-index:5;inset:auto 0 calc(100% + 12px);height:54px;width:max-content;gap:16px
  }
- body:has(#fullscreen[aria-pressed=true]) .rocket-game .ice-heading h1{margin:0}
- body:has(#fullscreen[aria-pressed=true]) .ice-game.rocket-game{
+ body:has(#fullscreen[aria-pressed=true]) .polar-game .ice-heading h1{margin:0}
+ body:has(#fullscreen[aria-pressed=true]) .ice-game.polar-game{
   --head:0px;
   grid-template-rows:minmax(320px,1fr);grid-template-columns:minmax(0,1fr) clamp(320px,29vw,372px);
   gap:clamp(16px,2vw,34px)
  }
- body:has(#fullscreen[aria-pressed=true]) .rocket-controls{
+ body:has(#fullscreen[aria-pressed=true]) .polar-controls{
   align-self:start;justify-content:flex-start;gap:16px;padding:clamp(15px,1.4vw,25px)
  }
- body:has(#fullscreen[aria-pressed=true]) .rocket-game .ice-stakes{margin:0}
- body:has(#fullscreen[aria-pressed=true]) .rocket-game .orbit-readout{top:7%;gap:7px}
- body:has(#fullscreen[aria-pressed=true]) .rocket-game #orbit-x{font-size:clamp(48px,8dvh,80px)}
- body:has(#fullscreen[aria-pressed=true]) .rocket-game #orbit-phase{font-size:18px}
- body:has(#fullscreen[aria-pressed=true]) .rocket-game :is(.launch-caption,.launch-status){
+ body:has(#fullscreen[aria-pressed=true]) .polar-game .ice-stakes{margin:0}
+ body:has(#fullscreen[aria-pressed=true]) .polar-game .orbit-readout{top:7%;gap:7px}
+ body:has(#fullscreen[aria-pressed=true]) .polar-game #orbit-x{font-size:clamp(48px,8dvh,80px)}
+ body:has(#fullscreen[aria-pressed=true]) .polar-game #orbit-phase{font-size:18px}
+ body:has(#fullscreen[aria-pressed=true]) .polar-game :is(.launch-caption,.launch-status){
   display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:650
  }
  .orbit-receipt,.orbit-payout{font-size:clamp(21px,4cqh,32px)}
@@ -220,10 +220,10 @@ dialog:has(.flight-rules) h2{margin:8px 0 14px;font-size:19px}
  body:has(#fullscreen[aria-pressed=true]) .launch-mode:not(:empty){display:inline}
  body:has(#fullscreen[aria-pressed=true]) .launch-note span:has(+.launch-mode:not(:empty)){display:none}
  .launch-status{color:#cee6ff}
- .rocket-controls:has(#auto-toggle.on) .launch-status{color:#f2fcff;text-shadow:0 0 9px #b3e2ff99}
+ .polar-controls:has(#auto-toggle.on) .launch-status{color:#f2fcff;text-shadow:0 0 9px #b3e2ff99}
 }
 @container ice-window (max-width:320px) and (max-height:563px){
- .rocket-game .ice-heading h1{font-size:15px}
+ .polar-game .ice-heading h1{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){
  .orbit-payout,.orbit-receipt,#flight-amount>span:first-child{animation:none}

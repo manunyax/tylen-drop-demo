@@ -107,7 +107,7 @@ const rocketGame=(()=>{
    <ul><li><img class="art" src="rocket-rider.webp" alt=""><div>${row.out?'Выиграл при '+times(row.out):'Ракета улетела'}</div>${price(row.payout)}</li></ul></li>`
  }
  function view(){
-  return `<section class="ice-game rocket-game" aria-label="Ракета">
+  return `<section class="ice-game polar-game rocket-game" aria-label="Ракета">
    <div class="ice-heading">
     <button data-act="caseBack" aria-label="Назад к играм"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
     <h1>РАКЕТА</h1>
@@ -121,7 +121,7 @@ const rocketGame=(()=>{
      <div class="orbit-receipt" role="status" hidden></div>
     </div>
    </div>
-   <div class="ice-desk rocket-controls">
+   <div class="ice-desk polar-controls rocket-controls">
     <div class="launch-caption">Ставка<small id="launch-balance"></small></div>
     <div class="ice-stakes">
      <label>${$('#fund svg').outerHTML}<input id="flight-bet" title="От 1 до 2000 GRAM" type="text" inputmode="decimal" maxlength="12" aria-label="Ставка в GRAM" value="${bet}" placeholder="Ставка"><span>GRAM</span></label>

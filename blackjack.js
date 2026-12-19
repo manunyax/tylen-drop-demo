@@ -7,14 +7,12 @@ const blackjackGame=(()=>{
  const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
  const validBet=n=>Number.isFinite(n)&&n>=1&&n<=2000&&cents(n)===n
  const current=()=>demoMode?demoAccount.blackjack:null
- const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  let bet=5,ui,result,busy=false,timer,unlock
  function total(cards){
   const low=cards.reduce((sum,id)=>sum+value(id),0)
   return low<=11&&cards.some(id=>value(id)===1)?low+10:low
  }
  const natural=cards=>cards.length===2&&total(cards)===21
- const pair=cards=>cards.length===2&&value(cards[0])===value(cards[1])
  const cost=s=>cents(s.hands.reduce((sum,h)=>sum+h.bet,0))
  function outcome(s,h){
   const dealer=total(s.dealer),points=total(h.cards)
@@ -32,7 +30,8 @@ const blackjackGame=(()=>{
    !Array.isArray(s.dealer)||s.dealer.length<2||s.dealer.length>12||
    !s.hands.every(h=>h&&[s.bet,cents(s.bet*2)].includes(h.bet)&&Array.isArray(h.cards)&&
     h.cards.length>=2&&h.cards.length<=12&&(h.bet===s.bet||h.cards.length===3)))return false
-  if(s.hands.length===2&&!pair(s.hands.map(h=>h.cards[0])))return false
+  // Keep old history readable and let a two-hand game already paid for finish.
+  if(s.hands.length===2&&value(s.hands[0].cards[0])!==value(s.hands[1].cards[0]))return false
   const ids=s.dealer.concat(...s.hands.map(h=>h.cards),active?s.deck:[])
   return (!active||ids.length===52)&&new Set(ids).size===ids.length&&
    ids.every(n=>Number.isInteger(n)&&n>=0&&n<52)
@@ -72,25 +71,17 @@ const blackjackGame=(()=>{
  function allowed(s,move){
   const h=s.hands[s.index]
   if(move==='hit'||move==='stand')return true
-  if(h.cards.length!==2||demoAccount.balance<h.bet)return false
-  return move==='double'||(move==='split'&&s.hands.length===1&&pair(h.cards))
+  return move==='double'&&h.cards.length===2&&demoAccount.balance>=h.bet
  }
  function play(s,move){
   if(!allowed(s,move))return
   const played=s.index,h=s.hands[played]
-  if(move==='split'){
+  if(move==='double'){
    demoAccount.balance=money(demoAccount.balance-h.bet)
-   s.hands.push({cards:[h.cards.pop()],bet:h.bet})
-   for(const hand of s.hands)hand.cards.push(draw(s))
-   if(value(h.cards[0])===1)s.index=s.hands.length
-  }else{
-   if(move==='double'){
-    demoAccount.balance=money(demoAccount.balance-h.bet)
-    h.bet=cents(2*h.bet)
-   }
-   if(move!=='stand')h.cards.push(draw(s))
-   if(move!=='hit')s.index++
+   h.bet=cents(2*h.bet)
   }
+  if(move!=='stand')h.cards.push(draw(s))
+  if(move!=='hit')s.index++
   while(s.index<s.hands.length&&total(s.hands[s.index].cards)>=21)s.index++
   commit(s,move,played)
  }
@@ -126,7 +117,7 @@ const blackjackGame=(()=>{
   if([3,5,9].includes(n))grid.push([50,70])
   if([7,8,10].includes(n))grid.push([50,n===10?42:49])
   if(n===8||n===10)grid.push([50,n===10?98:91])
-  const size=n>=8?22:26
+  const size=n>=8?19:n>=4?21:26
   return '<svg class="bj-spots" viewBox="0 0 100 140">'+grid.map(([x,y])=>
    pip(suit,`x="${x-size/2}" y="${y-size/2}" width="${size}" height="${size}"${y>70?' transform="rotate(180 '+x+' '+y+')"':''}`)).join('')+'</svg>'
  }
@@ -136,21 +127,21 @@ const blackjackGame=(()=>{
   const attr=`class="bj-card ${effect}" style="--delay:${delay}ms" role="img"`
   if(id===null)return `<div ${attr} aria-label="Закрытая карта">${back}</div>`
   const suit=Math.floor(id/13),rank=ranks[id%13]
-  const corner=`<span class="bj-corner">${rank}${pip(suit)}</span>`
+  const corner=`<span class="bj-corner${rank==='10'?' ten':''}">${rank}${pip(suit)}</span>`
   const face='JQKA'.includes(rank)?`<span class="bj-face face-${rank}"></span>`:spots(value(id),suit)
   return `<div ${attr} aria-label="${rank} ${suits[suit]}">${effect.includes('turn')?back:''}
     <div class="bj-front${suit%2?' bj-red':''}">${corner}${face}${corner}</div></div>`
  }
  function idle(){
   return `<div class="bj-intro">
-   <div class="bj-fan">${[10,24,38,39].map(id=>card(id)).join('')}</div>
+   <div class="bj-fan">${[36,24,51,0].map(id=>card(id)).join('')}</div>
    <div class="bj-odds"><strong>Блэкджек платит 3 к 2</strong>Дилер останавливается на 17</div>
   </div>`
  }
- function row(label,cards,html,active,detail=''){
+ function row(label,count,points,html,active,detail=''){
   return `<div class="bj-hand${active?' playing':''}">
-   <div class="bj-points">${label}<b>${total(cards)}</b>${detail}</div>
-   <div class="bj-cards" style="--count:${cards.length}">${html}</div></div>`
+   <div class="bj-points">${label}<b>${points}</b>${detail}</div>
+   <div class="bj-cards" style="--count:${count}">${html}</div></div>`
  }
  function banner(s){
   if(busy)return result?'Открываем карты…':'Раздача…'
@@ -160,36 +151,40 @@ const blackjackGame=(()=>{
   const value=diff===0?'Возврат '+fmt(s.cost):(diff>0?'+'+fmt(diff):'−'+fmt(-diff))
   return `<span class="${diff===0?'push':diff>0?'win':'loss'}">${title} · ${value} GRAM</span>`
  }
+ // One slot per visible or face-down card. Only the space between cards contracts.
+ const slot=html=>'<div class="bj-slot">'+html+'</div>'
+ const step=145,arrival=310,dealEnd=3*step+arrival,turnTime=360
  function table(s,move,played){
   const reveal=!!result&&busy
-  const flipAt=move==='deal'?480:move==='stand'?0:220
+  const opening=move==='deal'
+  const flipAt=opening?dealEnd:move==='stand'?0:arrival
   const dealer=s.dealer.map((id,i)=>{
-   if(i===1&&reveal)return card(id,move==='deal'?'turn opening':'turn',flipAt)
-   if(i>1&&reveal)return card(id,'slide',flipAt+300+(i-2)*210)
-   return card(i===1&&!result?null:id,move==='deal'?'slide':'',90+i*180)
-  }).join('')
-  const split=s.hands.length===2
+   if(i===1&&reveal)return card(id,opening?'turn opening':'turn',flipAt)
+   if(i>1&&reveal)return card(id,'slide',flipAt+turnTime+(i-2)*arrival)
+   return card(i===1&&!result?null:id,opening?'slide':'',step*(1+i*2))
+  }).map(slot).join('')
+  const legacy=s.hands.length===2
   const hands=s.hands.map((h,i)=>{
+   const drawing=(move==='hit'||move==='double')&&i===played
    const html=h.cards.map((id,j)=>{
-    if(move==='deal')return card(id,'slide',j*180)
-    if(move==='split'&&j===1)return card(id,'slide',i*140)
-    if((move==='hit'||move==='double')&&i===played&&j===h.cards.length-1)return card(id,'slide')
+    if(opening)return card(id,'slide',j*2*step)
+    if(drawing&&j===h.cards.length-1)return card(id,'slide')
     return card(id)
-   }).join('')
-   const paid=split&&result&&!busy?outcome(s,h).payout:null
+   }).map(slot).join('')
+   const paid=legacy&&result&&!busy?outcome(s,h).payout:null
    const detail=paid===null?'':' · '+(paid===0?'Проигрыш':paid===h.bet?'Ничья':'Победа')
-   return row(split?'Рука '+(i+1)+' ·':'Вы',h.cards,html,!result&&i===s.index,detail)
+   return row(legacy?'Рука '+(i+1):'Вы',h.cards.length,opening?'…':total(h.cards),html,!result&&i===s.index,detail)
   }).join('')
-  const shown=result&&!busy?s.dealer:s.dealer.slice(0,1)
-  ui.table.innerHTML=`<div class="bj-layout">
-   ${row('Дилер',shown,dealer,false)}
+  const score=opening?'…':total(result&&!busy?s.dealer:s.dealer.slice(0,1))
+  ui.table.innerHTML=`<div class="bj-layout" style="--arrival:${arrival}ms;--last-card:${3*step}ms;--half-turn:${turnTime/2}ms">
+   ${row('Дилер',s.dealer.length,score,dealer,false)}
    <div class="bj-banner" role="status">${banner(s)}</div>
-   <div class="bj-player${split?' split':''}">${hands}</div></div>`
-  return reveal?flipAt+340+(s.dealer.length-2)*210:move==='deal'?490:move==='split'?370:move==='stand'?0:220
+   <div class="bj-player${legacy?' legacy':''}">${hands}</div></div>`
+  return reveal?flipAt+turnTime+(s.dealer.length-2)*arrival:flipAt
  }
  function show(move='',played=0){
   const s=current()||result
-  busy=!!move&&!(motionPref.off||reduced.matches)
+  busy=!!move&&!motionPref.off
   if(!s)ui.table.innerHTML=idle()
   else{
    const ms=table(s,busy?move:'',played)
@@ -222,9 +217,9 @@ const blackjackGame=(()=>{
      ${btn('bj:add','+1')+btn('bj:plus','+5')+btn('bj:max','Макс')}
     </div>
     <button class="primary ice-action" id="launch-action" data-act="bj:deal"></button>
+    <div class="bj-wager" hidden>На столе <strong>${gram()}<span></span></strong></div>
     <div class="bj-actions" hidden>
-     ${btn('bj:hit','Ещё','primary')+btn('bj:stand','Хватит','primary')+
-       btn('bj:double','Удвоить')+btn('bj:split','Разделить')}
+     ${btn('bj:hit','Ещё')+btn('bj:stand','Хватит')+btn('bj:double','Удвоить')}
     </div>
     <div class="launch-note"></div>
    </div>
@@ -232,18 +227,19 @@ const blackjackGame=(()=>{
  }
  function rules(){
   popup('Как играть в «Блэкджек»',`<div class="flight-rules">
-   <p>Поставь от 1 до 2 000 GRAM. Цель — набрать больше очков, чем дилер, и не превысить 21.</p>
+   <p>Поставь от 1 до 2 000 GRAM. Ты и дилер получаете по две карты. Одна карта дилера закрыта.</p>
+   <p>Нужно набрать больше очков, чем дилер, и не превысить 21.</p>
    <p>В колоде 52 карты. Валет, дама и король дают 10 очков, туз — 1 или 11. Остальные карты считаются по номиналу.</p>
-   <p>«Ещё» добавляет карту, «Хватит» завершает ход. На первых двух картах можно удвоить ставку и получить одну последнюю карту.</p>
-   <p>Две карты одной стоимости можно один раз разделить на две руки с одинаковыми ставками. Разделённым тузам дают только по одной карте.</p>
+   <p>«Ещё» даёт одну карту. «Хватит» завершает ход.</p>
+   <p>«Удвоить» увеличивает ставку вдвое. Ты получаешь ровно одну карту, и ход переходит к дилеру. Доступно только до первого добора.</p>
    <p>Дилер берёт карты до 17 очков и останавливается на любых 17. При ничьей ставка возвращается.</p>
-   <p>Обычная победа оплачивается 1 к 1. Блэкджек — 21 с первых двух карт до разделения. Он платит 3 к 2 и сильнее обычного 21.</p>
+   <p>Обычная победа оплачивается 1 к 1. Блэкджек — 21 с первых двух карт. Он платит 3 к 2 и сильнее обычного 21.</p>
    ${btn('bj:close','Понятно','primary')}</div>`)
  }
  function mount(){
   const root=$('.blackjack-game')
   ui={table:$('.bj-table'),bet:$('#ice-bet'),deal:$('#launch-action'),balance:$('#bj-balance'),
-   stakes:root.querySelector('.ice-stakes'),actions:$('.bj-actions'),note:root.querySelector('.launch-note')}
+   stakes:root.querySelector('.ice-stakes'),wager:$('.bj-wager'),actions:$('.bj-actions'),note:root.querySelector('.launch-note')}
   ui.bet.onfocus=e=>e.target.select()
   ui.bet.onkeydown=e=>{if(e.key==='Enter')e.target.blur()}
   ui.bet.oninput=e=>{
@@ -271,17 +267,17 @@ const blackjackGame=(()=>{
   if(!ui)return
   const s=current(),playing=!!s||busy
   ui.stakes.hidden=ui.deal.hidden=playing
-  ui.actions.hidden=!playing
+  ui.wager.hidden=ui.actions.hidden=!playing
   ui.balance.textContent='Доступно '+fmt(account().balance)+' GRAM'
   if(playing){
    const round=s||result
    for(const b of ui.actions.children){
     const move=b.dataset.act.slice(3)
-    const canSplit=round.hands.length===1&&pair(round.hands[0].cards)
-    b.hidden=move==='split'&&!canSplit
+    b.hidden=move==='double'&&round.hands[s?.index??0].cards.length!==2
     b.disabled=busy||!s||!allowed(s,move)
    }
-   ui.note.textContent='Ставка '+fmt(cost(round))+' GRAM · Демо'
+   ui.wager.querySelector('span').textContent=fmt(cost(round))+' GRAM'
+   ui.note.textContent='Демо · Тестовые коэффициенты'
   }else{
    const status=state()
    const labels={bet:'Раздать',fund:'Пополнить баланс',cases:'Перейти к кейсам',amount:'Ставка от 1 до 2 000 GRAM',short:'Недостаточно GRAM'}

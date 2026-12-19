@@ -8,14 +8,13 @@
 .ice-art.mascot{background-position:100% 100%;background-size:200%}
 .ice-game{
  --pale:#eafaff;--blue:#8adeff;--edge:1px solid #bfedff47;
- --roof:calc(var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px));
- --head:80px;--field:100%;
+ --head:80px;
  width:365px;grid-template-columns:minmax(0,1fr);
  position:relative;display:grid;gap:12px;padding-top:var(--head);max-width:100%;margin:auto;align-items:center;
  font-variant-numeric:tabular-nums
 }
 .ice-heading{
- position:absolute;inset:0 0 auto;width:var(--field);margin:auto;padding-top:5px;display:flex;align-items:center;justify-content:space-between;height:var(--head)
+ position:absolute;inset:0 0 auto;width:100%;margin:auto;padding-top:5px;display:flex;align-items:center;justify-content:space-between;height:var(--head)
 }
 .ice-water h1{
  position:absolute;bottom:calc(100% + 1px);left:-1px;right:-1px;height:var(--head);
@@ -33,7 +32,7 @@ body main .ice-heading button{
 .ice-water{
  position:relative;border:var(--edge);border-radius:26px;
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
- width:var(--field);max-width:100%;container-type:inline-size;justify-self:center;padding:2% 2% 0;isolation:isolate;
+ width:100%;max-width:100%;container-type:inline-size;justify-self:center;padding:2% 2% 0;isolation:isolate;
  background:radial-gradient(ellipse at 50% 12%,#05639194,transparent 65%),linear-gradient(175deg,#0b3463ea,#010f2aed 80%);
  box-shadow:0 10px 24px #000b234d,inset 0 1px 2px #d4ffff70,inset 0 0 20px #1694ff44
 }
@@ -149,38 +148,23 @@ body main .ice-game .ice-action svg{opacity:1}
 body dialog:has(.ice-rules){max-height:85dvh;padding:18px}
 dialog:has(.ice-rules) h2{margin:10px 25px 20px;font-size:18px}
 /* Phone and windowed desktop share the same 365px board and controls. */
-body:has(.ice-game){padding-bottom:calc(76px + var(--floor))}
 .ice-hint{text-shadow:0 1px 5px #000b1d,0 1px 3px #010619}
 .ice-stakes,.ice-choices,.ice-game button.ice-action{
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
  background:var(--sheen),#0115369e;box-shadow:var(--rim),inset 0 0 0 1px #bdeaff4a
 }
-@media(max-height:757px), (max-width:399px) and (max-height:804px), (max-width:799px) and (max-height:804px) and (pointer:coarse){
- .ice-game{--head:61px;gap:9px}
- .ice-water .mascot{width:64px;bottom:-6px}
- .ice-options{gap:6px}
- .ice-game .ice-action{margin-top:8px}
- .ice-hint{margin-top:5px}
- .ice-score{height:37px}
-}
+/* In a short Telegram window, let the controls scroll instead of shrinking the grid. */
 @media(max-width:799px){
- .ice-game{
-  --reserved:432px;
-  --field:min(100%,max(228px,calc(100dvh - var(--reserved) - var(--roof) - var(--floor))))
+ body:has(.ice-game){
+  display:flex;flex-direction:column;min-height:100dvh;
+  padding-inline:clamp(8px,(100vw - 365px)/2,14px);
+  padding-bottom:calc(var(--floor) + 3px)
  }
-}
-@media(max-width:799px) and (max-height:804px){
- .ice-game{--reserved:398px}
-}
-@media(max-width:799px) and (max-height:679px){
- body:has(.ice-game) nav{display:none}
- body:has(.ice-game){padding-bottom:var(--floor)}
- .ice-game{--reserved:324px}
-}
-@media(min-width:400px) and (max-width:799px) and (pointer:fine){
- body:has(.ice-game) nav{display:flex;position:relative;bottom:auto;margin-top:12px}
- body:has(.ice-game){padding-bottom:var(--floor)}
- .ice-game{--field:100%}
+ body:has(.ice-game) main{padding-bottom:3px}
+ body:has(.ice-game) nav{
+  position:relative;bottom:auto;margin-top:auto;
+  width:min(calc(100vw - 24px),max(320px,calc(var(--app-width)*.87)))
+ }
 }
 @container (max-width:305px){
  .ice-water h1{font-size:17px;padding-left:44px}
@@ -190,7 +174,7 @@ body:has(.ice-game){padding-bottom:calc(76px + var(--floor))}
  .ice-score .ice-art{width:22px}
  .ice-score>span{gap:2px}
 }
-@media(max-width:359px),(max-width:799px) and (max-height:735px){
+@media(max-width:359px){
  .ice-game .ice-action span{font-size:13px}
  .ice-choices>span{display:none}
  .ice-stakes label{padding:0 5px 0 7px;gap:4px}
@@ -203,12 +187,13 @@ body:has(.ice-game){padding-bottom:calc(76px + var(--floor))}
  body:has(#fullscreen[aria-pressed=true]){
   .ice-game{
    width:100%;--head:clamp(76px,10dvh,108px);
+   --roof:calc(var(--tg-content-safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px));
    --field:clamp(340px,calc(100dvh - 310px - var(--roof)),550px);
    grid-template-columns:minmax(0,var(--field)) clamp(320px,29vw,360px);
    gap:clamp(20px,2.2vw,38px);justify-content:center;align-items:stretch
   }
-  .ice-heading{width:100%;padding:0}
-  .ice-water{width:100%;padding:0 1.5%;align-self:center}
+  .ice-heading{padding:0}
+  .ice-water{padding:0 1.5%;align-self:center}
   .ice-water h1{
    position:static;justify-content:center;gap:9px;height:46px;padding:0;
    font-size:clamp(23px,2vw,30px)

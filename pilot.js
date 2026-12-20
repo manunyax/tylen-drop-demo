@@ -1,7 +1,7 @@
 // The saved seed reproduces the same course after a reload or speed change.
 const pilotGame=(()=>{
  const {speeds,plan:flightPlan,sample:instruments,newSeed,elapsed,finishAt,change}=pilotFlight
- const pause=1200
+ const pause=1100
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
  const times=x=>'×'+fmt(x/100)
@@ -105,7 +105,9 @@ const pilotGame=(()=>{
   return 'bet'
  }
  function launch(now){
-  if(state()!=='bet'||round()||result)return
+  if(state()!=='bet'||round())return
+  result=null
+  ui.retryAfter=performance.now()+replayGuardMs
   const seed=newSeed()
   demoAccount.balance=money(demoAccount.balance-bet)
   demoAccount.pilot={anchor:now,offset:motionPref.off?flightPlan(seed).end:0,speed,bet,seed,version:pilotFlight.version}
@@ -206,8 +208,8 @@ const pilotGame=(()=>{
   scene.destroy()
   scene=ui=null
  }
- function controls(status,end,stage){
-  const locked=status==='flying'||!!end
+ function controls(status,end,stage,guard){
+  const locked=status==='flying'
   ui.root.dataset.phase=end?'gone':locked?'flying':'ready'
   ui.root.dataset.result=!end?'':!end.value?'lost':end.value<end.cost?'partial':'won'
   if(end){
@@ -223,10 +225,10 @@ const pilotGame=(()=>{
   if(!ui.track.classList.contains('pressed'))ui.track.style.setProperty('--pos',speed*100+'%')
   Array.from(ui.track.children).forEach((el,i)=>el.setAttribute('aria-pressed',i===speed))
   const labels={bet:'Взлететь',fund:'Пополнить баланс',amount:'Ставка от 1 до 2 000 GRAM',short:'Недостаточно GRAM',flying:stage}
-  ui.launch.dataset.state=end?'ended':status
-  ui.launch.disabled=locked||!['bet','fund'].includes(status)
-  ui.launch.textContent=end?'Рейс завершён':labels[status]
-  if(!end&&status==='bet')ui.launch.insertAdjacentHTML('beforeend','<span>'+fmt(bet)+' GRAM'+iconGram()+'</span>')
+  ui.launch.dataset.state=status
+  ui.launch.disabled=guard||!['bet','fund'].includes(status)
+  ui.launch.textContent=labels[status]
+  if(status==='bet')ui.launch.insertAdjacentHTML('beforeend','<span>'+fmt(bet)+' GRAM'+iconGram()+'</span>')
   ui.note.textContent=demoMode?'Демо · Тестовые коэффициенты':''
  }
  function paint(now){
@@ -238,20 +240,22 @@ const pilotGame=(()=>{
   const plan=ui.plan
   const p=plan?instruments(plan,s?elapsed(s,now):plan.end):{t:0,height:0,meters:0,index:-1,x:100}
   const stage=!s?'':p.t<plan.roll?'Разгон':p.t<plan.roll+700?'Набор высоты':p.t<plan.touch?'В полёте':plan.water?'Падение в воду':'Посадка'
-  const key=[stage,s?.anchor,end?.at,demoMode,account().balance,bet,ui.bet.value.length,speed].join(':')
+  const guard=!!end&&performance.now()<ui.retryAfter
+  const key=[stage,s?.anchor,end?.at,demoMode,account().balance,bet,ui.bet.value.length,speed,guard].join(':')
   if(ui.key!==key){
    ui.key=key
-   controls(state(),end,stage)
+   controls(state(),end,stage,guard)
   }
   const meters=Math.round(p.meters),height=Math.round(p.height)
   if(ui.meters!==meters)ui.distance.textContent=(ui.meters=meters)+' м'
   if(ui.alt!==height)ui.height.textContent=(ui.alt=height)+' м'
-  if(ui.mult!==p.x||ui.stake!==bet){
-   ui.stake=bet
+  const stake=source?.bet??bet
+  if(ui.mult!==p.x||ui.stake!==stake){
+   ui.stake=stake
    ui.mult=p.x
    ui.x.textContent=times(p.x)
    ui.x.classList.toggle('below-stake',p.x<100)
-   ui.value=validBet(bet)?fmt(payout(bet,p.x))+' GRAM':''
+   ui.value=validBet(stake)?fmt(payout(stake,p.x))+' GRAM':''
   }
   return p
  }
@@ -274,8 +278,9 @@ const pilotGame=(()=>{
   const now=Date.now()
   advance(now)
   if(v.startsWith('speed'))return setSpeed(Number(v.at(-1)))
-  if(active()||demoMode&&result)return
+  if(active())return
   if(v==='launch'){
+   if(ui.launch.disabled)return
    if(state()==='fund')return openTopUp()
    launch(now)
   }else{

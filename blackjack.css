@@ -98,7 +98,7 @@
 .bj-banner span{
  position:relative;
  font-weight:650;color:#edf5ff;text-shadow:var(--result-shadow);letter-spacing:-.015em;
- text-wrap:balance;animation:bj-result .36s ease-out
+ text-wrap:balance;animation:bj-result .22s ease-out
 }
 .bj-banner span::before{
  content:"";position:absolute;inset:-.75em -2em;z-index:-1;pointer-events:none;

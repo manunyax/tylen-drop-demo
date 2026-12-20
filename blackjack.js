@@ -100,7 +100,7 @@ const blackjackGame=(()=>{
   }
   // An immediate result must not turn a double tap into a second bet.
   if(result){
-   unlock=setTimeout(()=>{unlock=null;refresh()},420)
+   unlock=setTimeout(()=>{unlock=null;refresh()},replayGuardMs)
   }
   // Persist the payout immediately but reveal it together with the dealer's hand.
   saveAccount(true,afterBet)
@@ -203,7 +203,7 @@ const blackjackGame=(()=>{
  // One timeline for phone, windowed desktop and fullscreen.
  function flip(el,delay,flight=0){
   const start=delay+flight*.32
-  const duration=flight?flight*.62:400
+  const duration=flight?flight*.62:300
   const face=el.querySelector('.bj-front')
   face.insertAdjacentHTML('beforebegin',back)
   const cover=el.querySelector('.bj-back')
@@ -213,11 +213,10 @@ const blackjackGame=(()=>{
   animate(cover,'back',[side(0),side(90)],half,start,'ease-in','both').then(()=>cover.remove())
   return animate(face,'turn',[side(-90),side(0)],half,start+half)
  }
- async function fly(hand,index,shown,delay=0){
+ async function fly(hand,index,shown,delay=0,duration=460){
   const el=hand.querySelectorAll('.bj-card')[index],shoe=ui.table.querySelector('.bj-shoe')
   const from=box(shoe),to=box(el)
   const dx=from.x+from.width/2-to.x-to.width/2,dy=from.y+from.height/2-to.y-to.height/2
-  const duration=460
   const flight=[
    {opacity:0,transform:`translate(${dx}px,${dy}px) rotate(9deg) scale(${from.width/to.width})`},
    {opacity:1,offset:.06},
@@ -251,7 +250,7 @@ const blackjackGame=(()=>{
   dealer.classList.add('playing')
   const line=dealer.querySelector('.bj-cards')
   line.lastElementChild.innerHTML=card(s.dealer[1])
-  await flip(line.lastElementChild.firstElementChild,60)
+  await flip(line.lastElementChild.firstElementChild,25)
   if(ui!==owner||motionPref.off)return
   score(dealer,s.dealer.slice(0,2))
   for(let i=2;i<s.dealer.length;i++){
@@ -259,7 +258,7 @@ const blackjackGame=(()=>{
    line.style.setProperty('--count',i+1)
    line.insertAdjacentHTML('beforeend',slot(s.dealer[i]))
    spread(dealer,old)
-   await fly(dealer,i,s.dealer.slice(0,i+1))
+   await fly(dealer,i,s.dealer.slice(0,i+1),0,330)
    if(ui!==owner||motionPref.off)return
   }
  }

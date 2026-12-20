@@ -17,7 +17,7 @@ function orbitDigits(node,text){
 // Local, single-tab crash demo. Multipliers are integer hundredths; animation
 // frames are never used as the clock for accepting bets or settling a flight.
 const rocketGame=(()=>{
- const pause=2500, scale=7600, minBet=1, maxBet=2000
+ const pause=1500, scale=7600, minBet=1, maxBet=2000
  const cents=n=>Math.round(n*100)/100
  const numbers=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2})
  const fmt=n=>numbers.format(n)
@@ -266,7 +266,8 @@ const rocketGame=(()=>{
   const state=actionState(),locked=state==='take'
   const p=locked?'flying':result?'gone':'ready'
   const x=s?Math.min(s.stop-1,nowX(s,now)):result?t.out||result.stop:100
-  const key=[s?.start,result?.at,p,state,bet,automatic,target].join('/')
+  const guard=!!result&&performance.now()<ui.retryAfter
+  const key=[s?.start,result?.at,p,state,bet,automatic,target,guard].join('/')
   if(ui.key!==key){
    ui.key=key
    ui.root.dataset.phase=p
@@ -295,7 +296,7 @@ const rocketGame=(()=>{
    $('#launch-balance').textContent=training?'Тренировка':'Доступно '+fmt(account().balance)+' GRAM'
    ui.status.textContent=automatic?'Автовывод включён':'Автовывод выключен'
    const labels={bet:'Запустить',take:'Забрать',fund:'Пополнить баланс',demo:'Включить демо',amount:'Ставка от 1 до 2000 GRAM',target:'Укажи от ×1,01 до ×99,99',short:'Недостаточно GRAM'}
-   ui.button.disabled=['amount','target','short'].includes(state)
+   ui.button.disabled=guard||['amount','target','short'].includes(state)
    ui.button.textContent=labels[state]
    if(state==='bet')ui.button.insertAdjacentHTML('beforeend','<span>'+fmt(bet)+' GRAM'+$('#fund svg').outerHTML+'</span>')
    const mode=training?'Тренировка · Без списаний':state==='fund'?'':'Демо · Тестовые коэффициенты'
@@ -313,9 +314,10 @@ const rocketGame=(()=>{
   ui.press=null
   advance(now)
   const s=current(),state=actionState()
-  if(pressed!==s||before!==state||result&&now-result.at<450)return refresh()
+  if(pressed!==s||before!==state||ui.button.disabled)return refresh()
   if(state==='fund')return openTopUp()
   if(state==='demo'){setMode(true);return refresh()}
+  ui.retryAfter=performance.now()+replayGuardMs
   if(state==='take')settle(Math.min(s.stop-1,nowX(s,now)),now)
   else if(state==='bet')launch(now)
   refresh()

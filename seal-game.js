@@ -94,7 +94,10 @@ const sealGame=(()=>{
   demoAccount.balance=money(demoAccount.balance+value)
   saveAccount(true)
   saveHistory({style:'seal',at:Date.now(),cost:r.bet,level:r.level,total:r.total,steps:r.steps,payout:value,ids:[]},true)
-  if(ui)ui.result={won,value,total:r.total,steps:r.steps,at:performance.now()}
+  if(ui){
+   ui.result={won,value,bet:r.bet,total:r.total,steps:r.steps,at:performance.now()}
+   if(!ui.shot)ui.retryAfter=ui.result.at+replayGuardMs
+  }
  }
  function resume(){
   const r=demoAccount.crossing
@@ -113,8 +116,13 @@ const sealGame=(()=>{
   scene=ui=null
   resume()
  }
+ function clearResult(){
+  ui.result=null
+  ui.shot=null
+ }
  function changeLevel(i){
-  if(current()||ui.result||!levels[i])return
+  if(current()||ui.shot&&!ui.shot.done||!levels[i])return
+  clearResult()
   level=i
   paint()
  }
@@ -167,7 +175,7 @@ const sealGame=(()=>{
   const r=current(),result=ui.result,busy=!!ui.shot&&!ui.shot.done
   const steps=r?.steps??result?.steps??0,xs=routeFor(level,r||result),total=xs.length-1
   const lost=result&&!result.won,next=steps+1,odds=chance(level,Math.min(steps,total-1))
-  const status=state(),lock=!!r||!!result
+  const status=state(),lock=!!r||busy
   ui.root.dataset.phase=result?'gone':r?'playing':'ready'
   ui.root.dataset.result=result?(lost?'lost':'won'):''
   ui.verdict.textContent=result?(lost?'Поражение!':'Победа!'):''
@@ -184,7 +192,7 @@ const sealGame=(()=>{
   ui.payout.hidden=!r||!steps
   if(r&&steps)ui.payout.querySelector('strong').textContent=fmt(payout(bet,level,steps))+' GRAM'
   ui.receipt.hidden=!result
-  if(result)ui.receipt.querySelector('span').textContent=lost?'−'+fmt(bet):'+'+fmt(result.value)
+  if(result)ui.receipt.querySelector('span').textContent=lost?'−'+fmt(result.bet):'+'+fmt(result.value)
   ui.input.classList.toggle('ice-long',ui.input.value.length>5)
   ui.input.setAttribute('aria-invalid',['invalid','short'].includes(status))
   ui.fields.forEach(el=>el.disabled=lock)
@@ -196,7 +204,7 @@ const sealGame=(()=>{
   $('.seal-controls .launch-status span').textContent=result?'Пройдено льдинок':'Шанс на успех'
   $('.seal-controls .launch-status strong').textContent=result?steps+' из '+total:odds+'%'
   ui.main.dataset.state=status
-  ui.main.disabled=busy||!!result||['invalid','short'].includes(status)
+  ui.main.disabled=busy||!!ui.retryAfter||['invalid','short'].includes(status)
   ui.collect.hidden=!r
   ui.collect.disabled=busy||!steps
   ui.next.hidden=!r||busy
@@ -213,6 +221,7 @@ const sealGame=(()=>{
   let r=current()
   if(!r){
    if(state()!=='start')return
+   clearResult()
    demoAccount.balance=money(demoAccount.balance-bet)
    r=demoAccount.crossing={bet,level,total:levels[level].length,steps:0,pending:null}
   }
@@ -239,9 +248,12 @@ const sealGame=(()=>{
     paint()
    }
   }
-  if(ui.result&&stamp-ui.result.at>=2500){
-   ui.result=null
-   ui.shot=null
+  if(ui.retryAfter&&stamp>=ui.retryAfter){
+   ui.retryAfter=0
+   paint()
+  }
+  if(ui.result&&stamp-ui.result.at>=1800){
+   clearResult()
    paint()
   }
   if(ui.balance!==account().balance)paint()
@@ -268,7 +280,7 @@ const sealGame=(()=>{
   if(v==='close')return dismissModal(dialog)
   if(!ui)return
   if(v==='rules')return rules()
-  if(ui.result||ui.shot)return
+  if(ui.shot&&!ui.shot.done)return
   const r=current()
   if(['main','collect','next'].includes(v)){
    const pressed=ui.intent
@@ -279,7 +291,7 @@ const sealGame=(()=>{
     else if(v!=='collect')jump()
     return
    }
-   if(v!=='main')return
+   if(v!=='main'||ui.main.disabled)return
    const status=state()
    if(status==='fund')return openTopUp()
    if(status==='demo'){setMode(true);return render()}

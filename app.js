@@ -44,6 +44,8 @@ const startTab=0
 let game=null,tab=startTab,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBalance=false,mult=0
 const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
 const resultUnit=()=>'<small class="result-unit"> GRAM'+$('#fund svg').outerHTML+'</small>'
+// Guard consecutive taps on the same controls independently of the result animation.
+const replayGuardMs=200
 const note=()=>demoMode?'<div class="note">Демо · без реальных операций</div>':''
 function backState(){if(tg?.isVersionAtLeast('6.1'))tg.BackButton[dialog.open||game||currentCase!==null||tab!==startTab?'show':'hide']()}
 function openChannel(url=channelUrl){

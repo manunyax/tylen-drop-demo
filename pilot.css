@@ -34,7 +34,7 @@
  font:inherit;font-weight:700;font-size:16px;color:inherit;-webkit-text-fill-color:currentColor
 }
 .pilot-controls .ice-choices>span{display:inline}
-body main .pilot-controls button#launch-action:is([data-state=flying],[data-state=ended]){opacity:1;color:#e3faff}
+body main .pilot-controls button#launch-action[data-state=flying]{opacity:1;color:#e3faff}
 @container ice-desk (max-width:278px){
  body main .pilot-game .ice-stakes [data-act="air:plus"]{display:none}
  .pilot-game #launch-action span{font-size:12px;padding-left:5px;max-width:61%}

@@ -636,7 +636,11 @@ function updateWalletBalance(){
 }
 // This page has no dock button or public entry route. Preserve the Telegram URL.
 function openTopUp(){
- if(tab===walletPage||upgrading)return
+ if(upgrading)return
+ if(tab===walletPage){
+  if(dialog.open&&dialog.querySelector('.history-tabs'))dismissModal(dialog)
+  return
+ }
  const withdrawals=dialog.open&&!!dialog.querySelector('#history-1:not([inert])')
  if(dialog.open)dialog.close()
  walletOrigin={tab,game,caseId:currentCase,scroll:scrollY,withdrawals,
@@ -672,35 +676,36 @@ document.addEventListener('keydown',e=>{
 })
 function walletView(){
  const {cost}=walletOrigin
- // Preview only. These controls have no action or payment handler.
+ // Payment controls are previews. Only navigation and the promo draft are live.
  return `<section class="topup" aria-labelledby="wallet-title">
-  <div class="wallet-heading">
-   <button class="wallet-back" data-act="caseBack" aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
-   <h1 id="wallet-title">Баланс</h1>
-   ${cost>0&&!demoMode?'<p class="topup-cost">Стоимость открытия <b>'+cost.toLocaleString('ru-RU')+' GRAM</b></p>':''}
-  </div>
-  <div class="wallet-link">
-   <span>${icon('wallet')}Кошелёк не подключён</span>
-   <button class="wallet-glass" type="button" disabled>Подключить${icon('plus')}</button>
-  </div>
-  <div class="wallet-card wallet-art">
-   <img class="wallet-scene" src="arctic-balance.webp" alt="">
+  <div class="wallet-card">
+   <div class="wallet-panorama">
+    <img class="wallet-scene" src="balance-fjord.webp" alt="" width="1962" height="801" fetchpriority="high">
+    <button class="wallet-back" data-act="caseBack" aria-label="Назад"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="wire" d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+    <button class="wallet-history" data-act="history" aria-label="История игр и выводов" title="История игр и выводов" aria-haspopup="dialog">${icon('history')}</button>
+   </div>
    <div class="wallet-total">
-    <div class="wallet-label"></div>
-    <div class="wallet-amount" aria-live="polite"><b></b> <span>GRAM</span></div>
+    <h1 id="wallet-title" class="wallet-label"></h1>
+    <div class="wallet-amount" aria-live="polite" aria-atomic="true"><b></b> <span>GRAM</span></div>
+    ${cost>0&&!demoMode?'<p class="topup-cost">Стоимость открытия <b>'+cost.toLocaleString('ru-RU')+' GRAM</b></p>':''}
+   </div>
+   <div class="wallet-actions">
+    <button class="wallet-glass wallet-deposit" type="button" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path class="wire" d="M12 5v14M5 12h14"/></svg>Пополнить</button>
+    <button class="wallet-glass" type="button" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path class="wire" d="M5 19 18.5 5.5M7 5.5h11.5V17"/></svg>Вывод</button>
    </div>
   </div>
-  <div class="wallet-actions">
-   <button class="wallet-glass wallet-deposit" type="button" disabled>Пополнить</button>
-   <button class="wallet-glass" type="button" disabled>Вывод</button>
+  <div class="wallet-tools">
+   <div class="wallet-link">
+    <img src="ice-wallet.webp" alt="">
+    <div><strong>Кошелёк</strong> <span>Не подключён</span></div>
+    <button class="wallet-glass" type="button" disabled>Подключить</button>
+   </div>
+   <button type="button" class="wallet-promo" data-act="fund:promo" aria-haspopup="dialog">
+    <img src="ice-ticket.webp" alt="">
+    <strong>Ввести промокод</strong>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="wire" d="m9 5 7 7-7 7"/></svg>
+   </button>
   </div>
-  <button type="button" class="wallet-promo" data-act="fund:promo" aria-label="Ввести промокод" aria-haspopup="dialog">
-   <span class="wallet-art">
-    <img class="wallet-scene" src="arctic-promo.webp" alt="">
-    <strong>Промокод</strong>
-   </span>
-   <span class="daily-cta">Ввести код</span>
-  </button>
  </section>`
 }
 function enterCase(i){

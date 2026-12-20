@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 230" preserveAspectRatio="none" fill="none">
+ <defs>
+  <linearGradient id="tide" x2="1" y2="0">
+   <stop stop-color="#6fdcff" stop-opacity=".25"/>
+   <stop offset=".44" stop-color="#43aaff" stop-opacity="0"/>
+   <stop offset=".6" stop-color="#5abaff" stop-opacity="0"/>
+   <stop offset="1" stop-color="#90b6ff" stop-opacity=".24"/>
+  </linearGradient>
+  <path id="wave" d="M-20 0C60 4 120 148 285 117S496-28 660 20" stroke="url(#tide)"/>
+  <g id="current">
+   <use href="#wave"/>
+   <use href="#wave" transform="translate(0 11) scale(1 .96)"/>
+   <use href="#wave" transform="translate(0 22) scale(1 .92)"/>
+   <use href="#wave" transform="translate(0 33) scale(1 .88)"/>
+  </g>
+ </defs>
+ <use href="#current" y="12"/>
+ <use href="#current" transform="translate(0 56) scale(1 .84)"/>
+ <use href="#current" transform="translate(0 99) scale(1 .68)"/>
+ <use href="#current" transform="translate(0 140) scale(1 .52)"/>
+ <use href="#current" transform="translate(0 180) scale(1 .36)"/>
+</svg>

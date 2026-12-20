@@ -689,8 +689,8 @@ function walletView(){
     <div class="wallet-amount" aria-live="polite"><b></b> <span>GRAM</span></div>
    </div>
    <div class="wallet-actions">
-    <button class="wallet-glass wallet-deposit" type="button" disabled>Пополнить${icon('plus')}</button>
-    <button class="wallet-glass" type="button" disabled>Вывод<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 17V3m-6 6 6-6 6 6"/></svg></button>
+    <button class="wallet-glass wallet-deposit" type="button" disabled>Пополнить</button>
+    <button class="wallet-glass" type="button" disabled>Вывод</button>
    </div>
   </div>
   ${cost>0&&!demoMode?'<p class="topup-cost">Стоимость открытия <b>'+cost.toLocaleString('ru-RU')+' GRAM</b></p>':''}

@@ -1,6 +1,6 @@
 // The camera follows a string of separate floating platforms. The sprite
 // atlas contains standing, airborne, crouched and surprised poses.
-function createSealScene(canvas,target,verdict,repaint){
+function createSealScene(canvas,target,repaint){
  const ctx=canvas.getContext('2d',{alpha:false})
  const load=file=>{const img=new Image();img.src=file;return img}
  const sea=load('seal-sea.webp'),ice=load('seal-floe.webp'),pup=load('seal-poses.webp')
@@ -208,11 +208,6 @@ function createSealScene(canvas,target,verdict,repaint){
   ctx.restore()
  }
  const sealHeight=()=>Math.min(h*(wide ? .415 : .321),w*(wide ? .288 : .405))
- // Follow the moving floe and leave room for the multiplier at the jump's apex.
- function placeVerdict(b,lift=0){
-  const y=Math.max(h*.24,b.y-lift-sealHeight()*.92-h*.025)
-  verdict.style.transform=`translate3d(${b.x}px,${y}px,0) translate(-50%,-100%)`
- }
  function traveler(b,pose,dir,angle,lift=0,under=0){
   if(!pup.naturalWidth)return
   const [sx,sy,sw,sh]=poses[pose]
@@ -282,7 +277,6 @@ function createSealScene(canvas,target,verdict,repaint){
   ripple(settle)
   const air=big+.46*small
   const lift=big*Math.min(b.width*.39,h*(wide ? .078:.139))+small*b.width*.122
-  placeVerdict(b,lift+big*h*.018)
   oval(b.x,b.y+b.width*.025,b.width*(.285-.13*air),b.width*.051,'rgba(4,66,135,'+(.28-.19*air)+')')
   if(big){
    const tilt=-.45-.18*big+.18*(first-.5)
@@ -342,7 +336,6 @@ function createSealScene(canvas,target,verdict,repaint){
   }
   if(broken){
    const under=.57*smooth(since/355)+.31*Math.sin(pi*clamp(since/610))+.018*Math.sin(t*4)
-   placeVerdict(dest,-Math.min(.57,under)*sealHeight())
    ring(dest.x,dest.y+dest.width*.126,dest.width*.39,.84,t*.8)
    traveler(dest,3,facing,0,0,under)
    ctx.beginPath()
@@ -361,7 +354,6 @@ function createSealScene(canvas,target,verdict,repaint){
    const b=landed?dest:base
    const dir=landed?-facing:facing
    const isLow=landed&&!quiet&&since<153
-   if(result?.won)placeVerdict(b)
    oval(b.x,b.y+b.width*.025,b.width*.285,b.width*.051,'#04428745')
    traveler(b,isLow?2:0,dir,Math.sin(t*2.2)*.028)
    if(landed)splash(b,since,false)

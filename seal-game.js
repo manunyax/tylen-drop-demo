@@ -59,10 +59,12 @@ const sealGame=(()=>{
     <div class="crossing-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM2 9v6l10 5 10-5V9M12 14v6"/></svg><span></span></div>
     <div class="crossing-chance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3.5 5.5V11c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5.5zM8 11l3 3 5-5"/></svg><span></span></div>
     <div class="orbit-readout"><strong id="orbit-x"></strong></div>
-    <strong class="orbit-verdict"></strong>
     <button class="next-floe" data-act="hop:next" hidden></button>
-    <div class="orbit-payout" hidden><strong></strong>${gem()}</div>
-    <div class="orbit-receipt" role="status" hidden><span></span>${gem()}</div>
+    <div class="flight-total">
+     <div class="orbit-payout" hidden><strong></strong>${gem()}</div>
+     <div class="orbit-receipt" role="status" hidden><span></span>${gem()}</div>
+     <strong class="orbit-verdict"></strong>
+    </div>
    </div></div>
    <div class="ice-desk polar-controls seal-controls">
     <div class="launch-caption">Ставка<small id="seal-balance"></small></div>
@@ -143,7 +145,7 @@ const sealGame=(()=>{
     else intent()
    }
   }
-  scene=createSealScene(root.querySelector('canvas'),ui.next,ui.verdict,drawScene)
+  scene=createSealScene(root.querySelector('canvas'),ui.next,drawScene)
   paint()
   lastFrame=-Infinity
   tick(performance.now())

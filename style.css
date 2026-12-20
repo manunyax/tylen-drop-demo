@@ -114,7 +114,7 @@ dialog{background:var(--sheen),#070f1c99;border:none}
 @container brand (max-width:60px){
  .wordmark svg{height:36px;overflow:hidden}
  .drop-letters{display:none}
- .drop-seal{transform:translate(92px,43px) scale(1.63) rotate(-6deg)}
+ .drop-seal{transform:translate(92px,45px) scale(1.5)}
 }
 #channel,#fullscreen{
  flex:none;width:var(--header-action,40px);height:var(--header-action,40px);border-radius:50%;padding:0;

@@ -281,7 +281,7 @@ function render(){
  blackjackGame.unmount()
  fishingGame.unmount()
  main.innerHTML=game?game.view():[home,cases,upgrade,inventory,profile,walletView][tab]()
- document.title=tab===walletPage?'Пополнение и вывод · ТЮЛЕНЬ DROP':appTitle
+ document.title=tab===walletPage?'Баланс · ТЮЛЕНЬ DROP':appTitle
  if(tab===walletPage){
   $('#fund').setAttribute('aria-current','page')
   updateWalletBalance()
@@ -600,21 +600,22 @@ function updateBalance(shownBalance=account().balance){
  fishingGame.refresh()
 }
 const openingPrice=()=>money(caseList[currentCase].price*quantity)
-// In-memory draft only. Activation belongs to the future balance screen.
+// The home tile and the balance page share a draft for this session only.
 let promoDraft=''
 function showPromoDraft(){
  popup('Промокод','<form class="promo-draft">'+
-  '<input type="text" aria-label="Промокод" placeholder="Введи промокод" autocomplete="off" spellcheck="false" aria-describedby="promo-hint">'+
-  '<p id="promo-hint">Код сохранится до перезагрузки или закрытия приложения. Активация появится в разделе «Пополнение и вывод».</p>'+
-  '<button class="primary" type="submit">Сохранить код</button></form>')
+  '<input type="text" aria-label="Промокод" placeholder="Введи промокод" autocomplete="off" spellcheck="false" aria-describedby="promo-hint" enterkeyhint="done">'+
+  '<p id="promo-hint">Активация пока недоступна. Код сохранится до перезагрузки страницы.</p>'+
+  '<button class="wallet-glass" type="button" disabled>Получить</button></form>')
  const form=dialog.querySelector('.promo-draft')
  const input=form.querySelector('input')
  input.value=promoDraft
+ input.oninput=()=>{promoDraft=input.value}
  form.onsubmit=e=>{
   e.preventDefault()
-  promoDraft=input.value.trim()
-  dismissModal(dialog)
+  input.blur()
  }
+ input.focus()
 }
 // A round can settle while the wallet is open. Keep the two balances separate.
 function updateWalletBalance(){
@@ -645,6 +646,8 @@ function openTopUp(){
 function returnFromWallet(){
  const origin=walletOrigin
  if(!origin)return
+ // Browser Back can leave the balance page while the promo form is open.
+ if(dialog.open)dialog.close()
  go(origin.tab,origin.game)
  if(origin.caseId!==null)enterCase(origin.caseId)
  scrollTo(0,origin.scroll)
@@ -668,22 +671,26 @@ function walletView(){
  return `<section class="topup" aria-labelledby="wallet-title">
   <div class="wallet-heading">
    <button class="wallet-back" data-act="caseBack" aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
-   <h1 id="wallet-title">Пополнение и вывод</h1>
+   <h1 id="wallet-title">Баланс</h1>
   </div>
   <div class="wallet-link">
    <span>${icon('wallet')}Кошелёк не подключён</span>
-   <button type="button" disabled>Подключить${icon('plus')}</button>
+   <button class="wallet-glass" type="button" disabled>Подключить${icon('plus')}</button>
   </div>
   <div class="wallet-card">
    <div class="wallet-seal" aria-hidden="true"></div>
    <div class="wallet-label"></div>
    <div class="wallet-amount" aria-live="polite"><b></b> <span>GRAM</span></div>
    <div class="wallet-actions">
-    <button type="button" disabled>Пополнить${icon('plus')}</button>
-    <button type="button" disabled>Вывод<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 17V3m-6 6 6-6 6 6"/></svg></button>
+    <button class="wallet-glass wallet-deposit" type="button" disabled>Пополнить${icon('plus')}</button>
+    <button class="wallet-glass" type="button" disabled>Вывод<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 17V3m-6 6 6-6 6 6"/></svg></button>
    </div>
   </div>
   ${cost>0&&!demoMode?'<p class="topup-cost">Стоимость открытия <b>'+cost.toLocaleString('ru-RU')+' GRAM</b></p>':''}
+  <button type="button" class="wallet-promo" data-act="fund:promo" aria-haspopup="dialog">
+   <span>Ввести промокод</span>
+   <img src="promo-ticket.webp" alt="">
+  </button>
  </section>`
 }
 function enterCase(i){

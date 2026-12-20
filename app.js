@@ -570,7 +570,11 @@ function saveAccount(saveDemo=demoMode,shownBalance){
 function updateBalance(shownBalance=account().balance){
  const fund=$('#fund')
  const amount=shownBalance+' GRAM'
- fund.lastChild.textContent=amount
+ // A compounded fishing bonus can outgrow the compact demo wallet.
+ const compact=demoMode&&shownBalance>=1000&&String(shownBalance).length>8
+ fund.lastChild.textContent=compact?shownBalance.toLocaleString('ru-RU',{notation:'compact',maximumSignificantDigits:3})+' GRAM':amount
+ if(compact)fund.title=amount
+ else fund.removeAttribute('title')
  fund.classList.toggle('demo-balance',demoMode)
  fund.setAttribute('aria-label',(demoMode?'Демобаланс ':'Баланс ')+amount+', пополнить')
  blackjackGame.refresh()

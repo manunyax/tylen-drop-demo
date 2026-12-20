@@ -13,8 +13,10 @@ function createFishingScene(canvas,onReady){
  })
  const duck=new Image()
  duck.src='angler-duck.svg'
+ const crown=new Image()
+ crown.src='angler-crown.svg'
  const loaded=img=>img.complete&&img.naturalWidth>0
- Promise.all([lake,seal,fish,loot,duck].map(img=>img.decode().catch(()=>{}))).then(()=>{
+ Promise.all([lake,seal,fish,loot,duck,crown].map(img=>img.decode().catch(()=>{}))).then(()=>{
   if(!disposed){dirty=true;onReady()}
  })
  const resize=new ResizeObserver(()=>{dirty=true})
@@ -272,18 +274,19 @@ function createFishingScene(canvas,onReady){
   c.restore()
   return prev
  }
- function prize(age,still){
+ function prize(age,still,kind,extra){
+  const royal=kind===7,art=royal?crown:duck,label=royal?'×10':'+'+extra
   const k=still?1:clamp((age-160)/490),pulse=still?0:Math.sin(k*Math.PI)
   const side=u*(.22+.032*pulse)
   c.save()
   c.translate(0,side*.44)
-  glow(c,0,0,side*1.04,side*.97,'#ffb909db')
+  glow(c,0,0,side*1.04,side*.97,royal?'#33ecffde':'#ffb909db')
   if(!still){
    c.save()
    c.rotate(age*.0017)
    for(let i=0;i<12;i++){
     c.rotate(tau/12)
-    c.fillStyle=gradient(c,0,0,0,side,['#fff6b8d9','#ffce3510','#f7a20a00'])
+    c.fillStyle=gradient(c,0,0,0,side,royal?['#ecffffdb','#45bfff44','#0284ff00']:['#fff6b8d9','#ffce3510','#f7a20a00'])
     c.beginPath();c.moveTo(0,0);c.lineTo(-.13*side,side);c.lineTo(.13*side,side);c.fill()
    }
    c.restore()
@@ -291,7 +294,7 @@ function createFishingScene(canvas,onReady){
     const a=tau*i/10,d=side*(.4+.42*k+.08*Math.sin(i*12))
     const dx=Math.cos(a)*d,dy=Math.sin(a)*d
     const radius=side*(.025+.055*pulse)
-    c.fillStyle=i%3?'#fffbd2':'#ffe755'
+    c.fillStyle=i%3?'#fffbd2':royal?'#8effff':'#ffe755'
     c.beginPath()
     for(let j=0;j<8;j++){
      const rr=j%2?radius*.3:radius
@@ -300,18 +303,18 @@ function createFishingScene(canvas,onReady){
     c.fill()
    }
   }
-  if(loaded(duck))c.drawImage(duck,-side*.54,-side*.44,side,side)
+  if(loaded(art))c.drawImage(art,-side*(royal?.5:.54),-side*.44,side,side)
   if(age>225||still){
-   c.translate(side*.39,side*(.36-.13*k))
+   c.translate(side*(royal?.23:.39),side*(royal?.41:.36-.13*k))
    c.scale(1+.25*pulse,1+.25*pulse)
-   c.font='900 '+side*.295+'px Inter, Arial, sans-serif'
+   c.font='900 '+side*(royal?.26:.295)+'px Inter, Arial, sans-serif'
    c.textAlign='center';c.textBaseline='middle'
-   c.strokeStyle='#542500';c.lineJoin='round';c.lineWidth=side*.048
-   c.strokeText('+2',0,0);c.fillStyle='#ffef98';c.fillText('+2',0,0)
+   c.strokeStyle=royal?'#002157':'#542500';c.lineJoin='round';c.lineWidth=side*.048
+   c.strokeText(label,0,0);c.fillStyle=royal?'#bdffff':'#ffef98';c.fillText(label,0,0)
   }
   c.restore()
  }
- function draw(now,phase,kind,elapsed,delay,age,still,release,quiet){
+ function draw(now,phase,kind,elapsed,delay,age,still,release,quiet,extra){
   if(dirty||pixel!==Math.min(2.5,Math.max(w<580?1.5:1,devicePixelRatio||1)))cache()
   c.setTransform(1,0,0,1,0,0)
   c.drawImage(plate,0,0)
@@ -358,8 +361,8 @@ function createFishingScene(canvas,onReady){
     const length=u*(.259+.018*kind)
     const nose=[139,123,113][kind]
     c.drawImage(fish,kind*256,0,256,512,-nose*length/512,-length*.047,length*.5,length)
-   }else if(kind===6&&loaded(duck)){
-    prize(age,still)
+   }else if(kind===6||kind===7){
+    prize(age,still,kind,extra)
    }else if(kind>=3&&kind<6&&loaded(loot)){
     const id=kind-3,size=u*[.193,.202,.232][id]
     // Anchor the line to the lid, boot collar or chest, respectively.

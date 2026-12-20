@@ -11,7 +11,8 @@
 }
 .lake-info strong{
  display:flex;align-items:center;justify-content:center;gap:.22em;color:#f2fdff;font-weight:840;letter-spacing:-.03em;
- font-size:clamp(17px,min(7.5cqh,8.4cqw),47px);line-height:1.15;margin-top:3px
+ font-size:min(clamp(17px,min(7.5cqh,8.4cqw),47px),calc(95cqw / (4.6 + var(--chars,0) * .66)));
+ white-space:nowrap;line-height:1.15;margin-top:3px
 }
 .fishing-game[data-result=won] .lake-info strong{
  color:#c6ffeb;text-shadow:0 2px 5px #002254,0 0 15px #00ffd9
@@ -47,6 +48,7 @@ body main .fishing-game .ice-track button[data-act]::after{content:none}
  color:#fff1b3;text-shadow:0 2px 3px #623300,0 0 12px #ffaa00a8
 }
 .catch-art.species-6::before{inset:0;transform:none;background:url(angler-duck.svg) center / contain no-repeat}
+.catch-art.species-7::before{inset:0;transform:none;background:url(angler-crown.svg) center / contain no-repeat}
 .fishing-controls{--action-height:58px;--line:42px}
 .lake-actions{display:grid;grid-template-columns:1fr 1.08fr;gap:8px;min-height:var(--action-height)}
 .lake-actions:has(button[hidden]){grid-template-columns:1fr}
@@ -113,6 +115,13 @@ body main .fishing-game .lake-actions [data-act="cast:bonus"]{
 .lake-offer summary::marker{font-size:.77em}
 .lake-offer .primary{display:flex;align-items:center;justify-content:center;gap:.26em}
 .lake-offer .primary svg{width:1em;height:1em}
+body dialog .lake-offer .primary:enabled{
+ color:#fff;font-weight:780;text-shadow:0 1px 3px #001638,0 0 9px #edfcffbf;
+ background:linear-gradient(170deg,#f9ffff57,#c8f2ff0f 48%,#ddffff36),#1747758c;
+ box-shadow:inset 0 1px 2px #fff,inset 0 0 0 1px #dcfaffcf,inset 0 -2px 6px #cff3ff61,
+  inset 0 0 16px #defbff69,0 0 13px #d8f6ff88
+}
+body dialog .lake-offer .primary:enabled svg{color:#f3fdff;opacity:1;filter:drop-shadow(0 0 4px #d2f3ff)}
 @media(max-height:570px){
  .lake-offer>.catch-art{height:46px;width:46px}
 }

@@ -932,20 +932,26 @@ main .wallet-panorama button{
 }
 .wallet-label::after{transform:rotate(180deg)}
 .wallet-amount{
- display:flex;align-items:center;justify-content:center;gap:.22em;
- position:relative;bottom:clamp(2px,.85cqi,5px);
- height:clamp(54px,17.4cqi,94px);margin-top:1.15cqi;
- font-size:clamp(13px,min(15.7cqi,85cqi / (var(--digits,1) * .66 + 2.25)),84px);
- letter-spacing:-.045em;line-height:1;white-space:nowrap;color:white
+ display:flex;flex-direction:column;align-items:center;margin-top:.5cqi;gap:1cqi;
+ line-height:1;white-space:nowrap;color:white
 }
-.wallet-amount b{font-weight:800;position:relative;bottom:.025em}
-.wallet-amount span{font-size:.58em;font-weight:780;letter-spacing:-.03em;color:#bce5ff}
+.wallet-amount b{
+ display:grid;place-items:center;height:min(15.7cqi,84px);
+ font-size:clamp(13px,min(15.7cqi,85cqi / (var(--digits,1) * .66)),84px);
+ font-weight:800;letter-spacing:-.045em
+}
+.wallet-amount span{
+ display:flex;align-items:center;gap:.32em;color:#bce5ff;
+ font-size:clamp(14px,4.25cqi,21px);font-weight:750;letter-spacing:.045em
+}
+.wallet-amount svg{width:1.08em;height:1.08em}
 .topup-cost{margin:5px 0 0;color:#b8d5ef;font-size:clamp(12px,3.5cqi,16px)}
 .topup-cost b{color:var(--ice);margin-left:.3em}
 .wallet-actions{
  display:grid;grid-template-columns:1fr 1fr;gap:clamp(9px,3cqi,17px);
  padding:clamp(14px,4.25cqi,24px) clamp(13px,4.5cqi,26px) clamp(15px,4.6cqi,26px)
 }
+.wallet-total:has(.topup-cost)+.wallet-actions{padding-top:clamp(8px,2.1cqi,14px)}
 .wallet-glass:disabled{
  --frost:blur(8px) saturate(115%) brightness(.78);
  opacity:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;
@@ -1015,7 +1021,7 @@ main .topup .wallet-promo::after{content:none}
  .topup{margin-top:clamp(22px,6dvh - 26px,36px);max-width:calc(65dvh - 115px)}
  .wallet-scene{width:118%;margin-left:-9%}
  .wallet-total{margin-top:2cqi}
- .wallet-amount{margin-top:2.5cqi}
+ .wallet-amount{margin-top:2cqi}
  .wallet-actions{padding-block:6cqi}
  .wallet-tools{margin-top:5cqi}
  .wallet-tools .wallet-link,main .topup .wallet-promo{min-height:21cqi}

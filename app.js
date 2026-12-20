@@ -686,7 +686,7 @@ function walletView(){
    </div>
    <div class="wallet-total">
     <h1 id="wallet-title" class="wallet-label"></h1>
-    <div class="wallet-amount" aria-live="polite" aria-atomic="true"><b></b> <span>GRAM</span></div>
+    <div class="wallet-amount" aria-live="polite" aria-atomic="true"><b></b> <span>GRAM${$('#fund svg').outerHTML}</span></div>
     ${cost>0&&!demoMode?'<p class="topup-cost">Стоимость открытия <b>'+cost.toLocaleString('ru-RU')+' GRAM</b></p>':''}
    </div>
    <div class="wallet-actions">

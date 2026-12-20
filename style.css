@@ -108,8 +108,14 @@ nav::after,.case-price::after,.daily-rule::after,.panel::after,.tile::after,.wal
 .tile{background:var(--sheen),#04102280}
 dialog{background:var(--sheen),#070f1c99;border:none}
 #account{padding:5px;border-radius:50%;flex:none}
-.wordmark{min-width:0;width:85px;margin-right:auto;filter:drop-shadow(0 2px 3px #00164b88)}
-.wordmark svg{display:block;width:100%;overflow:visible}
+.wordmark{container:brand/inline-size;min-width:36px;width:85px;margin-right:auto;filter:drop-shadow(0 2px 3px #00164b88)}
+.wordmark svg{display:block;width:100%}
+/* Keep the seal legible when the balance leaves too little room for both lines. */
+@container brand (max-width:60px){
+ .wordmark svg{height:36px;overflow:hidden}
+ .drop-letters{display:none}
+ .drop-seal{transform:translate(92px,43px) scale(1.63) rotate(-6deg)}
+}
 #channel,#fullscreen{
  flex:none;width:var(--header-action,40px);height:var(--header-action,40px);border-radius:50%;padding:0;
  display:grid;place-items:center;color:var(--ice)
@@ -124,8 +130,16 @@ dialog{background:var(--sheen),#070f1c99;border:none}
 #user{overflow-wrap:anywhere}
 #account.selected{box-shadow:var(--rim),0 0 0 1px #66d3ffa6}
 #fund{padding:0 12px;gap:6px;min-height:40px;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+@media(max-width:799px){
+ .wordmark{flex:1 1 0;max-width:85px}
+ #fund{flex-shrink:1;min-width:0;white-space:normal;line-height:1.05;overflow-wrap:anywhere}
+ #fund svg{flex:none}
+}
 @media(max-width:359px){
- header{gap:6px}#fund{font-size:12px;padding:0 9px;gap:4px}#account .portrait{width:32px}
+ header{gap:6px}#account .portrait{width:32px}
+}
+@media(max-width:359px), (max-width:799px) and (pointer:fine){
+ #fund{font-size:12px;padding:0 9px;gap:4px}
 }
 #fund:active svg{color:var(--ice);filter:drop-shadow(0 0 4px #e2f5ff60)}
 :is(main,dialog) .primary{min-height:44px}
@@ -646,6 +660,9 @@ body .art.nft,body .reward-art .art.nft,body .reel-slot .art.nft{background:none
  padding:1px 7px;border-radius:12px;background:#233957;color:var(--ice);
  font-size:9px;line-height:1.2;font-weight:800;letter-spacing:.07em;
  box-shadow:inset 0 0 0 1px #e2f5ff5c,0 2px 6px #05123380
+}
+@media(max-width:359px), (max-width:799px) and (pointer:fine){
+ #fund.demo-balance::before{top:-8px}
 }
 #fund svg{color:var(--ice);filter:drop-shadow(0 0 4px #e2f5ff60)}
 

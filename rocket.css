@@ -216,9 +216,6 @@ dialog:has(.flight-rules) h2{margin:8px 0 14px;font-size:19px}
   width:min(100%,clamp(960px,88vw,1380px),calc(110dvh + 380px));
   height:min(100%,80dvh,800px)
  }
- body:has(#fullscreen[aria-pressed=true]) .ice-game.polar-game:is(.rocket-game,.seal-game,.pilot-game,.blackjack-game) .polar-controls{
-  align-self:center
- }
  body:has(#fullscreen[aria-pressed=true]) .polar-game .ice-stakes{margin:0}
  body:has(#fullscreen[aria-pressed=true]) .polar-game .orbit-readout{top:8%}
  body:has(#fullscreen[aria-pressed=true]) .polar-game #orbit-x{font-size:clamp(48px,8dvh,80px)}

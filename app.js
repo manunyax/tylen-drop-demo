@@ -1475,7 +1475,7 @@ function showSettings(){
  popup('Настройки','<section class="preferences settings-list"><div class="demo-block">'+
   '<button data-act="demo" class="demo-toggle'+(demoMode?' on':'')+'" role="switch" aria-describedby="demo-help" aria-checked="'+demoMode+'">'+
   icon('games')+'<span>Демо</span><span class="switch" aria-hidden="true"></span></button>'+
-  '<p id="demo-help" class="settings-help">В демо можно играть без пополнения. Баланс и подарки хранятся отдельно.</p></div>'+
+  '<p id="demo-help" class="settings-help">Кейсы без пополнения. Баланс и подарки в демо хранятся отдельно.</p></div>'+
   '<div class="effects">'+motionPref.render()+(mobileHaptics()?vibration.render():'')+'</div></section>')
 }
 function showPolicy(id){

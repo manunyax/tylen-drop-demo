@@ -987,15 +987,6 @@ main .wallet-panorama button{
  padding:0 clamp(14px,5cqi,26px);min-height:clamp(62px,20cqi,90px);
  color:white;text-align:left;letter-spacing:-.02em
 }
-/* Center the icon and label columns together, keeping the arrows at the edge. */
-@supports (grid-template-columns:subgrid){
- .wallet-tools{display:grid;grid-template-columns:1fr max-content max-content 1fr}
- .wallet-tools .wallet-link,main .topup .wallet-promo{
-  display:grid;grid-column:1/-1;grid-template-columns:subgrid
- }
- /* Include the transformed icon's left overhang in the centered width. */
- .wallet-tools img{grid-column:2;margin-left:clamp(2px,.625cqi,3px)}
-}
 .wallet-tools img{
  width:clamp(38px,12.5cqi,62px);height:clamp(36px,12cqi,56px);object-fit:contain;
  filter:drop-shadow(0 3px 7px #007bff4a)

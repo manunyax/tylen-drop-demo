@@ -676,6 +676,7 @@ document.addEventListener('keydown',e=>{
 })
 function walletView(){
  const {cost}=walletOrigin
+ const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="wire" d="m9 5 7 7-7 7"/></svg>'
  // Payment controls are previews. Only navigation and the promo draft are live.
  return `<section class="topup" aria-labelledby="wallet-title">
   <div class="wallet-card">
@@ -698,12 +699,12 @@ function walletView(){
    <div class="wallet-link">
     <img src="ice-wallet.webp" alt="">
     <div><strong>Кошелёк</strong> <span>Не подключён</span></div>
-    <button class="wallet-glass" type="button" disabled>Подключить</button>
+    ${arrow}
    </div>
    <button type="button" class="wallet-promo" data-act="fund:promo" aria-haspopup="dialog">
     <img src="ice-ticket.webp" alt="">
     <strong>Ввести промокод</strong>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="wire" d="m9 5 7 7-7 7"/></svg>
+    ${arrow}
    </button>
   </div>
  </section>`

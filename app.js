@@ -599,6 +599,7 @@ function updateBalance(shownBalance=account().balance){
  if(compact)fund.title=amount
  else fund.removeAttribute('title')
  fund.classList.toggle('demo-balance',demoMode)
+ fund.classList.toggle('long-balance',fund.lastChild.textContent.length>9)
  fund.setAttribute('aria-label',(demoMode?'Демобаланс ':'Баланс ')+amount+', пополнить')
  if(tab===walletPage)updateWalletBalance()
  blackjackGame.refresh()
@@ -609,9 +610,8 @@ const openingPrice=()=>money(caseList[currentCase].price*quantity)
 let promoDraft=''
 function showPromoDraft(){
  popup('Промокод','<form class="promo-draft">'+
-  '<input type="text" aria-label="Промокод" placeholder="Введите код" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="promo-hint" enterkeyhint="done">'+
-  '<button class="wallet-glass" type="button" disabled>Получить</button>'+
-  '<p id="promo-hint">Активация пока недоступна.<br>Код сохранится до перезагрузки страницы.</p></form>')
+  '<input type="text" aria-label="Промокод" placeholder="Введите код" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">'+
+  '<button class="wallet-glass" type="button" disabled>Получить</button></form>')
  const form=dialog.querySelector('.promo-draft')
  const input=form.querySelector('input')
  input.value=promoDraft

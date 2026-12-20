@@ -604,9 +604,9 @@ const openingPrice=()=>money(caseList[currentCase].price*quantity)
 let promoDraft=''
 function showPromoDraft(){
  popup('Промокод','<form class="promo-draft">'+
-  '<input type="text" aria-label="Промокод" placeholder="Введи промокод" autocomplete="off" spellcheck="false" aria-describedby="promo-hint" enterkeyhint="done">'+
-  '<p id="promo-hint">Активация пока недоступна. Код сохранится до перезагрузки страницы.</p>'+
-  '<button class="wallet-glass" type="button" disabled>Получить</button></form>')
+  '<input type="text" aria-label="Промокод" placeholder="Введите код" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="promo-hint" enterkeyhint="done">'+
+  '<button class="wallet-glass" type="button" disabled>Получить</button>'+
+  '<p id="promo-hint">Активация пока недоступна.<br>Код сохранится до перезагрузки страницы.</p></form>')
  const form=dialog.querySelector('.promo-draft')
  const input=form.querySelector('input')
  input.value=promoDraft
@@ -678,9 +678,11 @@ function walletView(){
    <button class="wallet-glass" type="button" disabled>Подключить${icon('plus')}</button>
   </div>
   <div class="wallet-card">
+   <div class="wallet-total">
+    <div class="wallet-label"></div>
+    <div class="wallet-amount" aria-live="polite"><b></b> <span>GRAM</span></div>
+   </div>
    <div class="wallet-seal" aria-hidden="true"></div>
-   <div class="wallet-label"></div>
-   <div class="wallet-amount" aria-live="polite"><b></b> <span>GRAM</span></div>
    <div class="wallet-actions">
     <button class="wallet-glass wallet-deposit" type="button" disabled>Пополнить${icon('plus')}</button>
     <button class="wallet-glass" type="button" disabled>Вывод<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 17V3m-6 6 6-6 6 6"/></svg></button>
@@ -688,8 +690,8 @@ function walletView(){
   </div>
   ${cost>0&&!demoMode?'<p class="topup-cost">Стоимость открытия <b>'+cost.toLocaleString('ru-RU')+' GRAM</b></p>':''}
   <button type="button" class="wallet-promo" data-act="fund:promo" aria-haspopup="dialog">
+   <img src="ice-ticket.webp" alt="">
    <span>Ввести промокод</span>
-   <img src="promo-ticket.webp" alt="">
   </button>
  </section>`
 }

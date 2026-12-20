@@ -193,7 +193,7 @@ body:has(.ice-game){
  container:ice-window ice-mobile / size;height:100dvh;padding-block:var(--roof) var(--floor)
 }
 body:has(.ice-game) > header{margin-top:14px}
-body:has(.ice-game:not(.fishing-game)) #fund svg{order:1}
+body:has(.ice-game) #fund svg{order:1}
 /* A Telegram desktop window can be the same width as a phone. */
 body:has(.ice-game):has(#fullscreen.desktop-client){container-name:ice-window ice-desktop}
 @media(hover:hover) and (pointer:fine){

@@ -221,11 +221,11 @@ dialog:has(.flight-rules) h2{margin:8px 0 14px;font-size:19px}
  }
  /* Keep the title in the account row while centering the game and controls
     in the safe viewport. Mirror the 10 + 54 + 12 px header below the game. */
- body:has(#fullscreen[aria-pressed=true]) main:has(> :is(.rocket-game,.seal-game,.pilot-game,.blackjack-game)){
+ body:has(#fullscreen[aria-pressed=true]) main:has(> .polar-game){
   position:relative;padding-bottom:clamp(0px,100cqh - 456px,76px - var(--floor));
   place-items:center
  }
- body:has(#fullscreen[aria-pressed=true]) .ice-game.polar-game:is(.rocket-game,.seal-game,.pilot-game,.blackjack-game){
+ body:has(#fullscreen[aria-pressed=true]) .ice-game.polar-game:is(.rocket-game,.seal-game,.pilot-game,.blackjack-game,.fishing-game){
   position:static;align-self:center;
   width:min(100%,clamp(960px,88vw,1380px),calc(110dvh + 380px));
   height:min(100%,80dvh,800px)

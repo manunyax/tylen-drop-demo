@@ -572,7 +572,10 @@ function saveAccount(saveDemo=demoMode,shownBalance){
  }
  updateBalance(shownBalance)
 }
+// Blackjack reveals a payout only after the deal. The wallet follows the header.
+let displayedBalance=0
 function updateBalance(shownBalance=account().balance){
+ displayedBalance=shownBalance
  const fund=$('#fund')
  const amount=shownBalance+' GRAM'
  // A compounded fishing bonus can outgrow the compact demo wallet.
@@ -582,6 +585,7 @@ function updateBalance(shownBalance=account().balance){
  else fund.removeAttribute('title')
  fund.classList.toggle('demo-balance',demoMode)
  fund.setAttribute('aria-label',(demoMode?'Демобаланс ':'Баланс ')+amount+', пополнить')
+ if(dialog.open)updateWalletBalance()
  blackjackGame.refresh()
  fishingGame.refresh()
 }
@@ -602,16 +606,40 @@ function showPromoDraft(){
   dismissModal(dialog)
  }
 }
-// TODO: connect the header, profile, upgrade and locked case buttons to the
-// balance top-up menu here. Refresh the server balance before unlocking play.
+// A round can settle while the wallet is open. Keep the two balances separate.
+function updateWalletBalance(){
+ const amount=dialog.querySelector('.wallet-amount')
+ if(!amount)return
+ const value=displayedBalance
+ const full=value.toLocaleString('ru-RU',{maximumFractionDigits:2})
+ const text=full.length>13?value.toLocaleString('ru-RU',{notation:value>=1e16?'scientific':'compact',maximumSignificantDigits:5}):full
+ amount.querySelector('b').textContent=text
+ amount.style.setProperty('--digits',text.length)
+ amount.title=full+' GRAM'
+ dialog.querySelector('.wallet-label').textContent=demoMode?'Демобаланс':'Баланс Тюлень Drop'
+}
 function openTopUp(section){
  if(section==='promo')return showPromoDraft()
  const cost=currentCase===null?0:openingPrice()
- const price=cost>0&&!demoMode?'<p class="topup-cost">Стоимость открытия <b>'+cost+' GRAM</b></p>':''
- const hint=demoMode?'Пополнение пока недоступно. В демо можно открывать кейсы без пополнения.':
-  'Пополнение пока недоступно. Чтобы попробовать кейсы, включи «Демо» в профиле.'
- popup('Пополнить баланс','<div class="topup">'+price+'<p>'+hint+'</p>'+
-  (!demoMode&&tab!==4?btn('tab:4','Перейти в профиль','primary'):'')+'</div>')
+ // Preview only. These controls have no action or payment handler.
+ popup('Пополнение и вывод',`<section class="topup">
+  <div class="wallet-link">
+   <span>${icon('wallet')}Кошелёк не подключён</span>
+   <button type="button" disabled>Подключить${icon('plus')}</button>
+  </div>
+  <div class="wallet-card">
+   <div class="wallet-seal" aria-hidden="true"></div>
+   <div class="wallet-label"></div>
+   <div class="wallet-amount" aria-live="polite"><b></b> <span>GRAM</span></div>
+   <div class="wallet-actions">
+    <button type="button" disabled>Пополнить${icon('plus')}</button>
+    <button type="button" disabled>Вывод<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 17V3m-6 6 6-6 6 6"/></svg></button>
+   </div>
+  </div>
+  ${cost>0&&!demoMode?'<p class="topup-cost">Стоимость открытия <b>'+cost.toLocaleString('ru-RU')+' GRAM</b></p>':''}
+ </section>`)
+ updateWalletBalance()
+ $('#close').focus({preventScroll:true})
 }
 function enterCase(i){
  clearTimeout(dailyTick)
@@ -1298,7 +1326,8 @@ function showHistory(){
  ).join('')
  const time=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
  const price=n=>'<b>'+n.toLocaleString('ru-RU',{maximumFractionDigits:2})+' GRAM</b>'
- const rows=readHistory().map(entry=>{
+ // The activity dialog always belongs to the regular account, even in demo mode.
+ const rows=readHistory(false).map(entry=>{
   const {style,at,cost,ids,target,won}=entry
   if(style==='mines')return minesGame.history(entry,time,price)
   if(style==='rocket')return rocketGame.history(entry,time,price)
@@ -1504,7 +1533,7 @@ document.addEventListener('click',e=>{
  case 'launchBot':return openChannel('https://t.me/gudvweyurwetest_bot')
  case 'copyInvite':return copyInvite(b)
  case 'shareInvite':return openChannel('https://t.me/share/url?url='+encodeURIComponent(dialog.querySelector('.invite-panel input').value)+'&text='+encodeURIComponent('Загляни в ТЮЛЕНЬ DROP!'))
- case 'fund':return dialog.open?dismissModal(dialog,()=>openTopUp(v)):openTopUp(v)
+ case 'fund':return openTopUp(v)
  }
  render()
 })

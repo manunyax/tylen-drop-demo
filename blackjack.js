@@ -200,15 +200,27 @@ const blackjackGame=(()=>{
   if(!motionPref.off)animate(points,'score',reduced.matches?
    [{backgroundColor:'#75e7ff'},{}]:[{transform:'scale(.86)'},{transform:'scale(1.17)'},{transform:'scale(1)'}],240)
  }
- // Flip the two sides separately. A concealed dealer card has no face in the DOM.
- function flip(el,delay,duration){
+ function desktopFlip(){
+  // Telegram Desktop can be as narrow as a phone.
+  const platform=tg?.platform
+  if(reduced.matches||['ios','android','android_x'].includes(platform))return false
+  return ['tdesktop','macos'].includes(platform)||!matchMedia('(pointer: coarse)').matches
+ }
+ // Start turning earlier within the same flight. Mirrored curves keep the two
+ // sides at the same, gentler speed as the card crosses its edge on desktop.
+ function flip(el,delay,flight=0){
+  const soft=desktopFlip()
+  const start=delay+flight*(soft?0.14:0.32)
+  const duration=flight?flight*(soft?0.84:0.62):400
   const face=el.querySelector('.bj-front')
   face.insertAdjacentHTML('beforebegin',back)
   const cover=el.querySelector('.bj-back')
   const half=duration/2
   const side=angle=>reduced.matches?{opacity:angle?0:1}:{transform:`perspective(560px) rotateY(${angle}deg)`}
-  animate(cover,'back',[side(0),side(90)],half,delay,'ease-in').then(()=>cover.remove())
-  return animate(face,'turn',[side(-90),side(0)],half,delay+half)
+  const close=soft?'cubic-bezier(.2,0,.57,.71)':'ease-in'
+  const open=soft?'cubic-bezier(.43,.29,.8,1)':'ease-out'
+  animate(cover,'back',[side(0),side(90)],half,start,close).then(()=>cover.remove())
+  return animate(face,'turn',[side(-90),side(0)],half,start+half,open)
  }
  async function fly(hand,index,shown,delay=0){
   const el=hand.querySelectorAll('.bj-card')[index],shoe=ui.table.querySelector('.bj-shoe')
@@ -227,7 +239,7 @@ const blackjackGame=(()=>{
   el.classList.add('in-flight')
   animate(shoe,'draw',[{opacity:.64},{opacity:1}],185,delay)
   const done=animate(el,'deal',flight,duration,delay,'cubic-bezier(.27,.1,.25,1)')
-  if(shown)flip(el,delay+duration*.32,duration*.62)
+  if(shown)flip(el,delay,duration)
   await done
   el.classList.remove('in-flight')
   if(shown&&el.isConnected)score(hand,shown)
@@ -250,7 +262,7 @@ const blackjackGame=(()=>{
   dealer.classList.add('playing')
   const line=dealer.querySelector('.bj-cards')
   line.lastElementChild.innerHTML=card(s.dealer[1])
-  await flip(line.lastElementChild.firstElementChild,60,400)
+  await flip(line.lastElementChild.firstElementChild,60)
   if(ui!==owner||motionPref.off)return
   score(dealer,s.dealer.slice(0,2))
   for(let i=2;i<s.dealer.length;i++){

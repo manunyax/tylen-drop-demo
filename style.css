@@ -991,6 +991,8 @@ main .wallet-panorama button{
  width:clamp(38px,12.5cqi,62px);height:clamp(36px,12cqi,56px);object-fit:contain;
  filter:drop-shadow(0 3px 7px #007bff4a)
 }
+/* Match the visible edges despite different transparent margins and ticket tilt. */
+.wallet-link img{transform:scale(1.18,1.08)}
 .wallet-tools strong{display:block;color:#f1f8ff;font-size:clamp(14px,4.3cqi,19px);font-weight:760}
 .wallet-link span{display:block;margin-top:3px;color:#b2c8e1;font:530 clamp(11px,3.5cqi,15px)/1.2 Inter,sans-serif}
 .wallet-link button:disabled{
@@ -1007,7 +1009,7 @@ main .topup .wallet-promo::after{content:none}
  background:linear-gradient(90deg,#c1dbff12,#c1dbff4a 30%,#c1dbff30)
 }
 .wallet-promo img{
- transform-origin:65% 50%;transform:rotate(-6deg) scale(1.25);
+ transform:translateY(var(--ticket-lift,0px)) scale(1.1,1.265) rotate(-6deg);
  filter:hue-rotate(32deg) drop-shadow(0 2px 6px #835fff57)
 }
 .wallet-promo svg{margin-left:auto;width:1.35em;height:1.35em}
@@ -1016,7 +1018,7 @@ main .topup .wallet-promo::after{content:none}
 }
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
  html:not(.no-motion) :is(.wallet-glass,.wallet-panorama button):hover{transform:translateY(-2px) scale(1.035);filter:brightness(1.09)}
- html:not(.no-motion) .wallet-promo:hover img{transform:rotate(-10deg) scale(1.35)}
+ html:not(.no-motion) .wallet-promo:hover img{--ticket-lift:-2px}
  html:not(.no-motion) .wallet-promo:hover svg{transform:translateX(3px)}
 }
 @media(max-width:799px) and (min-height:770px){

@@ -45,7 +45,8 @@ p,small,.muted{color:#a7afc1;line-height:1.55}.center{text-align:center}.row>*{f
 .up-head,.dial{--dial-width:min(90%,340px);--dial-offset:8%;--ring-center:38.65%}
 .dial{width:var(--dial-width);aspect-ratio:656/407;margin:12px auto;position:relative;left:var(--dial-offset);container-type:inline-size}
 .pick .art{width:65px}.note{font-size:12px;text-align:center;margin:15px 0;color:#8f99ab}
-html.no-motion,html.no-motion *,html.no-motion *::before,html.no-motion *::after,html.no-motion dialog::backdrop{
+html.no-motion,html.no-motion :not([data-game-motion], [data-game-motion] *),
+html.no-motion *::before,html.no-motion *::after,html.no-motion dialog::backdrop{
  animation:none!important;transition:none!important;scroll-behavior:auto!important
 }
 

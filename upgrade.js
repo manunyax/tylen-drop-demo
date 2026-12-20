@@ -370,7 +370,6 @@ function runUpgrade(){
   pointer.parentElement.classList.add(won?'odds-win':'odds-loss')
   setTimeout(reveal,fast?440:650)
  }
- if(motionPref.off)return finish()
  const rotation=pointer.animate([{transform:'rotate(0turn)'},{transform:'rotate('+((fast?2:5)+roll)+'turn)'}],
   {id:'upgrade-roll',duration:fast?950:4200,easing:'cubic-bezier(.15,.55,.13,1)',fill:'forwards'})
  rotation.onfinish=finish

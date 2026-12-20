@@ -322,37 +322,35 @@ function createFishingScene(canvas,onReady){
   c.restore()
   return prev
  }
- function prize(age,still,kind,extra){
+ function prize(age,kind,extra){
   const royal=kind===7,label=royal?'×10':'+'+extra
-  const k=still?1:clamp((age-160)/490),pulse=still?0:Math.sin(k*Math.PI)
+  const k=clamp((age-160)/490),pulse=Math.sin(k*Math.PI)
   const side=u*(.22+.032*pulse)
   c.save()
   c.translate(0,side*.44)
   glow(c,0,0,side*1.04,side*.97,royal?'#33ecffde':'#ffb909db')
-  if(!still){
-   c.save()
-   c.rotate(age*.0017)
-   for(let i=0;i<12;i++){
-    c.rotate(tau/12)
-    c.fillStyle=gradient(c,0,0,0,side,royal?['#ecffffdb','#45bfff44','#0284ff00']:['#fff6b8d9','#ffce3510','#f7a20a00'])
-    c.beginPath();c.moveTo(0,0);c.lineTo(-.13*side,side);c.lineTo(.13*side,side);c.fill()
+  c.save()
+  c.rotate(age*.0017)
+  for(let i=0;i<12;i++){
+   c.rotate(tau/12)
+   c.fillStyle=gradient(c,0,0,0,side,royal?['#ecffffdb','#45bfff44','#0284ff00']:['#fff6b8d9','#ffce3510','#f7a20a00'])
+   c.beginPath();c.moveTo(0,0);c.lineTo(-.13*side,side);c.lineTo(.13*side,side);c.fill()
+  }
+  c.restore()
+  for(let i=0;i<10;i++){
+   const a=tau*i/10,d=side*(.4+.42*k+.08*Math.sin(i*12))
+   const dx=Math.cos(a)*d,dy=Math.sin(a)*d
+   const radius=side*(.025+.055*pulse)
+   c.fillStyle=i%3?'#fffbd2':royal?'#8effff':'#ffe755'
+   c.beginPath()
+   for(let j=0;j<8;j++){
+    const rr=j%2?radius*.3:radius
+    c.lineTo(dx+rr*Math.cos(j*tau/8),dy+rr*Math.sin(j*tau/8)*1.3)
    }
-   c.restore()
-   for(let i=0;i<10;i++){
-    const a=tau*i/10,d=side*(.4+.42*k+.08*Math.sin(i*12))
-    const dx=Math.cos(a)*d,dy=Math.sin(a)*d
-    const radius=side*(.025+.055*pulse)
-    c.fillStyle=i%3?'#fffbd2':royal?'#8effff':'#ffe755'
-    c.beginPath()
-    for(let j=0;j<8;j++){
-     const rr=j%2?radius*.3:radius
-     c.lineTo(dx+rr*Math.cos(j*tau/8),dy+rr*Math.sin(j*tau/8)*1.3)
-    }
-    c.fill()
-   }
+   c.fill()
   }
   tile(kind,-side*(royal?.5:.61),-side*.47,side)
-  if(age>225||still){
+  if(age>225){
    c.translate(side*(royal?.23:.39),side*(royal?.41:.36-.13*k))
    c.scale(1+.25*pulse,1+.25*pulse)
    c.font='900 '+side*(royal?.26:.295)+'px Inter, Arial, sans-serif'
@@ -366,12 +364,12 @@ function createFishingScene(canvas,onReady){
  function tile(id,left,top,size){
   if(loaded(atlas))c.drawImage(atlas,id%3*256,Math.floor(id/3)*256,256,256,left,top,size,size)
  }
- function haul(id,age,swing,still,extra){
+ function haul(id,age,swing,extra){
   c.imageSmoothingQuality='high'
-  if(id===6||id===7)return prize(age,still,id,extra)
+  if(id===6||id===7)return prize(age,id,extra)
   if(id<3){
    // Suspend the fish by its lip. A live catch kicks and then settles.
-   const kick=still?0:Math.sin(age*.031)*Math.exp(-age/700)
+   const kick=Math.sin(age*.031)*Math.exp(-age/700)
    const size=u*(.245+.012*id)
    c.rotate(1.34+.20*kick+.18*swing)
    tile(id,-.053*size,-.49*size,size)
@@ -382,20 +380,20 @@ function createFishingScene(canvas,onReady){
    tile(id,-pin*size,-.034*size,size)
   }
  }
- function draw(now,phase,kind,elapsed,delay,age,still,release,extra){
+ function draw(now,phase,kind,elapsed,delay,age,release,extra){
   if(dirty||pixel!==resolution())cache()
   c.setTransform(1,0,0,1,0,0)
   c.drawImage(plate,0,0)
   c.setTransform(pixel,0,0,pixel,0,0)
-  const t=still?0:now/1000
+  const t=now/1000
   const bite=phase==='bite',caught=['pull','haul','result'].includes(phase)
   const biteAge=elapsed-delay
-  const cast=phase==='cast'&&!still?clamp(elapsed/520):0
+  const cast=phase==='cast'?clamp(elapsed/520):0
   const arc=4*cast*(1-cast),wind=Math.sin(cast*tau)*arc
-  const dive=still?Number(bite):bite?ease(biteAge/185):caught?1-ease(age/180):0
+  const dive=bite?ease(biteAge/185):caught?1-ease(age/180):0
   const settle=release*release*(3-2*release)
-  const lift=caught?(still?1:ease(age/545)*(1-settle)):0
-  const tickle=phase==='wait'&&!still?Math.sin((elapsed-520)*.017)**2:0
+  const lift=caught?ease(age/545)*(1-settle):0
+  const tickle=phase==='wait'?Math.sin((elapsed-520)*.017)**2:0
   const wobble=Math.sin(t*2.35)
   const tipX=x+u*(.008*wobble+.072*arc+.084*wind+.047*lift)
   const tipY=py-u*(.146+.008*wobble+.135*arc+.078*wind+.192*lift-.078*dive-.013*tickle)
@@ -406,7 +404,7 @@ function createFishingScene(canvas,onReady){
   const fy=surface-r*(.32+.125*wobble-.31*tickle)+dive*2.97*r-u*.216*arc
   water(t,dive)
   const guide=rod(tipX,tipY,.054*dive-.04*lift+.04*wind,.9+lift*6+arc*3)
-  const swing=still?0:Math.sin(age*.012)*Math.exp(-age/680)
+  const swing=Math.sin(age*.012)*Math.exp(-age/680)
   const mouthX=x+u*lift*(.057+.066*swing),mouthY=surface-.392*u*lift
   // Keep the float on the same line through the bite, lift and return.
   const ax=mouthX+(guide[0]-mouthX)*.35*lift+(fx-x)*(1-lift)
@@ -416,11 +414,9 @@ function createFishingScene(canvas,onReady){
   c.save()
   c.beginPath();c.ellipse(x,y+.21*ry,rx*.97,ry*.86,0,0,tau);c.clip()
   for(let i=0;i<3;i++)ripple((t*.46+i/3)%1,bite?.69:.36)
-  if(!still){
-   if(phase==='wait')ripple(clamp((elapsed-520)/460),.95)
-   if(bite)ripple(clamp(biteAge/230),.91)
-   if(caught)ripple(clamp(age/510),.96)
-  }
+  if(phase==='wait')ripple(clamp((elapsed-520)/460),.95)
+  if(bite)ripple(clamp(biteAge/230),.91)
+  if(caught)ripple(clamp(age/510),.96)
   if(ay+size*2.2>surface){
    // The rest of the float remains visible below the waterline.
    c.save();c.beginPath();c.rect(x-rx,surface,2*rx,ry);c.clip()
@@ -446,23 +442,21 @@ function createFishingScene(canvas,onReady){
    c.rotate(-.11+.36*swing)
    c.globalAlpha=clamp(1-2*release)
    oval(c,0,0,.008*u,.009*u,'#ffe091')
-   haul(kind,age,swing,still,extra)
+   haul(kind,age,swing,extra)
   }
   c.restore()
   if(!bite&&Math.abs(ay-surface)<size){
    c.lineWidth=Math.max(1,u*.0036);c.strokeStyle='#e7ffff'
    c.beginPath();c.ellipse(ax,surface,size*1.11,size*.17,0,0,tau*.5);c.stroke()
   }
-  if(!still){
-   if(bite)splash(biteAge,.46)
-   else if(caught)splash(age,1)
-   else if(phase==='wait')splash(elapsed-520,.57)
-   for(let i=0;i<24;i++){
-    const dx=((i*.618+t*.006)%1)*w+.024*u*Math.sin(i+t)
-    const dy=(i*.373+t*(.034+.008*(i%4)))%1*h
-    const radius=.5+(i%5)*u*.00065
-    oval(c,dx,dy,radius,radius,'#eeffff99')
-   }
+  if(bite)splash(biteAge,.46)
+  else if(caught)splash(age,1)
+  else if(phase==='wait')splash(elapsed-520,.57)
+  for(let i=0;i<24;i++){
+   const dx=((i*.618+t*.006)%1)*w+.024*u*Math.sin(i+t)
+   const dy=(i*.373+t*(.034+.008*(i%4)))%1*h
+   const radius=.5+(i%5)*u*.00065
+   oval(c,dx,dy,radius,radius,'#eeffff99')
   }
  }
  return {draw,destroy(){disposed=true;resize.disconnect();plate.width=plate.height=0}}

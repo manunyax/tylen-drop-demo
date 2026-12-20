@@ -143,8 +143,10 @@ function syncMotion(){
  snowPlayback?.()
  // A preference change can arrive while a dialog, sale or roll is in progress.
  if(motionPref.off)for(const animation of document.getAnimations()){
-  if(animation.id==='case-roll')continue
+  // A settings sync must not cut off reels, the upgrade pointer or a game in progress.
+  if(animation.id==='case-roll'||animation.id==='upgrade-roll')continue
   if(animation.id?.endsWith('-press')){animation.cancel();continue}
+  if(animation.effect?.target?.closest?.('[data-game-motion]'))continue
   if(animation.playState==='running'&&animation.effect?.getTiming().iterations!==Infinity)animation.finish()
  }
 }

@@ -110,7 +110,7 @@ const pilotGame=(()=>{
   ui.retryAfter=performance.now()+replayGuardMs
   const seed=newSeed()
   demoAccount.balance=money(demoAccount.balance-bet)
-  demoAccount.pilot={anchor:now,offset:motionPref.off?flightPlan(seed).end:0,speed,bet,seed,version:pilotFlight.version}
+  demoAccount.pilot={anchor:now,offset:0,speed,bet,seed,version:pilotFlight.version}
   saveAccount(true)
   resume()
  }
@@ -141,7 +141,7 @@ const pilotGame=(()=>{
     <h1>ПИЛОТ</h1>
     <button data-act="air:rules" aria-label="Как играть" aria-haspopup="dialog">?</button>
    </div>
-   <div class="orbit"><div class="orbit-sky">
+   <div class="orbit" data-game-motion><div class="orbit-sky">
     <canvas aria-hidden="true"></canvas>
     <div class="air-stats">
      <div>Высота<strong id="air-height"></strong></div>
@@ -264,12 +264,12 @@ const pilotGame=(()=>{
   const now=Date.now()
   advance(now)
   const point=paint(now)
-  scene.draw(stamp,ui.plan,point,ui.value,motionPref.off,reduced.matches)
+  scene.draw(stamp,ui.plan,point,ui.value,reduced.matches)
  }
  function tick(stamp){
   if(!ui)return
   frame=requestAnimationFrame(tick)
-  if(stamp-lastFrame>=(motionPref.off?90:active()?15:32))draw(stamp)
+  if(stamp-lastFrame>=(active()?15:32))draw(stamp)
  }
  function action(v){
   if(v==='close')return dismissModal(dialog)

@@ -129,7 +129,7 @@ const rocketGame=(()=>{
     <h1>РАКЕТА</h1>
     <button data-act="flight:rules" aria-label="Как играть" aria-haspopup="dialog">?</button>
    </div>
-   <div class="orbit">
+   <div class="orbit" data-game-motion>
     <div class="orbit-sky">
      <canvas aria-hidden="true"></canvas>
      <div class="orbit-readout"><strong id="orbit-x"></strong></div>
@@ -237,7 +237,7 @@ const rocketGame=(()=>{
  function tick(stamp){
   if(!ui)return
   frame=requestAnimationFrame(tick)
-  if(stamp-lastFrame>=(motionPref.off?64:pending()?15:30))draw(stamp)
+  if(stamp-lastFrame>=(pending()?15:30))draw(stamp)
  }
  function draw(stamp){
   lastFrame=stamp
@@ -245,7 +245,7 @@ const rocketGame=(()=>{
   advance(now)
   paint(now)
   const s=current()||result
-  scene.draw(stamp,ui.root.dataset.phase,s?now-s.start:0,result?now-result.at:0,motionPref.off,reduced.matches)
+  scene.draw(stamp,ui.root.dataset.phase,s?now-s.start:0,result?now-result.at:0,reduced.matches)
  }
  function refresh(){
   const now=Date.now()

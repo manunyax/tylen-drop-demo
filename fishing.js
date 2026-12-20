@@ -217,7 +217,7 @@ const fishingGame=(()=>{
     <h1>РЫБАЛКА</h1>
     <button data-act="cast:rules" aria-label="Как играть" aria-haspopup="dialog">?</button>
    </div>
-   <div class="orbit"><div class="orbit-sky lake">
+   <div class="orbit" data-game-motion><div class="orbit-sky lake">
     <canvas aria-hidden="true"></canvas>
     <div class="lake-info">
      <div class="lake-prizes" aria-label="Возможный улов за один заброс">${order.filter(i=>i!==duck).map(i=>`<span>${sprite(i,version)}${times(i,version)}</span>`).join('')}</div>
@@ -231,7 +231,7 @@ const fishingGame=(()=>{
      <button data-act="cast:half" aria-label="Половина ставки">½</button>
      ${btn('cast:add','+1')+btn('cast:plus','+5')+btn('cast:max','Макс')}
     </div>
-    <div class="lake-progress" hidden><span></span><strong></strong></div>
+    <div class="lake-progress" data-game-motion hidden><span></span><strong></strong></div>
     <div class="ice-choices"><span>Скорость</span><div class="ice-track" role="group" aria-label="Скорость рыбалки" style="--slots:3">
      ${speeds.map((n,i)=>btn('cast:speed'+i,n+'×')).join('')}
     </div></div>
@@ -239,7 +239,7 @@ const fishingGame=(()=>{
      <button class="ice-action" id="launch-action" data-act="cast:main"></button>
      <button class="ice-action" data-act="cast:bonus" aria-haspopup="dialog"></button>
     </div>
-    <div class="lake-slots" aria-label="Улов по забросам" hidden></div>
+    <div class="lake-slots" data-game-motion aria-label="Улов по забросам" hidden></div>
     <div class="launch-note"></div>
    </div>
   </section>`
@@ -310,7 +310,7 @@ const fishingGame=(()=>{
    ui.slots.style.setProperty('--rows',rows)
    ui.slots.innerHTML=Array.from({length:n},(_,i)=>i<pos.shown?sprite(s.items[i],s.version):
     `<i class="empty-slot${i===pos.index?' next':''}${bonus&&i>=pack?' free':''}" aria-hidden="true"></i>`).join('')
-   if(previous&&n>previous&&bonus&&!motionPref.off){
+   if(previous&&n>previous&&bonus){
     // Keep the award legible even when the next cast starts at 5×.
     ui.number.animate([
      {color:'#ffdf76',textShadow:'0 0 12px #ffae00',transform:'scale(1.06)'},
@@ -373,13 +373,13 @@ const fishingGame=(()=>{
    if(pos?.phase==='haul'&&pos.shown!==ui.shown&&!document.hidden)haptic()
    refresh()
   }
-  const r=ui.result,phase=ui.root.dataset.phase,still=motionPref.off
-  if(ui.loaded&&!document.hidden&&(phase!==ui.lastPhase||stamp-ui.lastDraw>=(still?90:s||r?15:32))){
+  const r=ui.result,phase=ui.root.dataset.phase
+  if(ui.loaded&&!document.hidden&&(phase!==ui.lastPhase||stamp-ui.lastDraw>=(s||r?15:32))){
    const id=pos?s.items[pos.index]:r?r.items.at(-1):0
    const age=pos?Math.max(0,pos.elapsed-liftAt):r?now-r.at+settleAt-liftAt:0
    const left=pos&&pos.index+1<length(s)?period-pos.elapsed:r?resultTime-(now-r.at):Infinity
-   const release=still?0:Math.max(0,1-left/220)
-   ui.scene.draw(stamp,phase,id,pos?.elapsed||0,biteAt,age,still,release,extraFor((s||r)?.version))
+   const release=Math.max(0,1-left/220)
+   ui.scene.draw(stamp,phase,id,pos?.elapsed||0,biteAt,age,release,extraFor((s||r)?.version))
    if(!ui.lastPhase)ui.root.classList.add('lake-ready')
    ui.lastPhase=phase
    ui.lastDraw=stamp

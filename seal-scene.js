@@ -9,9 +9,7 @@ function createSealScene(canvas,target,repaint){
  const clamp=u=>Math.min(1,Math.max(0,u)),mix=(a,b,t)=>a+(b-a)*t
  const smooth=u=>{const p=clamp(u);return p*p*(3-2*p)}
  const spray=Array.from({length:42},(_,i)=>({a:i*2.39996,u:(i*17%43)/43,z:(i*11%31)/31}))
- let w,h,wide,scale,t,still,reduced,dirty=true,last='',locationKey=''
- const mark=()=>{dirty=true}
- for(const asset of [sea,ice,pup])asset.onload=mark
+ let w,h,wide,scale,t,reduced,locationKey=''
  function resize(){
   w=canvas.clientWidth;h=canvas.clientHeight
   wide=w>460&&w/h>1.15
@@ -19,7 +17,6 @@ function createSealScene(canvas,target,repaint){
   scale=Math.min(2,Math.max(w<600?2:1,window.devicePixelRatio||1))
   canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)
   ctx.setTransform(scale,0,0,scale,0,0)
-  mark()
  }
  // Resizing clears the canvas. Paint the new view and reposition the tap
  // target before WebKit presents the frame, even when it throttles rAF.
@@ -69,7 +66,7 @@ function createSealScene(canvas,target,repaint){
   const v=k=>mix(row[i][k],row[i+1][k],f)
   const lane=v(0)+Math.min(0,z)*.08
   const x=index%2?1-lane:lane
-  const bob=still?0:Math.sin(t*1.85+index*2.4)*(reduced ? .55 : 1)
+  const bob=Math.sin(t*1.85+index*2.4)*(reduced ? .55 : 1)
   const width=Math.min(w*v(2),h*(wide ? .52 : .465)*v(2)/row[0][2],h*.54)
   return {x:x*w,y:v(1)*h+width*.013*bob,width,bob}
  }
@@ -229,7 +226,6 @@ function createSealScene(canvas,target,repaint){
   ctx.restore()
  }
  function splash(b,age,broken){
-  if(still)return
   const {x,y,width:s}=b
   const q=clamp(age/(broken?950:560))
   if(q>=1)return
@@ -260,7 +256,7 @@ function createSealScene(canvas,target,repaint){
   const dir=steps%2?-1:1
   // Keep the same two beats and landing point in every WebView. System
   // motion preferences still calm the water and the moving background.
-  const glide=still?0:smooth(age/860)
+  const glide=smooth(age/860)
   b.x=mix(b.x,w*.5,glide)
   const first=clamp((age-175)/660),second=clamp((age-985)/390)
   const big=4*first*(1-first),small=4*second*(1-second)
@@ -286,24 +282,21 @@ function createSealScene(canvas,target,repaint){
   }else if(small){
    traveler(b,0,dir,.12*Math.sin(second*tau),lift)
   }else{
-   traveler(b,2,dir,still?0:Math.sin(age*.003)*.022)
+   traveler(b,2,dir,Math.sin(age*.003)*.022)
   }
  }
- function draw(stamp,level,steps,route,shot,result,quiet,reduceMotion){
-  const key=[level,steps,result?.at,shot?.at,shot?.landed,shot?.done].join('/')
-  if(!w||!h||quiet&&!dirty&&last===key)return
-  last=quiet?key:'';dirty=false
-  // Only the explicit in-app opt-out freezes the scene. With reduced motion,
-  // keep gameplay cues, calm the water and avoid moving the background.
-  still=quiet;reduced=reduceMotion;t=quiet?0:stamp/(reduced?1450:1000)
+ function draw(stamp,level,steps,route,shot,result,reduceMotion){
+  if(!w||!h)return
+  // System reduced motion softens the background while keeping the jump visible.
+  reduced=reduceMotion;t=stamp/(reduced?1450:1000)
   const age=shot?stamp-shot.at:0
   const from=shot?shot.from:steps
-  const leap=shot?(still?Number(shot.landed):clamp((age-85)/495)):0
-  const pan=shot?(still?Number(shot.landed):smooth((age-215)/605)):0
+  const leap=shot?clamp((age-85)/495):0
+  const pan=shot?smooth((age-215)/605):0
   const pos=from+pan,landed=shot&&shot.landed
   const broken=landed&&!shot.safe
   const base=spot(from,-pan),dest=spot(from+1,1-pan)
-  const since=still?2000:Math.max(0,age-580)
+  const since=Math.max(0,age-580)
   ocean(reduced?0:pos,result?.won)
   const facing=from%2===0?1:-1
   const hit=spot(steps+1,1)
@@ -316,13 +309,13 @@ function createSealScene(canvas,target,repaint){
   // An automatic win still has 240 ms of landing and camera motion to finish.
   const won=result?.won&&!shot
   const winAge=won?Math.max(0,stamp-result.at-(steps===route.length-1?240:0)):0
-  const trail=won&&still?0:1-smooth(winAge/335)
+  const trail=1-smooth(winAge/335)
   const nearest=won?from+1:from
   for(let i=Math.min(route.length-1,from+4);trail>0&&i>=nearest;i--){
    const z=i-pos
    const b=spot(i,z)
    if(i===from+1&&broken){fracture(b,since);continue}
-   if(i===from+1&&landed&&!quiet)b.y+=Math.sin(pi*clamp(since/220))*b.width*.043
+   if(i===from+1&&landed)b.y+=Math.sin(pi*clamp(since/220))*b.width*.043
    ctx.save()
    ctx.globalAlpha=trail*clamp(1+z)*clamp(4-z)*(z>2?1-.19*(z-2):1)
    const ahead=i>from+Number(!!shot)
@@ -331,7 +324,7 @@ function createSealScene(canvas,target,repaint){
    ctx.restore()
   }
   if(won){
-   celebrate(base,steps,still?2500:winAge)
+   celebrate(base,steps,winAge)
    return
   }
   if(broken){
@@ -348,16 +341,16 @@ function createSealScene(canvas,target,repaint){
    const p={x:mix(base.x,dest.x,leap),y:mix(base.y,dest.y,leap)}
    // Leave the multiplier above the crest of the jump, even in a short WebView.
    const lift=4*leap*(1-leap)*Math.min(h*(wide ? .122 : .142),w*.275)*(reduced ? .68 : 1)
-   if(!quiet)splash(base,Math.max(0,age-85),false)
-   traveler(p,leap>0?1:2,facing,quiet?0:(leap-.5)*.44,lift)
+   splash(base,Math.max(0,age-85),false)
+   traveler(p,leap>0?1:2,facing,(leap-.5)*.44,lift)
   }else{
    const b=landed?dest:base
    const dir=landed?-facing:facing
-   const isLow=landed&&!quiet&&since<153
+   const isLow=landed&&since<153
    oval(b.x,b.y+b.width*.025,b.width*.285,b.width*.051,'#04428745')
    traveler(b,isLow?2:0,dir,Math.sin(t*2.2)*.028)
    if(landed)splash(b,since,false)
   }
  }
- return {draw,destroy(){observer.disconnect();for(const a of [sea,ice,pup])a.onload=null}}
+ return {draw,destroy(){observer.disconnect()}}
 }

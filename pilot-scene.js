@@ -9,7 +9,7 @@ function createPilotScene(canvas){
   return image
  })
  const [sky,plane,cloud,strip,icons]=assets
- let w,h,unit,last,sprite,smallPlane,atlas,stillKey=''
+ let w,h,unit,last,sprite,smallPlane,atlas
  // Prefilter the sprites for WebViews which downsample with only four taps.
  function scaled(image,width){
   while(image.width>2*width){
@@ -31,7 +31,6 @@ function createPilotScene(canvas){
   sprite=scaled(plane,unit*.39*ratio)
   smallPlane=scaled(sprite,unit*.20*ratio)
   atlas=scaled(icons,Math.max(108,unit*.285*ratio))
-  stillKey=''
   if(last)draw(...last)
  }
  const observer=new ResizeObserver(resize)
@@ -158,13 +157,10 @@ function createPilotScene(canvas){
    ellipse(px,py,size*.025,size*(.027+.026*k),i%3?'#daffff':'#55e4ff')
   }
  }
- function draw(stamp,plan,p,value,still,quiet){
+ function draw(stamp,plan,p,value,quiet){
   if(!w||!h)return
-  last=[stamp,plan,p,value,still,quiet]
-  const key=still?[p.t,value,plan?.seed].join('/'):''
-  if(key&&key===stillKey)return
-  stillKey=key
-  const time=still||quiet?0:stamp/1000
+  last=[stamp,plan,p,value,quiet]
+  const time=quiet?0:stamp/1000
   const {meters,height,t}=p
   const {touch,water,brake,objects,hits,islands}=plan||{}
   const wet=water?clamp((t-touch)/brake):0
@@ -189,7 +185,7 @@ function createPilotScene(canvas){
   const drawX=m=>x+(m-meters)*px
   const drawY=a=>ground-flightSize*.331-a*px+unit*.011
   const camera=h*.405*(1-Math.exp(-scroll/h*2.7))
-  scenery(time,meters,quiet||still,camera)
+  scenery(time,meters,quiet,camera)
   island(x-meters*px-stripSize*.223,ground,stripSize,time)
   if(plan)for(const m of islands)island(drawX(m)-stripSize/2,ground,stripSize,time)
   if(height<45&&!wet){
@@ -238,9 +234,9 @@ function createPilotScene(canvas){
   }
   c.save()
   if(wet){c.beginPath();c.rect(0,0,w,sea);c.clip()}
-  airplane(x,y,size,angle,still?0:stamp/1000)
+  airplane(x,y,size,angle,stamp/1000)
   c.restore()
-  if(wet&&wet<1)splash(x,sea,size,wet,still||quiet)
+  if(wet&&wet<1)splash(x,sea,size,wet,quiet)
   if(!plan||t>=touch)return
   lettering(value,lx,ly,label,p.x<100?lossInk:'#fff',p.x<100?'#430820':'#05245b')
   let row=0

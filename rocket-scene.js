@@ -10,7 +10,7 @@ function createRocketScene(canvas){
   x:(i*.61803399)%1,y:(i*.34713+i*i*.103)%1,z:.18+.82*(i*11%31)/30
  }))
  const sparks=stars.slice(0,34)
- let w=0,h=0,last='',dirty=true
+ let w=0,h=0
  function resize(){
   const ratio=Math.min(2,window.devicePixelRatio||1)
   w=canvas.clientWidth;h=canvas.clientHeight
@@ -18,12 +18,10 @@ function createRocketScene(canvas){
   canvas.width=Math.round(w*ratio)
   canvas.height=Math.round(h*ratio)
   ctx.setTransform(ratio,0,0,ratio,0,0)
-  dirty=true
  }
  const observer=new ResizeObserver(resize)
  observer.observe(canvas)
  resize()
- planet.onload=pilot.onload=()=>{dirty=true}
  function halo(x,y,r,color){
   const g=ctx.createRadialGradient(x,y,0,x,y,r)
   g.addColorStop(0,color);g.addColorStop(1,'transparent')
@@ -146,28 +144,27 @@ function createRocketScene(canvas){
   }
   ctx.restore()
  }
- function draw(stamp,phase,elapsed,after,still,quiet){
-  if(!w||!h||still&&!dirty&&phase===last)return
-  dirty=false;last=still?phase:''
+ function draw(stamp,phase,elapsed,after,quiet){
+  if(!w||!h)return
   // Reduced motion softens the idle effects and holds the planet steady.
   // The flight, exit and moving stars use the same timeline on every screen.
-  const t=still?0:stamp/(quiet?1450:1000)
+  const t=stamp/(quiet?1450:1000)
   const flight=phase!=='ready',gone=phase==='gone'
   // Elapsed includes the result screen. Only returning to ready stops
   // the star field, independently of the rocket's short exit animation.
-  const seconds=flight&&!still?Math.max(0,elapsed)/1000:0
-  const rise=still?Number(flight):1-Math.exp(-seconds*.76)
-  const rush=still?0:clamp(after/540)
-  const speed=still?0:rise*.86+Math.sin(pi*rush)*1.5
-  const distance=still?0:seconds*.65+rise*.35+rush*.45
+  const seconds=flight?Math.max(0,elapsed)/1000:0
+  const rise=1-Math.exp(-seconds*.76)
+  const rush=clamp(after/540)
+  const speed=rise*.86+Math.sin(pi*rush)*1.5
+  const distance=seconds*.65+rise*.35+rush*.45
   sky(t,distance,speed,quiet)
   // Idle hover, lift-off, level flight, then a short acceleration out of frame.
-  const rock=still?0:Math.sin(t*2.05)*(quiet ? .53 : 1)
+  const rock=Math.sin(t*2.05)*(quiet ? .53 : 1)
   const size=Math.min(w*.56,h*.55)*(1-.17*rise)
   const x=w*(.48+.17*rise+Math.sin(t*1.54)*.018+rush*rush*.66)
   const y=h*(.60-.073*rise+.019*rock-.49*rush*rush)
-  const tilt=still?0:.052*rock+.17*rise-.28*rush
-  if(flight&&(!gone||after<1050)&&!still){
+  const tilt=.052*rock+.17*rise-.28*rush
+  if(flight&&(!gone||after<1050)){
    const nx=x-size*(.23*Math.cos(tilt)+.335*Math.sin(tilt))
    const ny=y+size*(.335*Math.cos(tilt)-.23*Math.sin(tilt))
    ctx.save()
@@ -181,7 +178,7 @@ function createRocketScene(canvas){
    ctx.lineWidth=w*.005;ctx.strokeStyle='#defeff';ctx.stroke()
    ctx.restore()
   }
-  if(!gone||rush<1&&!still)rider(t,x,y,size,tilt,.25+.75*rise)
+  if(!gone||rush<1)rider(t,x,y,size,tilt,.25+.75*rise)
  }
- return {draw,destroy(){observer.disconnect();pilot.onload=planet.onload=null}}
+ return {draw,destroy(){observer.disconnect()}}
 }

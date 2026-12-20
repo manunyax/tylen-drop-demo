@@ -54,7 +54,7 @@ const sealGame=(()=>{
     <h1>ТЮЛЕНЬ</h1>
     <button data-act="hop:rules" aria-label="Как играть" aria-haspopup="dialog">?</button>
    </div>
-   <div class="orbit"><div class="orbit-sky">
+   <div class="orbit" data-game-motion><div class="orbit-sky">
     <canvas aria-hidden="true"></canvas>
     <div class="crossing-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM2 9v6l10 5 10-5V9M12 14v6"/></svg><span></span></div>
     <div class="crossing-chance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3.5 5.5V11c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5.5zM8 11l3 3 5-5"/></svg><span></span></div>
@@ -127,7 +127,7 @@ const sealGame=(()=>{
   paint()
  }
  function animating(){
-  return ui.shot||ui.result?.won&&!motionPref.off
+  return ui.shot||ui.result?.won
  }
  function mount(){
   const root=$('.seal-game')
@@ -233,16 +233,16 @@ const sealGame=(()=>{
  }
  function update(stamp){
   lastFrame=stamp
-  const still=motionPref.off,shot=ui.shot
+  const shot=ui.shot
   if(shot&&!shot.done){
    const elapsed=stamp-shot.at
-   if(!shot.landed&&elapsed>=(still?100:580)){
+   if(!shot.landed&&elapsed>=580){
     shot.landed=true
     resume()
     haptic(true)
     paint()
    }
-   if(elapsed>=(still?250:820)){
+   if(elapsed>=820){
     shot.done=true
     if(shot.safe)ui.shot=null
     paint()
@@ -261,7 +261,7 @@ const sealGame=(()=>{
  }
  function drawScene(stamp){
   const round=current()||ui.result
-  scene.draw(stamp,level,round?.steps??0,routeFor(level,round),ui.shot,ui.result,motionPref.off,reduced.matches)
+  scene.draw(stamp,level,round?.steps??0,routeFor(level,round),ui.shot,ui.result,reduced.matches)
  }
  function tick(stamp){
   frame=requestAnimationFrame(tick)

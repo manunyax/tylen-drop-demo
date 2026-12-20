@@ -1105,7 +1105,7 @@ function home(){
    homeTile('promo','Промокод','offers-arctic.webp?v=glow123','fund:promo','Ввести код')+
    homeTile('upgrade','Апгрейд','offers-arctic.webp?v=glow123','tab:2','Улучшить подарок')+
    '<hr class="games-divider"><div class="grid home-games">'+
-    homeTile('fishing','Рыбалка','arctic-fishing.webp','fishing',demoMode&&demoAccount.fishing?'Продолжить игру':'')+
+    homeTile('fishing','Рыбалка','arctic-fishing.webp','fishing',demoMode&&demoAccount.fishing?'Идёт рыбалка':'')+
     homeTile('rocket','Ракета','arctic-rocket.webp?v=waves122','rocket',rocketGame.pending()?'Идёт раунд':'')+
     homeTile('mines','Мины','arctic-mines.webp','mines',demoMode&&demoAccount.mines?'Продолжить игру':'')+
     homeTile('seal','Тюлень','arctic-seal.webp?v=glow123','seal',demoMode&&demoAccount.crossing?'Продолжить игру':'')+
@@ -1564,6 +1564,8 @@ demoMode=loadMode()
 rocketGame.resume()
 sealGame.resume()
 pilotGame.resume()
+fishingGame.resume()
+document.addEventListener('visibilitychange',fishingGame.resume)
 readDaily()
 syncMotion()
 render()

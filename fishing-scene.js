@@ -6,13 +6,13 @@ function createFishingScene(canvas,onReady){
  const tau=2*Math.PI,clamp=x=>Math.max(0,Math.min(1,x))
  const ease=t=>1-(1-clamp(t))**3
  let w,h,pixel,u,x,y,rx,ry,px,py,dirty=true,disposed=false
- const [lake,seal,fish]=['lake','seal','fish'].map(name=>{
+ const [lake,seal,fish,loot]=['lake','seal','fish','loot'].map(name=>{
   const image=new Image()
   image.src='angler-'+name+'.webp'
   return image
  })
  const loaded=img=>img.complete&&img.naturalWidth>0
- Promise.all([lake,seal,fish].map(img=>img.decode().catch(()=>{}))).then(()=>{
+ Promise.all([lake,seal,fish,loot].map(img=>img.decode().catch(()=>{}))).then(()=>{
   if(!disposed){dirty=true;onReady()}
  })
  const resize=new ResizeObserver(()=>{dirty=true})
@@ -162,42 +162,29 @@ function createFishingScene(canvas,onReady){
   oval(c,tipX,tipY,.012*u,.013*u,'#fbba4c')
   oval(c,tipX,tipY,.006*u,.007*u,'#482526')
  }
- function draw(now,phase,kind,elapsed,delay,reason,age,still){
+ function draw(now,phase,kind,elapsed,delay,age,still,release){
   if(dirty||pixel!==Math.min(2.5,devicePixelRatio||1))cache()
   c.setTransform(1,0,0,1,0,0)
   c.drawImage(plate,0,0)
   c.setTransform(pixel,0,0,pixel,0,0)
-  const t=still||phase==='paused'?0:now/1000
-  const bite=phase==='bite',caught=reason==='caught',late=reason==='late'
+  const t=still?0:now/1000
+  const bite=phase==='bite',caught=['pull','haul','result'].includes(phase)
   const biteAge=elapsed-delay
-  const dive=bite?(still?1:ease(biteAge/130)):0
+  const dive=still?Number(bite):bite?ease(biteAge/130):caught?1-ease(age/170):0
   const raise=phase==='cast'&&!still?Math.sin(Math.PI*elapsed/520):0
-  const lift=caught?(still?1:ease(age/510)):0
-  const tug=reason&&!caught&&!still?Math.sin(Math.PI*clamp(age/480)):0
+  const lift=caught?(still?1:ease(age/480)*(1-release)):0
   const tickle=phase==='wait'&&!still?Math.sin(t*5)*Math.max(0,Math.sin(t*4))**6:0
   const wobble=Math.sin(t*2.4)
-  const tipX=x+u*(.008*wobble+.10*raise+.058*lift+.04*tug)
-  const tipY=py-u*(.146+.008*wobble+.135*raise+.184*lift+.09*tug-.081*dive-.012*tickle)
+  const tipX=x+u*(.008*wobble+.10*raise+.058*lift)
+  const tipY=py-u*(.146+.008*wobble+.135*raise+.184*lift-.081*dive-.012*tickle)
   const r=.043*u
   const water=y+.16*ry
-  const fx=x+u*(.011*wobble+.018*dive+.052*raise+.024*tug)
-  const fy=water-r*(.51+.105*wobble-.23*tickle)+dive*2.7*r-u*(.145*raise+.104*tug)
-  const pinned=phase==='paused'
+  const fx=x+u*(.011*wobble+.018*dive+.052*raise)
+  const fy=water-r*(.51+.105*wobble-.23*tickle)+dive*2.7*r-u*.145*raise
   c.save()
   c.beginPath();c.ellipse(x,y+.22*ry,rx*.97,ry*.79,0,0,tau);c.clip()
   glow(c,x,water,.19*u,.053*u,bite?'#51fffccf':'#00e7f58c')
   for(let i=0;i<3;i++)ripple((t*(bite?1.6:.49)+i/3)%1,bite?1:.7)
-  if(loaded(fish)&&!still&&(phase==='wait'||bite||late)){
-   const approach=bite?1:late?1+age/380:clamp(1-(delay-elapsed)/1450)
-   if(approach>0&&approach<2){
-    c.save()
-    c.translate(x+(approach-1)*rx*1.5,water+ry*(.23+.14*Math.sin(t*7)))
-    c.rotate(1.46+.12*Math.sin(t*11))
-    c.globalAlpha=.44*clamp(approach*3)*clamp(2-approach)
-    c.drawImage(fish,kind*256,0,256,512,-rx*.2,-rx*.095,rx*.36,rx*.72)
-    c.restore()
-   }
-  }
   if(!bite&&!caught&&raise<.1)glow(c,fx,water+r*.43,r*.71,r*1.3,'#ff526ea3')
   c.restore()
   rod(tipX,tipY,.045*dive-.042*lift)
@@ -209,20 +196,28 @@ function createFishingScene(canvas,onReady){
   c.quadraticCurveTo((lineX+tipX)*.5+u*.012*(raise+wobble*.33),(tipY+lineY)*.5,lineX,lineY);c.stroke()
   c.save()
   c.beginPath();c.rect(0,0,w,water+(caught?.028:.002)*u);c.clip()
-  if(caught&&loaded(fish)){
-   float((tipX+mouthX)/2,(tipY+mouthY)/2,r*.52,0)
+  if(caught){
+   float((tipX+mouthX)/2,(tipY+mouthY)/2,r*(.52+.48*release),0)
    c.translate(mouthX,mouthY);c.rotate(-.16+.42*swing)
-   const length=u*(.259+.018*kind)
-   // Each sprite has a different nose position in its 256 by 512 frame.
-   const nose=[139,123,113][kind]
+   c.globalAlpha=clamp(1-2*release)
    oval(c,0,0,.008*u,.009*u,'#ffe091')
    c.imageSmoothingQuality='high'
-   c.drawImage(fish,kind*256,0,256,512,-nose*length/512,-length*.047,length*.5,length)
-  }else if(!caught)float(fx,fy,r,wobble*.075+tickle*.16)
+   if(kind<3&&loaded(fish)){
+    const length=u*(.259+.018*kind)
+    const nose=[139,123,113][kind]
+    c.drawImage(fish,kind*256,0,256,512,-nose*length/512,-length*.047,length*.5,length)
+   }else if(kind>=3&&loaded(loot)){
+    const id=kind-3,size=u*[.193,.202,.232][id]
+    // Anchor the line to the lid, boot collar or chest, respectively.
+    const pin=[.605,.637,.59][id]
+    if(id===2)glow(c,0,size*.38,size*.92,size*.86,'#ffec8bcc')
+    c.drawImage(loot,id*320,0,320,320,-pin*size,-size*.078,size,size)
+   }
+  }else float(fx,fy,r,wobble*.075+tickle*.16)
   c.restore()
-  if(!still&&!pinned){
+  if(!still){
    if(bite)splash(biteAge)
-   else if(reason)splash(age)
+   else if(caught)splash(age)
    else if(phase==='wait'&&elapsed<1120)splash(elapsed-520)
    for(let i=0;i<28;i++){
     const dx=((i*.618+t*.006)%1)*w+.024*u*Math.sin(i+t)

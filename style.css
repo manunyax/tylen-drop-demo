@@ -846,29 +846,30 @@ body :is(main,dialog) .preferences .symbol{color:var(--ice)}
 .support-card h2{color:var(--ice);font-size:clamp(14px,4.2vw,17px);margin:0;letter-spacing:-.03em}
 body main .support-card button.primary{margin:0 0 0 auto;width:auto;min-height:44px;padding:0 clamp(10px,3.8vw,18px);font-size:clamp(12px,3.5vw,14px);white-space:nowrap}
 @media(max-width:350px){.panel.support-card{gap:4px;padding-inline:6px}.support-card img{width:42px}}
-body>dialog:has(.settings-list,.history-tabs,.invite-panel,.promo-draft,.topup){
+body>dialog:has(.settings-list,.history-tabs,.invite-panel,.promo-draft){
  --frost:blur(25px) saturate(135%);
  max-height:88dvh;padding:17px 14px 14px;border-radius:28px;text-align:left;
  background:radial-gradient(ellipse 96% 65% at 0 -12%,#c9eeff43,transparent),
  linear-gradient(140deg,#c1d9ff13,#0f24451c 55%,#a2dbff14),#0b172e80;
  border:1px solid #def2ff52;box-shadow:var(--rim),inset 0 1px 0 #fff4,0 16px 60px #01061980
 }
-body>dialog:has(.settings-list,.history-tabs,.invite-panel,.promo-draft,.topup)::backdrop{
+body>dialog:has(.settings-list,.history-tabs,.invite-panel,.promo-draft)::backdrop{
  background:#020b1a69;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)
 }
-body>dialog:has(.settings-list,.history-tabs,.invite-panel,.promo-draft,.topup) h2{
+body>dialog:has(.settings-list,.history-tabs,.invite-panel,.promo-draft) h2{
  font-size:20px;line-height:26px;margin:0 40px 16px 5px;color:var(--ice);
  letter-spacing:-.4px;text-shadow:0 0 10px #d8f6ff44
 }
-body>dialog:has(.settings-list,.history-tabs,.invite-panel,.promo-draft,.topup) #close{right:12px;top:11px}
-/* Wallet preview */
-body>dialog:has(.topup){
- width:min(calc(100vw - 24px),422px);padding:17px 11px 11px;
- background:var(--sheen),linear-gradient(145deg,#172e58dc,#061533e8 70%,#102d50de);
- border-color:#c1eaff70
+body>dialog:has(.settings-list,.history-tabs,.invite-panel,.promo-draft) #close{right:12px;top:11px}
+/* Wallet page */
+.topup{container-type:inline-size;width:min(100%,660px);margin:18px auto 0}
+.wallet-heading{display:flex;align-items:center;gap:clamp(10px,3cqi,17px);margin-bottom:clamp(14px,4cqi,23px)}
+.wallet-heading h1{
+ margin:0;font-size:clamp(17px,5.65cqi,29px);font-weight:770;
+ color:var(--ice);letter-spacing:-.03em;text-transform:uppercase
 }
-body>dialog:has(.topup) h2{margin-left:8px;font-size:clamp(17px,5.1vw,20px)}
-.topup{container-type:inline-size}
+.wallet-back{display:grid;place-items:center;flex:none;width:clamp(38px,11cqi,46px);aspect-ratio:1;padding:0}
+.wallet-back svg{width:53%;height:auto;color:var(--ice)}
 .topup button:disabled{
  opacity:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;
  font-weight:690;letter-spacing:-.02em;color:#e3f2ff;white-space:nowrap;
@@ -878,8 +879,9 @@ body>dialog:has(.topup) h2{margin-left:8px;font-size:clamp(17px,5.1vw,20px)}
 .topup .wire{stroke:#20477c;stroke-width:3.3}
 .wallet-link{
  display:flex;align-items:center;justify-content:space-between;gap:6px;
- background:var(--sheen),#0313349c;box-shadow:inset 0 0 0 1px #cae9ff26;
- border-radius:22px;padding:7px 7px 7px 13px
+ background:var(--sheen),#031334ad;box-shadow:var(--rim),inset 0 0 0 1px #cae9ff38;
+ -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
+ border-radius:24px;padding:8px 8px 8px 14px
 }
 .wallet-link span{
  display:flex;align-items:center;gap:7px;font-size:clamp(12px,3.8cqi,14px);
@@ -890,12 +892,12 @@ body>dialog:has(.topup) h2{margin-left:8px;font-size:clamp(17px,5.1vw,20px)}
  background:var(--sheen),linear-gradient(110deg,#275288,#1b5090);box-shadow:var(--rim)
 }
 .wallet-card{
- margin-top:9px;position:relative;isolation:isolate;overflow:hidden;border-radius:21px;
+ margin-top:clamp(12px,3.3cqi,18px);position:relative;isolation:isolate;overflow:hidden;border-radius:24px;
  padding:clamp(19px,6cqi,26px) 13px 13px;
  background:linear-gradient(100deg,#06163ee6,transparent 71%),
  radial-gradient(ellipse 52% 96% at 86% 37%,#6addffbb,transparent 78%),
  linear-gradient(135deg,#193c77,#114592 54%,#1274b6);
- box-shadow:inset 0 0 0 1px #abe6ff4a,inset 0 1px 1px #e4faff50,inset 0 -18px 30px #041e4e6b
+ box-shadow:inset 0 0 0 1px #abe6ff6b,inset 0 1px 1px #e4faff50,inset 0 -18px 30px #041e4e6b,0 10px 24px #020e2e50
 }
 .wallet-card::before{
  content:"";position:absolute;inset:0;z-index:-2;opacity:.82;
@@ -934,7 +936,7 @@ body>dialog:has(.topup) h2{margin-left:8px;font-size:clamp(17px,5.1vw,20px)}
 .wallet-actions button:last-child svg{width:1.1em;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .topup-cost{
  display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;
- font-size:13px;color:var(--ink);margin:12px 7px 2px
+ font-size:clamp(13px,3.6cqi,15px);color:var(--ink);margin:15px 7px 2px;text-shadow:0 1px 4px #010f32
 }
 .topup-cost b{color:var(--ice)}
 @container (max-width:304px){
@@ -944,6 +946,18 @@ body>dialog:has(.topup) h2{margin-left:8px;font-size:clamp(17px,5.1vw,20px)}
  .wallet-card{padding-inline:10px}
  .wallet-seal{top:8px;width:112px;right:0}
  .wallet-actions{gap:7px}
+}
+@container (min-width:420px){
+ .wallet-link{padding:10px 10px 10px 22px;border-radius:30px}
+ .wallet-link span{font-size:clamp(15px,3cqi,17px);gap:10px}
+ .wallet-link span .symbol{width:25px;height:25px}
+ .wallet-link button:disabled{padding-inline:19px;font-size:15px;min-height:42px}
+ .wallet-card{border-radius:30px;padding:7cqi 4cqi 4cqi}
+ .wallet-label{font-size:clamp(16px,3.3cqi,20px)}
+ .wallet-seal{width:36cqi;right:4%;top:1cqi}
+ .wallet-amount{margin-top:1.2cqi;min-height:12cqi;font-size:min(10.5cqi,55cqi / (var(--digits,1) * .64 + 2.45))}
+ .wallet-actions{margin-top:8.5cqi;gap:2.5cqi}
+ .wallet-actions button:disabled{height:clamp(50px,10cqi,62px);font-size:clamp(16px,3.4cqi,20px);border-radius:34px}
 }
 .settings-list .demo-block,.settings-list .effects,.history-list>li,.history-empty{
  border-radius:20px;background:var(--sheen),#0a1d3d47;box-shadow:var(--rim),inset 0 0 0 1px #e6f4ff20

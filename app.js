@@ -40,7 +40,8 @@ const tabIcons = ['games','gift','up','bag']
 $('#close').innerHTML=icon('close')
 $('#channel').innerHTML=icon('telegram')
 const names=['Plush Pepe','Durov’s Cap','Heart Locket','Diamond Ring']
-const startTab=0
+const startTab=0,walletPage=5,appTitle=document.title
+let walletOrigin=null
 let game=null,tab=startTab,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBalance=false,mult=0
 const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
 const resultUnit=()=>'<small class="result-unit"> GRAM'+$('#fund svg').outerHTML+'</small>'
@@ -247,6 +248,10 @@ function enterScreen(){
 function go(i,nextGame=null){
  if(upgrading)return
  if(dialog.open)return dismissModal(dialog,()=>go(i,nextGame))
+ if(tab===walletPage&&i!==walletPage){
+  if(walletOrigin?.pushed&&history.state?.tylenWallet)history.back()
+  walletOrigin=null
+ }
  clearTimeout(dailyTick)
  const changed=i!==tab||currentCase!==null||game!==nextGame
  game=i===0?nextGame:null
@@ -265,8 +270,8 @@ function render(){
  updateBalance()
  if(currentCase!==null)return
  const bar=$('nav')
- if(tab!==4)bar.style.setProperty('--pos',tab*100+'%')
- bar.classList.toggle('away',tab===4)
+ if(tab<tabs.length)bar.style.setProperty('--pos',tab*100+'%')
+ bar.classList.toggle('away',tab>=tabs.length)
  if(!bar.children.length)bar.innerHTML=tabs.map((name,i)=>btn('tab:'+i,icon(tabIcons[i])+'<span>'+name+'</span>')).join('')
  bar.querySelector('[aria-current]')?.removeAttribute('aria-current')
  bar.children[tab]?.setAttribute('aria-current','page')
@@ -275,7 +280,12 @@ function render(){
  pilotGame.unmount()
  blackjackGame.unmount()
  fishingGame.unmount()
- main.innerHTML=game?game.view():[home,cases,upgrade,inventory,profile][tab]()
+ main.innerHTML=game?game.view():[home,cases,upgrade,inventory,profile,walletView][tab]()
+ document.title=tab===walletPage?'Пополнение и вывод · ТЮЛЕНЬ DROP':appTitle
+ if(tab===walletPage){
+  $('#fund').setAttribute('aria-current','page')
+  updateWalletBalance()
+ }else $('#fund').removeAttribute('aria-current')
  game?.mount()
  if(tab===2)main.querySelectorAll('.up-column').forEach(column=>setupUpgradeList(column,column.dataset.list==='target'))
  if(tab===1)setupCategories()
@@ -585,7 +595,7 @@ function updateBalance(shownBalance=account().balance){
  else fund.removeAttribute('title')
  fund.classList.toggle('demo-balance',demoMode)
  fund.setAttribute('aria-label',(demoMode?'Демобаланс ':'Баланс ')+amount+', пополнить')
- if(dialog.open)updateWalletBalance()
+ if(tab===walletPage)updateWalletBalance()
  blackjackGame.refresh()
  fishingGame.refresh()
 }
@@ -608,7 +618,7 @@ function showPromoDraft(){
 }
 // A round can settle while the wallet is open. Keep the two balances separate.
 function updateWalletBalance(){
- const amount=dialog.querySelector('.wallet-amount')
+ const amount=main.querySelector('.wallet-amount')
  if(!amount)return
  const value=displayedBalance
  const full=value.toLocaleString('ru-RU',{maximumFractionDigits:2})
@@ -616,13 +626,50 @@ function updateWalletBalance(){
  amount.querySelector('b').textContent=text
  amount.style.setProperty('--digits',text.length)
  amount.title=full+' GRAM'
- dialog.querySelector('.wallet-label').textContent=demoMode?'Демобаланс':'Баланс Тюлень Drop'
+ main.querySelector('.wallet-label').textContent=demoMode?'Демобаланс':'Баланс Тюлень Drop'
 }
-function openTopUp(section){
- if(section==='promo')return showPromoDraft()
- const cost=currentCase===null?0:openingPrice()
+// This page has no dock button or public entry route. Preserve the Telegram URL.
+function openTopUp(){
+ if(tab===walletPage||upgrading)return
+ const withdrawals=dialog.open&&!!dialog.querySelector('#history-1:not([inert])')
+ if(dialog.open)dialog.close()
+ walletOrigin={tab,game,caseId:currentCase,scroll:scrollY,withdrawals,
+  cost:currentCase===null||demoMode?0:openingPrice()}
+ try{
+  history.pushState({...history.state,tylenWallet:true},'')
+  walletOrigin.pushed=true
+ }catch{} // Embedded clients can disallow changes to browser history.
+ go(walletPage)
+ main.querySelector('.wallet-back').focus({preventScroll:true})
+}
+function returnFromWallet(){
+ const origin=walletOrigin
+ if(!origin)return
+ go(origin.tab,origin.game)
+ if(origin.caseId!==null)enterCase(origin.caseId)
+ scrollTo(0,origin.scroll)
+ if(origin.withdrawals){
+  showHistory()
+  switchHistory(1)
+ }
+}
+window.addEventListener('popstate',()=>{
+ if(tab!==walletPage)return
+ // The browser has already moved back, including after a same-URL reload.
+ walletOrigin.pushed=false
+ returnFromWallet()
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&tab===walletPage&&!dialog.open&&!e.repeat)back()
+})
+function walletView(){
+ const {cost}=walletOrigin
  // Preview only. These controls have no action or payment handler.
- popup('Пополнение и вывод',`<section class="topup">
+ return `<section class="topup" aria-labelledby="wallet-title">
+  <div class="wallet-heading">
+   <button class="wallet-back" data-act="caseBack" aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+   <h1 id="wallet-title">Пополнение и вывод</h1>
+  </div>
   <div class="wallet-link">
    <span>${icon('wallet')}Кошелёк не подключён</span>
    <button type="button" disabled>Подключить${icon('plus')}</button>
@@ -637,9 +684,7 @@ function openTopUp(section){
    </div>
   </div>
   ${cost>0&&!demoMode?'<p class="topup-cost">Стоимость открытия <b>'+cost.toLocaleString('ru-RU')+' GRAM</b></p>':''}
- </section>`)
- updateWalletBalance()
- $('#close').focus({preventScroll:true})
+ </section>`
 }
 function enterCase(i){
  clearTimeout(dailyTick)
@@ -722,7 +767,7 @@ function spin(){
  if(isDaily()){
   readDaily()
   if(dailyCheck||dailyUntil>Date.now()||quantity!==1)return refreshDaily()
- }else if(needsTopUp(openingPrice()))return openTopUp()
+ }else if(needsTopUp(openingPrice()))return spinReady()
  document.querySelectorAll('#spin-actions button').forEach(b=>b.disabled=true)
  const animations=[]
  let hold
@@ -826,8 +871,7 @@ function revealRewards(ids){
   if(needsTopUp(openingPrice())){
    rolling=null
    clearGiftMotion()
-   spinReady()
-   return openTopUp()
+   return spinReady()
   }
   regularAccount.funded=true
   regularAccount.balance=money(regularAccount.balance-openingPrice())
@@ -1276,6 +1320,7 @@ function sellOwned(index){
 function back(){
  if(upgrading||$('.reward-stage'))return
  if(dialog.open)return dismissModal(dialog)
+ if(tab===walletPage)return returnFromWallet()
  go(currentCase!==null?tab:startTab)
 }
 // Only demo history persists locally. The result picker mutates its IDs.
@@ -1448,7 +1493,13 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return
  if(upgrading||b.closest('dialog.closing'))return
  const [a,v]=b.dataset.act.split(':'),i=Number(v)
- if(needsTopUp()&&['use','pick','target','source','multi','gifts','sellInventory','resell','confirmInventory','confirmSale'].includes(a))return openTopUp()
+ if(needsTopUp()&&['use','pick','target','source','multi','gifts','sellInventory','resell','confirmInventory','confirmSale'].includes(a)){
+  // Point to the funding control without navigating on an unrelated tap.
+  const fund=main.querySelector('[data-act="fund"]')||$('#fund')
+  fund.focus({preventScroll:true})
+  fund.scrollIntoView({block:'nearest'})
+  return
+ }
  switch(a){
  case 'caseBack':return back()
  case 'ice':return minesGame.action(v)
@@ -1533,7 +1584,7 @@ document.addEventListener('click',e=>{
  case 'launchBot':return openChannel('https://t.me/gudvweyurwetest_bot')
  case 'copyInvite':return copyInvite(b)
  case 'shareInvite':return openChannel('https://t.me/share/url?url='+encodeURIComponent(dialog.querySelector('.invite-panel input').value)+'&text='+encodeURIComponent('Загляни в ТЮЛЕНЬ DROP!'))
- case 'fund':return openTopUp(v)
+ case 'fund':return v==='promo'?showPromoDraft():openTopUp()
  }
  render()
 })

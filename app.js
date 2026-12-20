@@ -55,12 +55,17 @@ function openChannel(url=channelUrl){
  }
  window.open(url,'_blank','noopener,noreferrer')
 }
+function nativeMobile(){
+ return ['ios','android','android_x'].includes(tg?.platform)
+}
+function mobileHaptics(){
+ if(['tdesktop','macos','unigram'].includes(tg?.platform))return false
+ return nativeMobile()||matchMedia('(pointer: coarse) and (hover: none)').matches
+}
 function haptic(reveal=false){
- if(vibration.off)return
- const mobile=['ios','android','android_x'].includes(tg?.platform)
- if(!mobile&&!matchMedia('(pointer: coarse)').matches)return
+ if(vibration.off||!mobileHaptics())return
  try{
-  if(mobile&&tg.isVersionAtLeast('6.1')&&tg.HapticFeedback){
+  if(nativeMobile()&&tg.isVersionAtLeast('6.1')&&tg.HapticFeedback){
    tg.HapticFeedback.impactOccurred(reveal?'medium':'light')
    return
   }
@@ -1468,10 +1473,10 @@ function profile(){
 }
 function showSettings(){
  popup('Настройки','<section class="preferences settings-list"><div class="demo-block">'+
-  '<button data-act="demo" class="demo-toggle'+(demoMode?' on':'')+'" role="switch" aria-checked="'+demoMode+'">'+
+  '<button data-act="demo" class="demo-toggle'+(demoMode?' on':'')+'" role="switch" aria-describedby="demo-help" aria-checked="'+demoMode+'">'+
   icon('games')+'<span>Демо</span><span class="switch" aria-hidden="true"></span></button>'+
-  '<p class="settings-help">Кейсы без пополнения. Баланс и подарки в демо хранятся отдельно.</p></div>'+
-  '<div class="effects">'+motionPref.render()+vibration.render()+'</div></section>')
+  '<p id="demo-help" class="settings-help">В демо можно играть без пополнения. Баланс и подарки хранятся отдельно.</p></div>'+
+  '<div class="effects">'+motionPref.render()+(mobileHaptics()?vibration.render():'')+'</div></section>')
 }
 function showPolicy(id){
  const doc=$('#'+id)
@@ -1649,7 +1654,7 @@ function connect(){
   tg.setBackgroundColor('#030b20')
   if(tg.CloudStorage?.getItem&&tg.CloudStorage?.setItem){
    motionPref.connect(tg.CloudStorage)
-   vibration.connect(tg.CloudStorage)
+   if(mobileHaptics())vibration.connect(tg.CloudStorage)
    if(tg.initDataUnsafe?.user?.id){
     caseSync.connect(tg.CloudStorage)
     dailyCloud=tg.CloudStorage

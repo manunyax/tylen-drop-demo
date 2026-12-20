@@ -193,9 +193,7 @@ body:has(.ice-game) #fund svg{order:1}
 body:has(.ice-game):has(#fullscreen.desktop-client){container-name:ice-window ice-desktop}
 @media(hover:hover) and (pointer:fine){
  body:has(.ice-game){container-name:ice-window ice-desktop}
- body:has(.ice-game) #fullscreen:not([hidden]){
-  display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0
- }
+ body:has(.ice-game) #fullscreen:not([hidden]){display:grid}
 }
 @media(max-width:799px){
  body:has(.ice-game){padding-inline:clamp(8px,(100vw - 365px)/2,14px)}
@@ -385,10 +383,9 @@ body:has(.ice-game):has(#fullscreen.desktop-client){container-name:ice-window ic
  .ice-hint{margin-top:2px}
 }
 @container ice-desktop (min-height:564px) and (max-height:663px){
- body:has(.ice-game) > header{height:36px;margin-top:7px}
+ body:has(.ice-game) > header{height:36px;margin-top:7px;--header-action:35px}
  header #account .portrait{width:30px}
- header #channel,header #fund{height:35px;min-height:35px}
- header #channel{width:35px}
+ header #fund{height:35px;min-height:35px}
  header #fund{padding-inline:9px;font-size:13px}
  .ice-game{--head:clamp(42px,100cqh - 603px,60px);gap:5px}
  .ice-water h1{font-size:19px}

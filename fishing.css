@@ -1,0 +1,83 @@
+.fishing-game .orbit{background:#05336d}
+.lake-info{
+ position:absolute;inset:0 0 auto;padding:clamp(7px,4.7cqh,32px) 2% 13cqh;
+ text-align:center;pointer-events:none;color:#e3f6ff;
+ background:linear-gradient(180deg,#00113aa1,transparent);
+ text-shadow:0 2px 6px #001542,0 1px 3px #001039;
+ font-size:clamp(11px,min(3.9cqh,4cqw),19px);font-weight:680;line-height:1.28
+}
+.lake-info strong{
+ display:block;color:#f2fdff;font-weight:840;letter-spacing:-.03em;
+ font-size:clamp(17px,min(7.5cqh,8.4cqw),47px);line-height:1.15;margin-top:3px
+}
+.fishing-game[data-phase=bite] .lake-info strong,
+.fishing-game[data-result=won] .lake-info strong{color:#c6ffeb;text-shadow:0 2px 5px #002254,0 0 15px #00ffd9}
+.fishing-game[data-result=lost] .lake-info strong{color:var(--loss-ink);text-shadow:var(--loss-glow)}
+.fishing-game[data-phase=paused] canvas{filter:brightness(.62)}
+.catch-time{
+ width:clamp(90px,38%,240px);height:clamp(5px,1.3cqh,9px);display:none;
+ background:#041b46be;border-radius:20px;margin:2.1cqh auto 0;overflow:hidden;
+ box-shadow:0 0 0 1px #e3feff85,0 0 14px #00ffdda1
+}
+.catch-time i{display:block;width:100%;height:100%;border-radius:inherit;background:#a0ffe1;transform-origin:left}
+.fishing-game[data-phase=bite] .catch-time{display:block}
+.catch-art{
+ display:block;position:relative;width:34px;height:34px;flex:none;pointer-events:none
+}
+.catch-art::before{
+ content:"";position:absolute;inset:-12% 19%;
+ background:url(angler-fish.webp) 0 center / 300% 100% no-repeat;
+ transform:rotate(-52deg);filter:drop-shadow(0 1px 2px #001035b5)
+}
+.catch-art.species-1::before{background-position:50% center}
+.catch-art.species-2::before{background-position:100% center}
+.fishing-controls .ice-choices{padding:3px;border-radius:30px}
+body main .fishing-game .ice-track button{
+ display:flex;align-items:center;justify-content:center;gap:4px;
+ height:47px;font-size:clamp(11px,3.55cqw,14px);line-height:1.14;border-radius:24px
+}
+.fishing-game .ice-track button span{display:grid;gap:2px;text-align:left}
+body main .fishing-game .ice-track button[data-act]::after{content:none}
+.fishing-game .ice-track button small{color:#a7eaff;font-size:.92em;font-weight:760}
+.fishing-game .ice-track button[aria-pressed=true] small{color:#d0ffef}
+.fishing-game .ice-track button:disabled{opacity:.64}
+.fishing-game .ice-track button[aria-pressed=true]:disabled{opacity:1}
+.fishing-game #launch-action{touch-action:manipulation}
+body main .fishing-game:is([data-phase=wait],[data-phase=cast]) button#launch-action{
+ background:var(--sheen),#0b214799;box-shadow:var(--rim),inset 0 0 0 1px #ceedff78
+}
+body main .fishing-game[data-phase=bite] button#launch-action{
+ background:linear-gradient(174deg,#f9ffff48,#c8fffa10 49%,#ddffff29),#00675fab;
+ color:white;text-shadow:0 0 10px #e7ffffaa,0 1px 3px #001339;
+ box-shadow:inset 0 1px 2px #fff,inset 0 0 0 1px #d5fff5,
+  inset 0 -2px 5px #aafafa66,inset 0 0 16px #abffff59,0 0 16px #7bffedaf
+}
+.lake-rules>div{display:grid;grid-template-columns:40px 1fr auto 3.5em;align-items:center;gap:6px;min-height:42px}
+.lake-rules b{text-align:right;color:#c1fff2}
+.lake-rules .catch-art,.history-list .catch-art{margin-inline:3px}
+@container ice-desk (max-width:309px){
+ body main .fishing-game .ice-track button{gap:1px}
+ .fishing-game .catch-art{width:26px;height:26px}
+}
+@container ice-desk (max-width:278px){
+ body main .fishing-game .ice-stakes [data-act="cast:plus"]{display:none}
+ .fishing-game #launch-action span{font-size:12px;padding-left:5px;max-width:61%}
+ .fishing-game .ice-track .catch-art{display:none}
+ .fishing-game .ice-track button span{text-align:center}
+}
+@container ice-window (max-height:610px){
+ body main .fishing-game .ice-stakes button{height:30px}
+ body main .fishing-game .ice-track button{height:38px}
+ .fishing-game #ice-bet{padding:3px 0}
+ .fishing-game .launch-note{min-height:17px;font-size:11px}
+}
+@container ice-window (max-height:563px) and (max-width:509px){
+ body:has(.fishing-game):has(#fullscreen:not([hidden])) header #fund{max-width:90px;font-size:11px}
+ body:has(#fullscreen:not([hidden])) .fishing-game .ice-heading h1{font-size:14px;margin-left:4px}
+}
+@media(min-width:800px) and (min-height:580px){
+ body:has(#fullscreen[aria-pressed=true]) .ice-game.polar-game.fishing-game{
+  width:min(100%,clamp(920px,82vw,1210px),calc(100dvh + 360px));
+  height:min(100%,74dvh,700px);align-self:start
+ }
+}

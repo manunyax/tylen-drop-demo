@@ -3,7 +3,10 @@
  content:"";position:absolute;inset:0;pointer-events:none;
  background:linear-gradient(180deg,#0014438f,transparent 26%,transparent 73%,#0015443b)
 }
-.seal-game .orbit-readout,.seal-game .flight-total{z-index:1}
+.seal-game .orbit-readout{z-index:1}
+.seal-game:is([data-result=won],[data-result=lost]) .orbit-sky::after{
+ background:linear-gradient(180deg,#001634e0,#001c43a8 13%,transparent 31%,transparent 68%,#001638bd)
+}
 .seal-game .orbit-readout{top:5%}
 .seal-game #orbit-x{text-shadow:0 2px 6px #00133cb3,0 0 17px #06335fc4}
 .seal-game #orbit-x{font-size:clamp(28px,11cqh,min(13.5cqw,52px));letter-spacing:normal}
@@ -43,7 +46,6 @@ body main .seal-game .ice-choices button{font-size:13px;letter-spacing:-.02em}
 .seal-buttons{display:flex;gap:9px}
 .seal-buttons button{flex:1}
 .seal-buttons #seal-collect[hidden]{display:none}
-.seal-game[data-result=lost]{--loss-ink:#ffc4c7;--loss-glow:0 2px 5px #471428,0 0 12px #f85469bd}
 body main .seal-game .seal-controls #launch-action[data-state=jump]:enabled{
  color:white;text-shadow:0 0 9px #edfcffab,0 1px 3px #00132f;
  background:linear-gradient(170deg,#f9ffff45,#c8f2ff09 48%,#ddf8ff26),#14305270;

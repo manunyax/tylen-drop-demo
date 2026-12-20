@@ -62,7 +62,7 @@ const sealGame=(()=>{
     <button class="next-floe" data-act="hop:next" hidden></button>
     <div class="flight-total">
      <div class="orbit-payout" hidden><strong></strong>${gem()}</div>
-     <div class="orbit-receipt" role="status" hidden><span></span>${gem()}</div>
+     <div class="orbit-receipt" role="status" hidden><span></span>${resultUnit()}</div>
      <strong class="orbit-verdict"></strong>
     </div>
    </div></div>
@@ -184,7 +184,7 @@ const sealGame=(()=>{
   ui.payout.hidden=!r||!steps
   if(r&&steps)ui.payout.querySelector('strong').textContent=fmt(payout(bet,level,steps))+' GRAM'
   ui.receipt.hidden=!result
-  if(result)ui.receipt.querySelector('span').textContent=(lost?'−'+fmt(bet):'+'+fmt(result.value))+' GRAM'
+  if(result)ui.receipt.querySelector('span').textContent=lost?'−'+fmt(bet):'+'+fmt(result.value)
   ui.input.classList.toggle('ice-long',ui.input.value.length>5)
   ui.input.setAttribute('aria-invalid',['invalid','short'].includes(status))
   ui.fields.forEach(el=>el.disabled=lock)

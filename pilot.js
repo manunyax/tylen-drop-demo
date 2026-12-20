@@ -213,7 +213,7 @@ const pilotGame=(()=>{
   if(end){
    const label=end.value?'Выплата':landing(end)
    const sign=!end.value?'−':end.value>=end.cost?'+':''
-   ui.receipt.innerHTML=`${label}<b>${sign}${fmt(end.value||end.cost)} GRAM${iconGram()}</b>`
+   ui.receipt.innerHTML=`${label}<b>${sign}${fmt(end.value||end.cost)}${resultUnit()}</b>`
   }else ui.receipt.textContent=''
   ui.balance.textContent='Доступно '+fmt(account().balance)+' GRAM'
   ui.fields.forEach(el=>el.disabled=locked)

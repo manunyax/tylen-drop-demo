@@ -52,36 +52,38 @@ body > main:has(.polar-game){display:grid;grid-template:minmax(0,1fr) / minmax(0
 .rocket-game .orbit-payout{color:#fff;text-shadow:0 1px 2px #001136,0 2px 5px #000c27}
 /* Reserve the second line in flight so the amount stays put on settlement. */
 .flight-total{
- position:absolute;inset:auto 0 4%;display:grid;grid-template-rows:1.3em 1.15em;
+ position:absolute;inset:auto 0 4%;z-index:1;display:grid;grid-template-rows:1.3em 1.15em;
  justify-items:center;gap:.12em;pointer-events:none
 }
 .flight-total :is(.orbit-receipt,.orbit-payout){position:static;height:100%;font-size:inherit}
-.flight-total .orbit-verdict{font-size:.92em;grid-row:2;align-self:center}
+.flight-total .orbit-verdict{font-size:.79em;grid-row:2;align-self:center}
 .orbit-payout:not([hidden]),.orbit-receipt:not([hidden]){
  display:flex;align-items:center;justify-content:center
 }
-.orbit-payout svg,.orbit-receipt svg{width:1.04em;height:1.04em;flex:none;filter:drop-shadow(0 1px 4px #003563b3) drop-shadow(0 0 5px #c0ffff80)}
+.orbit-payout svg{width:1.04em;height:1.04em;flex:none;filter:drop-shadow(0 1px 4px #003563b3) drop-shadow(0 0 5px #c0ffff80)}
 #flight-value{font-weight:770}
 .orbit-payout{gap:.29em;animation:cash-appear .22s ease-out}
 /* Never hide the leading digit as a running payout gains a place. */
 @keyframes cash-appear{from{opacity:.68}}
 .orbit-verdict{
  z-index:1;pointer-events:none;white-space:nowrap;
- font-weight:850;line-height:1.1;letter-spacing:-.03em;
- filter:drop-shadow(0 2px 3px #001539);animation:cash-appear .18s ease-out
+ color:#edf5ff;font-weight:650;line-height:1.1;letter-spacing:-.015em;
+ text-shadow:var(--result-shadow);animation:cash-appear .18s ease-out
 }
 .orbit-verdict:empty{display:none}
-.polar-game[data-result=won] :is(#orbit-x,.orbit-receipt,.orbit-verdict){
- color:var(--result-ink);text-shadow:0 2px 5px #001840,var(--result-glow)
+.polar-game:is([data-result=won],[data-result=lost]) #orbit-x{
+ color:var(--result-ink);text-shadow:var(--result-shadow);font-weight:740
 }
-.polar-game{--loss-ink:#ffd2d4;--loss-glow:0 2px 5px #430820,0 0 15px #fd1735}
-.polar-game[data-result=lost] :is(#orbit-x,.orbit-receipt,.orbit-verdict){
- color:var(--loss-ink);text-shadow:var(--loss-glow)
+.polar-game:is([data-result=won],[data-result=lost]) #orbit-x>span:first-child{font-weight:740}
+.rocket-game:is([data-result=won],[data-result=lost]) .flight-total::before{
+ content:"";position:absolute;inset:-2.3em 0 -4cqh;z-index:-1;
+ background:linear-gradient(transparent,#001431b8 2.4em,#00112cde)
 }
-.orbit-receipt{
- gap:.29em;animation:cash-appear .18s ease-out;
- filter:drop-shadow(0 1px 2px #001539)
+.orbit-receipt:not([hidden]){
+ align-items:baseline;gap:.22em;animation:cash-appear .18s ease-out;letter-spacing:-.03em;
+ color:var(--result-ink);text-shadow:var(--result-shadow);font-weight:740
 }
+.orbit-receipt span{font-size:1.12em}
 main .polar-game #auto-toggle::after{content:none}
 .polar-controls{gap:9px;min-width:0}
 .launch-caption,.launch-status{display:none}

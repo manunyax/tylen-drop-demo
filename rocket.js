@@ -135,7 +135,7 @@ const rocketGame=(()=>{
      <div class="orbit-readout"><strong id="orbit-x"></strong></div>
      <div class="flight-total">
       <div class="orbit-payout" hidden><strong id="flight-value"><span id="flight-amount"></span> GRAM</strong>${$('#fund svg').outerHTML}</div>
-      <div class="orbit-receipt" role="status" hidden><span></span>${$('#fund svg').outerHTML}</div>
+      <div class="orbit-receipt" role="status" hidden><span></span>${resultUnit()}</div>
       <strong class="orbit-verdict"></strong>
      </div>
     </div>
@@ -279,7 +279,7 @@ const rocketGame=(()=>{
    ui.receipt.hidden=!result
    if(result){
     ui.receipt.className='orbit-receipt '+(t.out?'won':'lost')
-    ui.receipt.querySelector('span').textContent=(t.out?'+'+fmt(amount(t.bet,t.out)):'−'+fmt(t.bet))+' GRAM'
+    ui.receipt.querySelector('span').textContent=t.out?'+'+fmt(amount(t.bet,t.out)):'−'+fmt(t.bet)
    }
    ui.fields.forEach(el=>el.disabled=locked)
    ui.root.querySelector('[data-act="flight:max"]').disabled=locked||!demoMode||demoAccount.balance<minBet

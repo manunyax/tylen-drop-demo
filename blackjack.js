@@ -155,9 +155,9 @@ const blackjackGame=(()=>{
   if(!result)return s.hands.length===2?'Ход руки '+(s.index+1):'Ваш ход'
   const diff=cents(s.payout-s.cost)
   const title=s.hands.length===1?outcome(s,s.hands[0]).label:diff>0?'Победа!':diff<0?'Проигрыш':'Ничья'
-  if(diff===0)return `<span class="push">${title} · Возврат <b>${fmt(s.cost)} GRAM${gram()}</b></span>`
-  if(diff<0)return `<span class="loss"><b>−${fmt(-diff)} GRAM${gram()}</b></span>`
-  return `<span class="win">${title} · <b>+${fmt(s.payout)} GRAM${gram()}</b></span>`
+  if(diff===0)return `<span class="push">${title} · Возврат <b>${fmt(s.cost)}${resultUnit()}</b></span>`
+  if(diff<0)return `<span class="loss"><b>−${fmt(-diff)}${resultUnit()}</b></span>`
+  return `<span class="win">${title} · <b>+${fmt(s.payout)}${resultUnit()}</b></span>`
  }
  function table(s,move,played){
   const legacy=s.hands.length===2,finished=result&&!move

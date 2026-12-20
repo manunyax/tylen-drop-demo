@@ -260,7 +260,7 @@ const fishingGame=(()=>{
  function showAmount(heading,amount,sign=''){
   const label=sign+fmt(amount)
   ui.status.style.setProperty('--chars',label.length)
-  ui.status.innerHTML=heading+'<strong>'+label+' GRAM'+gem()+'</strong>'
+  ui.status.innerHTML=heading+'<strong>'+label+resultUnit()+'</strong>'
  }
  function progress(s,pos){
   const visible=s.items.slice(0,pos.shown),bonus=s.count===pack

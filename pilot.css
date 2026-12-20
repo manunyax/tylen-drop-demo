@@ -15,16 +15,19 @@
  display:block;color:#fff;font-size:clamp(15px,min(6cqh,5.9cqw),36px);
  font-weight:810;letter-spacing:-.03em;line-height:1.13;margin-top:3px
 }
-.air-stats #air-mult{color:#b4ffce}
+.air-stats #air-mult{color:var(--win-ink);text-shadow:var(--result-shadow)}
+.air-stats #air-mult.below-stake{color:var(--loss-ink)}
 .air-result:not(:empty){
- top:34%;transform:translateY(-50%);color:#fff;font-weight:720;
- font-size:clamp(13px,min(5.5cqh,5cqw),30px)
+ top:34%;transform:translateY(-50%);color:#edf5ff;font-weight:650;text-shadow:var(--result-shadow);
+ font-size:clamp(13px,min(4.7cqh,4.2cqw),26px)
 }
-.air-result b{display:flex;align-items:center;justify-content:center;gap:.24em;white-space:nowrap;color:#a6ffef;font-weight:860;font-size:clamp(17px,min(8cqh,6.6cqw),44px);
- text-shadow:0 2px 5px #002254,0 0 15px #00ffd9;letter-spacing:-.025em}
-.air-result b svg{width:1em;height:1em;flex:none;filter:drop-shadow(0 1px 3px #002254)}
-.air-stats #air-mult.below-stake,.pilot-game:is([data-result=lost],[data-result=partial]) .air-result b{
- color:var(--loss-ink);text-shadow:var(--loss-glow)
+.air-result:not(:empty)::before{
+ content:"";position:absolute;inset:-1.8em 0;z-index:-1;
+ background:radial-gradient(ellipse 52% 50%,#001b47bb,transparent)
+}
+.air-result b{
+ display:flex;align-items:baseline;justify-content:center;gap:.22em;white-space:nowrap;color:var(--result-ink);
+ font-weight:740;font-size:clamp(18px,min(8.5cqh,7.5cqw),46px);letter-spacing:-.03em
 }
 .air-bet{
  appearance:none;outline:0;border:0;border-radius:0;padding:6px 0;background:none;width:100%;min-width:0;

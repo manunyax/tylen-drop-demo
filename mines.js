@@ -119,7 +119,7 @@ const minesGame=(()=>{
   score.className=result?(result.payout?'win':'loss'):''
   if(result){
    const signed=result.payout?'+'+fmt(result.payout):'−'+fmt(result.bet)
-   score.innerHTML=(result.payout?'Повезло! ':'Мина! ')+'<span>'+signed+' GRAM'+diamond()+'</span>'
+   score.innerHTML=(result.payout?'Повезло! ':'Мина! ')+'<span>'+signed+resultUnit()+'</span>'
    score.setAttribute('aria-label',(result.payout?'Выигрыш ':'Проигрыш ')+fmt(result.payout||result.bet)+' GRAM')
   }else{
    score.removeAttribute('aria-label')

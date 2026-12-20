@@ -95,11 +95,20 @@
  clip-path:polygon(0 41%,calc(100% - .4em) 41%,calc(100% - .22em) 0,100% 50%,calc(100% - .22em) 100%,calc(100% - .4em) 59%,0 59%)
 }
 .bj-banner::after{transform:rotate(180deg)}
-.bj-banner span{font-weight:810;letter-spacing:-.025em;text-wrap:balance;animation:bj-result .36s ease-out}
-.bj-banner b{display:inline-flex;align-items:center;gap:.22em;white-space:nowrap;font-weight:inherit}
-.bj-banner b svg{width:1em;height:1em;flex:none;filter:drop-shadow(0 1px 2px #001539)}
-.bj-banner .loss{color:var(--loss-ink);text-shadow:var(--loss-glow)}
-.bj-banner .win{color:#c6ffef;text-shadow:0 2px 5px #001433,0 0 12px #22f7ca}
+.bj-banner span{
+ position:relative;
+ font-weight:650;color:#edf5ff;text-shadow:var(--result-shadow);letter-spacing:-.015em;
+ text-wrap:balance;animation:bj-result .36s ease-out
+}
+.bj-banner span::before{
+ content:"";position:absolute;inset:-.75em -2em;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse,#00233180,transparent 73%)
+}
+.bj-banner b{
+ display:inline-flex;align-items:baseline;gap:.23em;white-space:nowrap;color:var(--result-ink);
+ font-weight:740;font-size:1.12em;letter-spacing:-.03em
+}
+.bj-banner .result-unit{font-size:max(10px,.72em)}
 .bj-banner:has(span){width:95%;gap:.3em}
 .bj-banner:has(.win)~.bj-player .bj-card,.bj-layout:has(.loss)>.bj-hand .bj-card{
  filter:drop-shadow(0 2px 4px #000f27ac) drop-shadow(0 0 6px #90ffef94)

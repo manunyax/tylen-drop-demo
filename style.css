@@ -1456,7 +1456,7 @@ body>dialog:has(.promo-draft) h2::before{
  -webkit-appearance:none;appearance:none;width:100%;padding:14px 20px;border-radius:999px;
  border:0;outline:none;font:inherit;font-size:18px;font-weight:650;
  -webkit-user-select:text;user-select:text;background:#041433a6;color:#f3fbff;
- letter-spacing:.04em;text-align:center;caret-color:#94eaff
+ letter-spacing:.04em;text-align:center;caret-color:transparent
 }
 .promo-draft input::placeholder{color:#b4cbe0;font-size:16px;font-weight:500;letter-spacing:0}
 .promo-draft input:focus{background:#03102bcc}

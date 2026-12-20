@@ -4,8 +4,8 @@
  background:linear-gradient(180deg,#0014438f,transparent 26%,transparent 73%,#0015443b)
 }
 .seal-game .orbit-readout,.seal-game .orbit-payout,.seal-game .orbit-receipt{z-index:1}
-.seal-game .orbit-readout,.seal-game[data-phase=ready] .orbit-readout{top:5%;gap:2px}
-.seal-game #orbit-phase,.seal-game #orbit-x{text-shadow:0 2px 6px #00133cb3,0 0 17px #06335fc4}
+.seal-game .orbit-readout{top:5%}
+.seal-game #orbit-x{text-shadow:0 2px 6px #00133cb3,0 0 17px #06335fc4}
 .seal-game #orbit-x{font-size:clamp(28px,11cqh,min(13.5cqw,52px));letter-spacing:normal}
 .seal-game #orbit-x.long-multiplier{max-width:100%;font-size:min(11cqh,10.6cqw,52px)}
 .seal-game .orbit-payout,.seal-game .orbit-receipt{
@@ -66,9 +66,8 @@ body main .seal-game button#seal-collect{
  body main .seal-controls .ice-choices button{height:30px}
 }
 @container (max-height:290px){
- .seal-game .orbit-readout,.seal-game[data-phase=ready] .orbit-readout{top:3%;gap:0}
+ .seal-game .orbit-readout{top:3%}
  .seal-game #orbit-x{font-size:clamp(21px,10cqh,29px)}
- .seal-game #orbit-phase{font-size:11px}
  .crossing-count,.crossing-chance{font-size:11px;top:4%;padding:4px 7px}
  .seal-game .orbit-payout,.seal-game .orbit-receipt{font-size:14px;height:1.98em;bottom:2%}
 }
@@ -84,7 +83,7 @@ body main .seal-game button#seal-collect{
  .seal-game .ice-heading h1{font-size:14px;margin-left:4px}
 }
 @media(min-width:800px) and (min-height:580px){
- body:has(#fullscreen[aria-pressed=true]) .seal-game .orbit-readout{top:4%;gap:4px}
+ body:has(#fullscreen[aria-pressed=true]) .seal-game .orbit-readout{top:4%}
  body:has(#fullscreen[aria-pressed=true]) .seal-game #orbit-x{font-size:clamp(44px,7dvh,min(12cqw,74px))}
  body:has(#fullscreen[aria-pressed=true]) .seal-game #orbit-x.long-multiplier{font-size:min(7dvh,10.5cqw,74px)}
  body:has(#fullscreen[aria-pressed=true]) .seal-controls .ice-choices{margin:0}

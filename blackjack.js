@@ -304,12 +304,12 @@ const blackjackGame=(()=>{
    <div class="ice-desk polar-controls bj-controls">
     <div class="launch-caption">Ставка<small id="bj-balance"></small></div>
     <div class="ice-stakes">
-     <label>${gram()}<input id="ice-bet" type="text" inputmode="decimal" maxlength="7" autocomplete="off" aria-label="Ставка в GRAM" value="${amount(bet)}"><span>GRAM</span></label>
+     <label><input id="ice-bet" type="text" inputmode="decimal" maxlength="7" autocomplete="off" aria-label="Ставка в GRAM" value="${amount(bet)}"><span>GRAM</span>${gram()}</label>
      <button data-act="bj:half" aria-label="Половина ставки">½</button>
      ${btn('bj:add','+1')+btn('bj:plus','+5')+btn('bj:max','Макс')}
     </div>
     <button class="primary ice-action" id="launch-action" data-act="bj:deal"></button>
-    <div class="bj-wager" hidden>На столе <strong>${gram()}<span></span></strong></div>
+    <div class="bj-wager" hidden>На столе <strong><span></span>${gram()}</strong></div>
     <div class="bj-actions" hidden>
      ${btn('bj:hit','Ещё')+btn('bj:stand','Хватит')+btn('bj:double','Удвоить')}
     </div>
@@ -379,7 +379,7 @@ const blackjackGame=(()=>{
    ui.bet.setAttribute('aria-invalid',status==='amount'||status==='short')
    $('[data-act="bj:max"]').disabled=!demoMode||account().balance<1
    ui.deal.disabled=!!unlock||['amount','short'].includes(status)
-   ui.deal.innerHTML=labels[status]+(status==='bet'?'<span>'+gram()+fmt(bet)+' GRAM</span>':'')
+   ui.deal.innerHTML=labels[status]+(status==='bet'?'<span>'+fmt(bet)+' GRAM'+gram()+'</span>':'')
    ui.note.textContent=status==='cases'?'Демо · Продай подарок из кейса для ставки':demoMode?'Демо · Тестовые коэффициенты':''
   }
  }

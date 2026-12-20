@@ -57,7 +57,7 @@ const minesGame=(()=>{
     <div class="ice-options">
      <label class="ice-caption" for="ice-bet">Ставка <small id="ice-available"></small></label>
      <div class="ice-stakes">
-      <label>${diamond()}<input aria-label="Ставка в GRAM" title="От 1 до 1000 GRAM" id="ice-bet" type="text" inputmode="decimal" autocomplete="off" maxlength="12" value="${amount}" placeholder="Ставка"><span>GRAM</span></label>
+      <label><input aria-label="Ставка в GRAM" title="От 1 до 1000 GRAM" id="ice-bet" type="text" inputmode="decimal" autocomplete="off" maxlength="12" value="${amount}" placeholder="Ставка"><span>GRAM</span>${diamond()}</label>
       ${btn('ice:half','½')+btn('ice:add1','+1')+btn('ice:add5','+5')+btn('ice:max','Макс')}
      </div>
      <div class="ice-caption">Количество мин</div>
@@ -119,7 +119,7 @@ const minesGame=(()=>{
   score.className=result?(result.payout?'win':'loss'):''
   if(result){
    const signed=result.payout?'+'+fmt(result.payout):'−'+fmt(result.bet)
-   score.innerHTML=(result.payout?'Повезло! ':'Мина! ')+'<span>'+diamond()+signed+' GRAM</span>'
+   score.innerHTML=(result.payout?'Повезло! ':'Мина! ')+'<span>'+signed+' GRAM'+diamond()+'</span>'
    score.setAttribute('aria-label',(result.payout?'Выигрыш ':'Проигрыш ')+fmt(result.payout||result.bet)+' GRAM')
   }else{
    score.removeAttribute('aria-label')
@@ -143,7 +143,7 @@ const minesGame=(()=>{
   action.disabled=false
   hint.classList.toggle('next-catch',!!r)
   hint.textContent='Демо · Тестовые коэффициенты'
-  const value=n=>`<span>${diamond()}${fmt(n)} GRAM</span>`
+  const value=n=>`<span>${fmt(n)} GRAM${diamond()}</span>`
   if(!r&&account().balance<minBet){
    action.textContent='Пополнить баланс'
    if(!demoMode)hint.textContent='Игра доступна в демо-режиме'

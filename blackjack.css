@@ -209,7 +209,7 @@ body main .blackjack-game .bj-actions [data-act="bj:hit"]:enabled{
 }
 @media(min-width:800px) and (min-height:580px){
  body:has(#fullscreen[aria-pressed=true]) .ice-game.polar-game.blackjack-game{
-  height:min(100%,76dvh,720px)
+  height:min(100%,82dvh,840px)
  }
  body:has(#fullscreen[aria-pressed=true]) .bj-controls .bj-actions{flex-direction:column;gap:12px}
  body:has(#fullscreen[aria-pressed=true]) .bj-wager{border-block:1px solid #cfefff2c;padding:0}

@@ -193,6 +193,7 @@ body:has(.ice-game){
  container:ice-window ice-mobile / size;height:100dvh;padding-block:var(--roof) var(--floor)
 }
 body:has(.ice-game) > header{margin-top:14px}
+body:has(.ice-game:not(.fishing-game)) #fund svg{order:1}
 /* A Telegram desktop window can be the same width as a phone. */
 body:has(.ice-game):has(#fullscreen.desktop-client){container-name:ice-window ice-desktop}
 @media(hover:hover) and (pointer:fine){
@@ -235,11 +236,18 @@ body:has(.ice-game):has(#fullscreen.desktop-client){container-name:ice-window ic
 @media(min-width:800px) and (min-height:580px){
  body:has(.ice-game):has(#fullscreen[aria-pressed=true]){container-name:ice-fullscreen}
  body:has(.ice-game) header{margin-bottom:12px}
+ body:has(#fullscreen[aria-pressed=true]):has(.ice-water){
+  display:flex;flex-direction:column
+ }
+ body:has(#fullscreen[aria-pressed=true]) main:has(.ice-water){
+  flex:1;display:grid;min-height:0;place-items:center;
+  padding-bottom:clamp(0px,100cqh - 904px,82px - var(--floor))
+ }
  /* Keep the two-column layout when expanded in Telegram or the browser. */
  body:has(#fullscreen[aria-pressed=true]){
   .ice-game{
-   width:100%;--head:clamp(76px,10dvh,108px);
-   --field:clamp(340px,calc(100dvh - 310px - var(--roof)),550px);
+   width:100%;--head:clamp(46px,7dvh,80px);
+   --field:clamp(280px,100cqh - var(--head) - 170px,650px);
    grid-template-columns:minmax(0,var(--field)) clamp(320px,29vw,360px);
    gap:clamp(20px,2.2vw,38px);justify-content:center;align-items:stretch
   }
@@ -283,11 +291,23 @@ body:has(.ice-game):has(#fullscreen.desktop-client){container-name:ice-window ic
   #ice-steps strong{text-align:right;overflow-wrap:anywhere}
   .ice-game .ice-action{margin:0;min-height:50px}
   @media(max-height:760px){
-   .ice-game{--field:clamp(365px,calc(100dvh - 259px - var(--roof)),500px);--head:46px}
+   .ice-game{--head:46px}
    .ice-desk{padding:16px;gap:14px}
    .ice-caption{margin-bottom:6px}
    #ice-steps>div{padding:3px 0}
    .ice-stakes{margin-bottom:12px}
+  }
+  @container ice-fullscreen (max-height:620px){
+   .ice-game:has(.ice-water) .ice-desk{padding:12px;gap:9px}
+   .ice-options .ice-stakes{margin-bottom:8px}
+   #ice-steps .ice-art{width:30px}
+   #ice-steps>div{padding:2px 0}
+   .ice-footer .ice-action{min-height:44px}
+  }
+  @container ice-fullscreen (max-height:520px){
+   .ice-game:has(.ice-water) .ice-desk{padding-block:8px;gap:6px}
+   #ice-steps .ice-art{width:24px}
+   #ice-steps>div{padding-block:1px}
   }
  }
 }

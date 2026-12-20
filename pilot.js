@@ -151,7 +151,7 @@ const pilotGame=(()=>{
    <div class="ice-desk polar-controls pilot-controls">
     <div class="launch-caption">Ставка<small id="air-balance"></small></div>
     <div class="ice-stakes">
-     <label>${iconGram()}<input class="air-bet" type="text" inputmode="decimal" maxlength="7" autocomplete="off" aria-label="Ставка в GRAM" value="${amount(bet)}"><span>GRAM</span></label>
+     <label><input class="air-bet" type="text" inputmode="decimal" maxlength="7" autocomplete="off" aria-label="Ставка в GRAM" value="${amount(bet)}"><span>GRAM</span>${iconGram()}</label>
      <button data-act="air:half" aria-label="Половина ставки">½</button>
      ${btn('air:add','+1')+btn('air:plus','+5')+btn('air:max','Макс')}
     </div>
@@ -210,7 +210,11 @@ const pilotGame=(()=>{
   const locked=status==='flying'||!!end
   ui.root.dataset.phase=end?'gone':locked?'flying':'ready'
   ui.root.dataset.result=!end?'':!end.value?'lost':end.value<end.cost?'partial':'won'
-  ui.receipt.innerHTML=end?`${landing(end)}<b>${end.value?'Выплата '+fmt(end.value):'−'+fmt(end.cost)} GRAM</b>`:''
+  if(end){
+   const label=end.value?'Выплата':landing(end)
+   const sign=!end.value?'−':end.value>=end.cost?'+':''
+   ui.receipt.innerHTML=`${label}<b>${sign}${fmt(end.value||end.cost)} GRAM${iconGram()}</b>`
+  }else ui.receipt.textContent=''
   ui.balance.textContent='Доступно '+fmt(account().balance)+' GRAM'
   ui.fields.forEach(el=>el.disabled=locked)
   ui.max.disabled=locked||!demoMode||limit()<1
@@ -222,7 +226,7 @@ const pilotGame=(()=>{
   ui.launch.dataset.state=end?'ended':status
   ui.launch.disabled=locked||!['bet','fund'].includes(status)
   ui.launch.textContent=end?'Рейс завершён':labels[status]
-  if(!end&&status==='bet')ui.launch.insertAdjacentHTML('beforeend','<span>'+iconGram()+fmt(bet)+' GRAM</span>')
+  if(!end&&status==='bet')ui.launch.insertAdjacentHTML('beforeend','<span>'+fmt(bet)+' GRAM'+iconGram()+'</span>')
   ui.note.textContent=demoMode?'Демо · Тестовые коэффициенты':''
  }
  function paint(now){

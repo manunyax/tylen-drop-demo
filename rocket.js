@@ -132,15 +132,15 @@ const rocketGame=(()=>{
    <div class="orbit">
     <div class="orbit-sky">
      <canvas aria-hidden="true"></canvas>
-     <div class="orbit-readout"><span id="orbit-phase" role="status"></span><strong id="orbit-x"></strong></div>
-     <div class="orbit-payout" hidden>${$('#fund svg').outerHTML}<strong id="flight-value"><span id="flight-amount"></span> GRAM</strong></div>
-     <div class="orbit-receipt" role="status" hidden>${$('#fund svg').outerHTML}<span></span></div>
+     <div class="orbit-readout"><strong id="orbit-x"></strong></div>
+     <div class="orbit-payout" hidden><strong id="flight-value"><span id="flight-amount"></span> GRAM</strong>${$('#fund svg').outerHTML}</div>
+     <div class="orbit-receipt" role="status" hidden><span></span>${$('#fund svg').outerHTML}</div>
     </div>
    </div>
    <div class="ice-desk polar-controls rocket-controls">
     <div class="launch-caption">Ставка<small id="launch-balance"></small></div>
     <div class="ice-stakes">
-     <label>${$('#fund svg').outerHTML}<input id="flight-bet" title="От 1 до 2000 GRAM" type="text" inputmode="decimal" maxlength="12" aria-label="Ставка в GRAM" value="${bet}" placeholder="Ставка"><span>GRAM</span></label>
+     <label><input id="flight-bet" title="От 1 до 2000 GRAM" type="text" inputmode="decimal" maxlength="12" aria-label="Ставка в GRAM" value="${bet}" placeholder="Ставка"><span>GRAM</span>${$('#fund svg').outerHTML}</label>
      ${btn('flight:half','½')+btn('flight:add1','+1')+btn('flight:add5','+5')+btn('flight:max','Макс')}
     </div>
     <div class="launch-auto">
@@ -192,7 +192,7 @@ const rocketGame=(()=>{
  function mount(){
   const root=$('.rocket-game')
   ui={root,bet:$('#flight-bet'),target:$('#flight-target'),toggle:$('#auto-toggle'),button:$('#launch-action'),
-   x:$('#orbit-x'),label:$('#orbit-phase'),receipt:$('.orbit-receipt'),
+   x:$('#orbit-x'),receipt:$('.orbit-receipt'),
    sky:$('.orbit-sky'),payout:$('.orbit-payout'),value:$('#flight-amount'),note:$('.launch-note span'),mode:$('.launch-mode'),status:$('.launch-status'),
    fields:[...root.querySelectorAll('.ice-stakes :is(input,button),.launch-auto :is(input,button)')]}
   advance(Date.now())
@@ -268,7 +268,6 @@ const rocketGame=(()=>{
    ui.key=key
    ui.root.dataset.phase=p
    ui.button.dataset.state=state
-   ui.label.textContent=locked?'В полёте':result?(t.out?'Выиграл':'Ракета улетела'):''
    ui.root.dataset.result=result?(t.out?'won':'lost'):''
    if(t)ui.sky.style.setProperty('--places',String(Math.floor(t.bet)).length+2)
    ui.lastX=null
@@ -294,7 +293,7 @@ const rocketGame=(()=>{
    const labels={bet:'Запустить',take:'Забрать',fund:'Пополнить баланс',demo:'Включить демо',amount:'Ставка от 1 до 2000 GRAM',target:'Укажи от ×1,01 до ×99,99',short:'Недостаточно GRAM'}
    ui.button.disabled=['amount','target','short'].includes(state)
    ui.button.textContent=labels[state]
-   if(state==='bet')ui.button.insertAdjacentHTML('beforeend','<span>'+$('#fund svg').outerHTML+fmt(bet)+' GRAM</span>')
+   if(state==='bet')ui.button.insertAdjacentHTML('beforeend','<span>'+fmt(bet)+' GRAM'+$('#fund svg').outerHTML+'</span>')
    const mode=training?'Тренировка · Без списаний':state==='fund'?'':'Демо · Тестовые коэффициенты'
    ui.mode.textContent=locked&&t.auto?mode:''
    ui.note.textContent=locked?(t.practice?'Тренировка · ':'')+(t.auto?'Автовывод при '+times(t.auto):'Забери до конца полёта'):mode

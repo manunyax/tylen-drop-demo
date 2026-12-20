@@ -58,15 +58,15 @@ const sealGame=(()=>{
     <canvas aria-hidden="true"></canvas>
     <div class="crossing-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM2 9v6l10 5 10-5V9M12 14v6"/></svg><span></span></div>
     <div class="crossing-chance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3.5 5.5V11c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5.5zM8 11l3 3 5-5"/></svg><span></span></div>
-    <div class="orbit-readout"><span id="orbit-phase" role="status"></span><strong id="orbit-x"></strong></div>
+    <div class="orbit-readout"><strong id="orbit-x"></strong></div>
     <button class="next-floe" data-act="hop:next" hidden></button>
-    <div class="orbit-payout" hidden>${gem()}<strong></strong></div>
-    <div class="orbit-receipt" role="status" hidden>${gem()}<span></span></div>
+    <div class="orbit-payout" hidden><strong></strong>${gem()}</div>
+    <div class="orbit-receipt" role="status" hidden><span></span>${gem()}</div>
    </div></div>
    <div class="ice-desk polar-controls seal-controls">
     <div class="launch-caption">Ставка<small id="seal-balance"></small></div>
     <div class="ice-stakes">
-     <label>${gem()}<input aria-label="Ставка в GRAM" id="seal-bet" type="text" inputmode="decimal" title="От 1 до 2000 GRAM" autocomplete="off" maxlength="12" value="${bet}" placeholder="Ставка"><span>GRAM</span></label>
+     <label><input aria-label="Ставка в GRAM" id="seal-bet" type="text" inputmode="decimal" title="От 1 до 2000 GRAM" autocomplete="off" maxlength="12" value="${bet}" placeholder="Ставка"><span>GRAM</span>${gem()}</label>
      ${btn('hop:half','½')+btn('hop:add1','+1')+btn('hop:add5','+5')+btn('hop:max','Макс')}
     </div>
     <div class="launch-caption">Сложность</div>
@@ -122,7 +122,7 @@ const sealGame=(()=>{
   const root=$('.seal-game')
   ui={root,input:$('#seal-bet'),main:$('#launch-action'),collect:$('#seal-collect'),next:$('.next-floe'),
    track:root.querySelector('.ice-track'),fields:root.querySelectorAll('.ice-stakes :is(input,button),.ice-track button'),
-   label:$('#orbit-phase'),x:$('#orbit-x'),payout:$('.orbit-payout'),receipt:$('.orbit-receipt'),
+   x:$('#orbit-x'),payout:$('.orbit-payout'),receipt:$('.orbit-receipt'),
    shot:null,result:null}
   bindLens(ui.track,()=>level,changeLevel)
   ui.input.onfocus=()=>ui.input.select()
@@ -168,7 +168,6 @@ const sealGame=(()=>{
   ui.root.dataset.phase=result?'gone':r?'playing':'ready'
   ui.root.dataset.result=result?(lost?'lost':'won'):''
   ui.root.style.setProperty('--places',String(Math.floor(validBet(bet)?bet:5)).length+2)
-  ui.label.textContent=result?(lost?'Лёд треснул':'Выиграл'):''
   orbitDigits(ui.x,times(lost?0:xs[steps]))
   ui.x.classList.toggle('long-multiplier',!lost&&xs[steps]>=10000)
   const count=$('.crossing-count'),shield=$('.crossing-chance')
@@ -200,7 +199,7 @@ const sealGame=(()=>{
   if(r)ui.next.setAttribute('aria-label','Прыгнуть на льдинку '+times(xs[next])+'. Шанс на успех '+odds+'%')
   const labels={start:'Начать игру',jump:'Прыгнуть',invalid:'Ставка от 1 до 2000 GRAM',short:'Недостаточно GRAM',fund:'Пополнить баланс',demo:'Включить демо'}
   ui.main.textContent=labels[status]
-  if(status==='start')ui.main.insertAdjacentHTML('beforeend','<span>'+gem()+fmt(bet)+' GRAM</span>')
+  if(status==='start')ui.main.insertAdjacentHTML('beforeend','<span>'+fmt(bet)+' GRAM'+gem()+'</span>')
   $('.seal-controls .launch-note').textContent=result?
    (lost?'Льдинка не выдержала':steps===total?'Финиш! Выигрыш зачислен автоматически':'Выигрыш зачислен на демобаланс'):
    r?'Следующая льдина · '+fmt(payout(bet,level,next))+' GRAM':

@@ -561,15 +561,15 @@ try{
  }
 }catch{}
 
-function saveAccount(saveDemo=demoMode){
+function saveAccount(saveDemo=demoMode,shownBalance){
  if(saveDemo){
   try{sessionStorage.casePool1=JSON.stringify(demoAccount)}catch{}
  }
- updateBalance()
+ updateBalance(shownBalance)
 }
-function updateBalance(){
+function updateBalance(shownBalance=account().balance){
  const fund=$('#fund')
- const amount=account().balance+' GRAM'
+ const amount=shownBalance+' GRAM'
  fund.lastChild.textContent=amount
  fund.classList.toggle('demo-balance',demoMode)
  fund.setAttribute('aria-label',(demoMode?'Демобаланс ':'Баланс ')+amount+', пополнить')

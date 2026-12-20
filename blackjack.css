@@ -1,95 +1,146 @@
-/* Frosted rail, turquoise felt and illustrated dealer. */
+/* Arctic felt. Both the portrait and the playing surface use the same rail. */
 .blackjack-game .orbit{
- background:#02112c;border:1px solid #b2ecff8a;border-radius:24px;
- box-shadow:inset 0 1px 3px #ddffff8f,0 8px 26px #000b2499
+ background:#02112c;border:0;border-radius:6.5% / 6.5%;
+ box-shadow:0 10px 24px #000b2499
 }
+.blackjack-game .orbit::after{box-shadow:inset 0 0 1px #efffff80}
 .bj-table{
  --portrait:url(blackjack-dealer.webp);
  isolation:isolate;color:#f5fcff;overflow:hidden;
- background:radial-gradient(ellipse at 50% 20%,#075880,#032043 72%)
+ background:#03555e url(blackjack-table.webp) center / 100% 100% no-repeat
 }
 .bj-intro,.bj-layout{position:absolute;inset:0;display:grid;justify-items:center;align-items:center}
 .bj-intro{
- --w:min(24.6cqw,22.5cqh);padding:40cqh 0 3cqh;grid-template-rows:67% 33%;
- background:linear-gradient(0deg,#001128 24%,transparent 51%),var(--portrait) center top / max(100%,115cqh) auto no-repeat
+ --w:min(24.2cqw,22.4cqh);padding:40cqh 0 4cqh;grid-template-rows:66% 34%;
+ isolation:isolate;
+ background:radial-gradient(ellipse 52% 13% at 50% 84%,#00262a 24%,#00262af7 55%,transparent 100%)
 }
-.bj-fan{display:flex;justify-content:center;align-items:center;transform:translateY(-4%)}
-.bj-fan .bj-card{transform-origin:50% 110%;margin:0 calc(var(--w)*-.177)}
-.bj-fan .bj-card:nth-child(1){transform:translateY(7%) rotate(-14deg)}
-.bj-fan .bj-card:nth-child(2){transform:rotate(-4deg)}
-.bj-fan .bj-card:nth-child(3){transform:rotate(5deg)}
-.bj-fan .bj-card:nth-child(4){transform:translateY(7%) rotate(14deg)}
+.bj-intro::before{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:var(--portrait) center top / max(100%,115cqh) auto no-repeat;
+ mask-image:linear-gradient(black 39%,transparent 53%);
+ -webkit-mask-image:linear-gradient(black 39%,transparent 53%)
+}
+.bj-fan{display:flex;justify-content:center;align-items:center;transform:translateY(-3%)}
+.bj-fan .bj-card{
+ transform-origin:50% 110%;margin:0 calc(var(--w)*-.177);
+ animation:bj-fan .62s cubic-bezier(.22,.74,.29,1) var(--lag) backwards
+}
+.bj-fan .bj-card:nth-child(1){--lag:0ms;transform:translateY(7%) rotate(-14deg)}
+.bj-fan .bj-card:nth-child(2){--lag:65ms;transform:rotate(-4deg)}
+.bj-fan .bj-card:nth-child(3){--lag:130ms;transform:rotate(5deg)}
+.bj-fan .bj-card:nth-child(4){--lag:195ms;transform:translateY(7%) rotate(14deg)}
+@keyframes bj-fan{
+ from{opacity:0;transform:translate(0,22%) rotate(0) scale(.74)}
+ 45%{opacity:1}
+}
 .bj-odds{
  font-size:clamp(10px,min(3.75cqw,3.8cqh),18px);font-weight:550;line-height:1.55;
- text-align:center;color:#b9daef;text-shadow:0 2px 6px #000d2a
+ text-align:center;color:#d4f4ff;text-shadow:0 2px 6px #000d2a
 }
-.bj-odds strong{display:flex;align-items:center;gap:.45em;color:#e5faff;font-weight:800;font-size:1.34em;letter-spacing:-.03em}
+.bj-odds strong{display:flex;align-items:center;gap:.45em;color:#ffedc1;font-weight:800;font-size:1.34em;letter-spacing:-.03em}
 .bj-odds strong::before,.bj-odds strong::after{
- content:"";width:.47em;height:.47em;transform:rotate(45deg);background:linear-gradient(135deg,#fff,#86dfff 50%,#23adf0 51%,#e0ffff);box-shadow:0 0 .45em #4ccaffab
+ content:"";width:.47em;height:.47em;transform:rotate(45deg);background:linear-gradient(135deg,#fff,#ffedb9 50%,#c68737 51%,#fff5b9);box-shadow:0 0 .45em #ffc44c7a
 }
 @container (aspect-ratio > 1.15){
- .bj-intro{
-  background:linear-gradient(0deg,#001128 24%,transparent 51%),var(--portrait) center top / 100% 79% no-repeat
- }
+ .bj-intro::before{background-size:100% 79%}
 }
 .bj-layout{
- --inset:85cqw;
- grid-template-rows:minmax(0,1fr) 13% minmax(0,1fr);padding-block:3.3cqh;
- background:radial-gradient(ellipse at center,#1d7e9733,#0017354a 69%,#000822b3),
-  var(--portrait) center bottom / 115% 253% no-repeat
+ --inset:84cqw;
+ grid-template-rows:minmax(0,1fr) 12% minmax(0,1fr);padding-block:5cqh
 }
-.bj-layout::before{
- content:"";position:absolute;inset:1.9cqh 2.2cqw;pointer-events:none;
- border-radius:14% 14% 14% 14% / 8% 8% 8% 8%;
- border:1px solid #62e0fd59;box-shadow:0 0 0 3px #001c3680,0 0 0 4px #bdefff30,inset 0 1px 1px #e8ffff22
+.bj-shoe,.bj-host{
+ position:absolute;pointer-events:none;top:10.4%;translate:0 -50%;
+ filter:drop-shadow(0 3px 4px #00153299)
 }
-.bj-layout::after{
- content:"";position:absolute;inset:3cqh 3.4cqw;border:1px dashed #96def936;
- border-radius:14% / 8%;pointer-events:none
+.bj-shoe{
+ right:10%;width:min(10cqw,7.25cqh);aspect-ratio:5/7;
+ container-type:inline-size;transform:rotate(9deg);
+ border-radius:10% / 7.14%;background:#c9f4ff;
+ box-shadow:0 1px #1961a0,0 2px #c7ffff,0 3px #2564a3,0 4px #c7ffff,0 5px #113485
+}
+.bj-host{
+ left:9%;width:min(13.5cqw,10.6cqh);aspect-ratio:1;border-radius:50%;
+ background:var(--portrait) center top / 306% auto;
+ box-shadow:0 0 0 1px #633408,0 0 0 2px #f8d689,0 0 0 3px #704a1c,0 0 0 4px #02183fb0
 }
 .bj-hand{
- display:flex;align-items:center;justify-content:center;
- flex-direction:column;gap:1.65cqh;min-width:0;width:100%
+ display:flex;align-items:center;justify-content:center;position:relative;
+ flex-direction:column;gap:2.1cqh;min-width:0;width:100%
 }
 .bj-player{width:100%;display:flex;align-items:center;justify-content:center}
 .bj-player .bj-hand{flex-direction:column-reverse}
 .bj-points,.bj-banner{
  display:flex;align-items:center;justify-content:center;
- font-size:clamp(10px,min(4cqw,3.8cqh),19px);font-weight:680;line-height:1.12
+ font-size:clamp(10px,min(4cqw,3.65cqh),19px);font-weight:680;line-height:1.12
 }
-.bj-points{gap:.55em;color:#d4eefe;text-shadow:0 1px 3px #010f2b}
+.bj-points{
+ gap:.55em;color:#e0f7ff;text-shadow:0 1px 3px #010f2b;
+ padding:.15em .16em .15em .84em;border-radius:3em;
+ background:linear-gradient(#053c4cde,#001d32ec);
+ box-shadow:0 0 0 1px #d1f6ff69,inset 0 1px 2px #bdefff45,0 2px 5px #00132980
+}
 .bj-points b{
- font-size:1.08em;min-width:2.05em;padding:.16em .4em;text-align:center;border-radius:20px;
- color:#f0fbff;background:#031533a1;box-shadow:0 0 0 1px #a0e9ff78,inset 0 1px 4px #010b31aa
+ font-size:1.08em;min-width:2.16em;padding:.16em .4em;text-align:center;border-radius:20px;
+ color:#f0fbff;background:#07212fea;box-shadow:inset 0 0 0 1px #b5fbff59
 }
 .playing .bj-points b{background:#e5faff;color:#052d4c;text-shadow:none;box-shadow:0 0 10px #99ffff80}
-.bj-banner{gap:.8em;width:84%;font-size:clamp(11px,min(4.5cqw,5.1cqh),25px);text-align:center;text-shadow:0 2px 6px #00193c;z-index:1}
-.bj-banner::before,.bj-banner::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#a3f4ff99)}
+.bj-banner{
+ gap:.8em;width:84%;font-size:clamp(11px,min(4.5cqw,4.7cqh),25px);text-align:center;
+ text-shadow:0 2px 5px #00132f;z-index:1;letter-spacing:-.015em
+}
+.bj-banner::before,.bj-banner::after{
+ content:"";flex:1;height:.38em;
+ background:linear-gradient(90deg,transparent,#ffe2a0);
+ clip-path:polygon(0 41%,calc(100% - .4em) 41%,calc(100% - .22em) 0,100% 50%,calc(100% - .22em) 100%,calc(100% - .4em) 59%,0 59%)
+}
 .bj-banner::after{transform:rotate(180deg)}
-.bj-banner span{font-weight:810;letter-spacing:-.025em;text-wrap:balance}
+.bj-banner span{font-weight:810;letter-spacing:-.025em;text-wrap:balance;animation:bj-result .36s ease-out}
 .bj-banner .loss{color:var(--loss-ink);text-shadow:var(--loss-glow)}
 .bj-banner .win{color:#c6ffef;text-shadow:0 2px 5px #001433,0 0 12px #22f7ca}
+.bj-banner:has(span){width:95%;gap:.3em}
+.bj-banner:has(.win)~.bj-player .bj-card,.bj-layout:has(.loss)>.bj-hand .bj-card{
+ filter:drop-shadow(0 2px 4px #000f27ac) drop-shadow(0 0 6px #90ffef94)
+}
+@keyframes bj-result{from{opacity:.2;transform:scale(.88)}65%{transform:scale(1.035)}}
 .bj-cards{
- --w:min(24cqw,20.8cqh,calc(var(--inset)/(1 + (var(--count) - 1)*.32)));
- width:min(var(--inset),calc(var(--w)*(1 + (var(--count) - 1)*1.07)));
+ --w:min(23.6cqw,19.65cqh,calc(var(--inset)/(1 + (var(--count) - 1)*.32)));
+ width:min(var(--inset),calc(var(--w)*(1 + (var(--count) - 1)*.97)));
  display:flex;align-items:center
 }
 .bj-slot{flex:1 1 0;min-width:0}
 .bj-slot:last-child{flex:0 0 var(--w)}
+.bj-slot:first-child:nth-last-child(2) .bj-card>*{rotate:-3deg}
+.bj-slot:nth-child(2):last-child .bj-card>*{rotate:3deg}
+.bj-layout>.bj-hand:has(.bj-slot:nth-child(3)){--inset:78cqw}
+.bj-layout>.bj-hand:has(.bj-slot:nth-child(3)) .bj-cards{
+ --w:min(22cqw,17.4cqh,calc(var(--inset)/(1 + (var(--count) - 1)*.32)))
+}
 .bj-player.legacy{--inset:40cqw;gap:2cqw;width:86%}
 .legacy .bj-cards{--w:min(18cqw,19cqh,calc(var(--inset)/(1 + (var(--count) - 1)*.32)))}
 .legacy .bj-points{font-size:clamp(9px,min(3.1cqw,3.5cqh),16px);gap:.33em}
+.bj-card.in-flight{z-index:2}
+.bj-card.in-flight .bj-back{z-index:2}
+@container (height < 300px){
+ .bj-points{padding:.1em .1em .1em .6em;font-size:min(4.4cqh,12px)}
+ .bj-hand{gap:1.4cqh}
+ .bj-cards{--w:min(23.6cqw,19cqh,calc(var(--inset)/(1 + (var(--count) - 1)*.32)))}
+}
+@media(prefers-reduced-motion:reduce){
+ .bj-fan .bj-card,.bj-banner span{animation-name:bj-light}
+}
+@keyframes bj-light{from{opacity:.15}to{opacity:1}}
 /* Ice-blue playing cards. The corner values remain visible in an overlapping hand. */
 .bj-card{
  width:var(--w);flex:none;aspect-ratio:5 / 7;position:relative;container-type:inline-size;
- color:#042d70;filter:drop-shadow(0 3px 4px #000e2eac);text-shadow:none
+ color:#042d70;text-shadow:none
 }
 .bj-front,.bj-back{
  position:absolute;inset:0;border-radius:10% / 7.14%;overflow:hidden;
- box-shadow:inset 0 0 0 1px #e6ffff,inset 0 0 14cqw #289de659;
+ box-shadow:inset 0 0 0 1px #e6ffff,inset 0 0 14cqw #289de659,0 3px 6px #000e2e8c;
  background:linear-gradient(140deg,#d9faff,#fcffff 33%,#d1efff 60%,#f2feff 80%,#b5dcff)
 }
-.bj-front::before,.bj-back::before,.bj-back::after{
+.bj-front::before{
  content:"";position:absolute;inset:0;
  background:url(blackjack-engraving.svg) center / 100% 100% no-repeat
 }
@@ -116,33 +167,8 @@
 .bj-face.face-A{background-position:100% 100%}
 .bj-face:is(.face-Q,.face-J){clip-path:inset(0 0 3%)}
 .bj-back{
- display:grid;place-items:center;
- background:
-  repeating-linear-gradient(45deg,#a5faff42 0 1px,transparent 1px 7cqw),
-  repeating-linear-gradient(-45deg,#a5faff42 0 1px,transparent 1px 7cqw),
-  radial-gradient(ellipse,#0d9fcf 0,#0a4395 46%,#001f65 85%);
- box-shadow:inset 0 0 0 2.5cqw #defbff,inset 0 0 0 4cqw #1486c1
-}
-.bj-back::before,.bj-back::after{filter:brightness(1.7)}
-.bj-back::after{transform:scaleX(-1)}
-.bj-back svg{
- display:block;color:#edffff;width:58%;border:1.3cqw solid #b5ffff;border-radius:50%;
- background:radial-gradient(#17bef8,#003789);box-shadow:0 0 0 3cqw #1355a0,0 0 0 4cqw #90e7ff,0 0 0 6cqw #00275f90
-}
-.bj-card.slide,.bj-card.opening{animation:bj-deal var(--arrival) cubic-bezier(.15,.66,.28,1) var(--delay) backwards}
-.bj-card.opening{animation-delay:var(--last-card)}
-.bj-card.turn .bj-back{animation:bj-turn var(--half-turn) ease-in var(--delay) both}
-.bj-card.turn .bj-front{animation:bj-turn var(--half-turn) ease-out calc(var(--delay) + var(--half-turn)) reverse backwards}
-@keyframes bj-deal{
- from{transform:translateY(-8%) rotate(-6deg) scale(.71);opacity:0}
- 55%{opacity:1}to{transform:none}
-}
-@keyframes bj-turn{from{transform:perspective(450px) rotateY(0)}to{transform:perspective(450px) rotateY(90deg)}}
-@keyframes bj-fade{from{opacity:0}to{opacity:1}}
-@keyframes bj-hide{from{opacity:1}to{opacity:0}}
-@media(prefers-reduced-motion:reduce){
- .bj-card.slide,.bj-card.opening{animation-name:bj-fade}
- .bj-card.turn .bj-back,.bj-card.turn .bj-front{animation-name:bj-hide}
+ background:url(blackjack-back.webp) center / 100% 100% no-repeat;
+ box-shadow:0 3px 6px #000e2e8c
 }
 
 .bj-controls [hidden]{display:none!important}

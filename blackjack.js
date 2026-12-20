@@ -7,7 +7,7 @@ const blackjackGame=(()=>{
  const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
  const validBet=n=>Number.isFinite(n)&&n>=1&&n<=2000&&cents(n)===n
  const current=()=>demoMode?demoAccount.blackjack:null
- let bet=5,ui,result,busy=false,timer,unlock
+ let bet=5,ui,result,busy=false,unlock
  function total(cards){
   const low=cards.reduce((sum,id)=>sum+value(id),0)
   return low<=11&&cards.some(id=>value(id)===1)?low+10:low
@@ -86,6 +86,7 @@ const blackjackGame=(()=>{
   commit(s,move,played)
  }
  function commit(s,move,played=0){
+  const afterBet=demoAccount.balance
   // Settle before animating. A reload or leaving the table cannot repeat a payout.
   if(s.index===s.hands.length){
    const playerBlackjack=s.hands.length===1&&natural(s.hands[0].cards)
@@ -101,7 +102,8 @@ const blackjackGame=(()=>{
   if(result){
    unlock=setTimeout(()=>{unlock=null;refresh()},420)
   }
-  saveAccount(true)
+  // Persist the payout immediately but reveal it together with the dealer's hand.
+  saveAccount(true,afterBet)
   show(move,played)
  }
  const paths=[
@@ -121,15 +123,14 @@ const blackjackGame=(()=>{
   return '<svg class="bj-spots" viewBox="0 0 100 140">'+grid.map(([x,y])=>
    pip(suit,`x="${x-size/2}" y="${y-size/2}" width="${size}" height="${size}"${y>70?' transform="rotate(180 '+x+' '+y+')"':''}`)).join('')+'</svg>'
  }
- const back='<span class="bj-back"><svg viewBox="-30 -30 60 60" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">'+
-  Array.from({length:6},(_,i)=>'<path transform="rotate('+i*60+')" d="M0 0V-25M-6-18l6 6 6-6M-5-8h10"/>').join('')+'</svg></span>'
- function card(id,effect='',delay=0){
-  const attr=`class="bj-card ${effect}" style="--delay:${delay}ms" role="img"`
+ const back='<span class="bj-back"></span>'
+ function card(id){
+  const attr=`class="bj-card" role="img"`
   if(id===null)return `<div ${attr} aria-label="Закрытая карта">${back}</div>`
   const suit=Math.floor(id/13),rank=ranks[id%13]
   const corner=`<span class="bj-corner${rank==='10'?' ten':''}">${rank}${pip(suit)}</span>`
   const face='JQKA'.includes(rank)?`<span class="bj-face face-${rank}"></span>`:spots(value(id),suit)
-  return `<div ${attr} aria-label="${rank} ${suits[suit]}">${effect.includes('turn')?back:''}
+  return `<div ${attr} aria-label="${rank} ${suits[suit]}">
     <div class="bj-front${suit%2?' bj-red':''}">${corner}${face}${corner}</div></div>`
  }
  function idle(){
@@ -138,64 +139,153 @@ const blackjackGame=(()=>{
    <div class="bj-odds"><strong>Блэкджек платит 3 к 2</strong>Дилер останавливается на 17</div>
   </div>`
  }
- function row(label,count,points,html,active,detail=''){
+ // Keep each card in a slot, so a long hand can close up without clipping the ranks.
+ const slot=id=>'<div class="bj-slot">'+card(id)+'</div>'
+ function row(label,cards,shown,active,detail=''){
+  const points=shown.length?total(shown):'…'
   return `<div class="bj-hand${active?' playing':''}">
    <div class="bj-points">${label}<b>${points}</b>${detail}</div>
-   <div class="bj-cards" style="--count:${count}">${html}</div></div>`
+   <div class="bj-cards" style="--count:${cards.length}">${cards.map(slot).join('')}</div></div>`
  }
- function banner(s){
-  if(busy)return result?'Открываем карты…':'Раздача…'
+ function banner(s,move){
+  if(move==='deal')return 'Раздача…'
+  if(move==='hit')return 'Ещё карта'
+  if(move==='double')return 'Удвоение'
+  if(move==='stand')return 'Ход дилера'
   if(!result)return s.hands.length===2?'Ход руки '+(s.index+1):'Ваш ход'
   const diff=cents(s.payout-s.cost)
   const title=s.hands.length===1?outcome(s,s.hands[0]).label:diff>0?'Победа!':diff<0?'Проигрыш':'Ничья'
   const value=diff===0?'Возврат '+fmt(s.cost):(diff>0?'+'+fmt(diff):'−'+fmt(-diff))
   return `<span class="${diff===0?'push':diff>0?'win':'loss'}">${title} · ${value} GRAM</span>`
  }
- // One slot per visible or face-down card. Only the space between cards contracts.
- const slot=html=>'<div class="bj-slot">'+html+'</div>'
- const step=145,arrival=310,dealEnd=3*step+arrival,turnTime=360
  function table(s,move,played){
-  const reveal=!!result&&busy
-  const opening=move==='deal'
-  const flipAt=opening?dealEnd:move==='stand'?0:arrival
-  const dealer=s.dealer.map((id,i)=>{
-   if(i===1&&reveal)return card(id,opening?'turn opening':'turn',flipAt)
-   if(i>1&&reveal)return card(id,'slide',flipAt+turnTime+(i-2)*arrival)
-   return card(i===1&&!result?null:id,opening?'slide':'',step*(1+i*2))
-  }).map(slot).join('')
-  const legacy=s.hands.length===2
+  const legacy=s.hands.length===2,finished=result&&!move
+  const dealer=finished?s.dealer:[s.dealer[0],null]
   const hands=s.hands.map((h,i)=>{
    const drawing=(move==='hit'||move==='double')&&i===played
-   const html=h.cards.map((id,j)=>{
-    if(opening)return card(id,'slide',j*2*step)
-    if(drawing&&j===h.cards.length-1)return card(id,'slide')
-    return card(id)
-   }).map(slot).join('')
-   const paid=legacy&&result&&!busy?outcome(s,h).payout:null
+   const shown=move==='deal'?[]:drawing?h.cards.slice(0,-1):h.cards
+   const paid=legacy&&finished?outcome(s,h).payout:null
    const detail=paid===null?'':' · '+(paid===0?'Проигрыш':paid===h.bet?'Ничья':'Победа')
-   return row(legacy?'Рука '+(i+1):'Вы',h.cards.length,opening?'…':total(h.cards),html,!result&&i===s.index,detail)
+   return row(legacy?'Рука '+(i+1):'Вы',h.cards,shown,!result&&i===s.index,detail)
   }).join('')
-  const score=opening?'…':total(result&&!busy?s.dealer:s.dealer.slice(0,1))
-  ui.table.innerHTML=`<div class="bj-layout" style="--arrival:${arrival}ms;--last-card:${3*step}ms;--half-turn:${turnTime/2}ms">
-   ${row('Дилер',s.dealer.length,score,dealer,false)}
-   <div class="bj-banner" role="status">${banner(s)}</div>
+  ui.table.innerHTML=`<div class="bj-layout">
+   <div class="bj-shoe" aria-hidden="true">${back}</div>
+   <div class="bj-host" aria-hidden="true"></div>
+   ${row('Дилер',dealer,move==='deal'?[]:finished?dealer:s.dealer.slice(0,1),move==='stand')}
+   <div class="bj-banner" role="status">${banner(s,move)}</div>
    <div class="bj-player${legacy?' legacy':''}">${hands}</div></div>`
-  return reveal?flipAt+turnTime+(s.dealer.length-2)*arrival:flipAt
+ }
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const box=el=>el.getBoundingClientRect()
+ const positions=hand=>Array.from(hand.querySelectorAll('.bj-card'),box)
+ function animate(el,id,frames,duration,delay=0,easing='ease-out'){
+  const animation=el.animate(frames,{id:'bj-'+id,duration,delay,easing,fill:'backwards'})
+  return animation.finished.catch(()=>{}) // A closed table cancels its animations.
+ }
+ function spread(hand,before){
+  if(reduced.matches)return
+  hand.querySelectorAll('.bj-card').forEach((el,i)=>{
+   const from=before[i]
+   if(!from)return
+   const to=box(el)
+   animate(el,'spread',[
+    {transformOrigin:'0 0',transform:`translate(${from.left-to.left}px,${from.top-to.top}px) scale(${from.width/to.width})`},
+    {transformOrigin:'0 0',transform:'none'}
+   ],290)
+  })
+ }
+ function score(hand,cards){
+  const points=hand.querySelector('.bj-points b')
+  points.textContent=total(cards)
+  if(!motionPref.off)animate(points,'score',reduced.matches?
+   [{backgroundColor:'#75e7ff'},{}]:[{transform:'scale(.86)'},{transform:'scale(1.17)'},{transform:'scale(1)'}],240)
+ }
+ // Flip the two sides separately. A concealed dealer card has no face in the DOM.
+ function flip(el,delay,duration){
+  const face=el.querySelector('.bj-front')
+  face.insertAdjacentHTML('beforebegin',back)
+  const cover=el.querySelector('.bj-back')
+  const half=duration/2
+  const side=angle=>reduced.matches?{opacity:angle?0:1}:{transform:`perspective(560px) rotateY(${angle}deg)`}
+  animate(cover,'back',[side(0),side(90)],half,delay,'ease-in').then(()=>cover.remove())
+  return animate(face,'turn',[side(-90),side(0)],half,delay+half)
+ }
+ async function fly(hand,index,shown,delay=0){
+  const el=hand.querySelectorAll('.bj-card')[index],shoe=ui.table.querySelector('.bj-shoe')
+  const from=box(shoe),to=box(el),compact=reduced.matches
+  const dx=from.x+from.width/2-to.x-to.width/2,dy=from.y+from.height/2-to.y-to.height/2
+  const duration=compact?340:460
+  const flight=compact?[
+   {opacity:0,transform:'translateY(-8px)'},{opacity:1,offset:.36},{opacity:1,transform:'none'}
+  ]:[
+   {opacity:0,transform:`translate(${dx}px,${dy}px) rotate(9deg) scale(${from.width/to.width})`},
+   {opacity:1,offset:.06},
+   {transform:`translate(${dx*.35}px,${dy*.44}px) rotate(-8deg) scale(.92)`,offset:.52},
+   {transform:'translateY(-2%) rotate(-1deg) scale(1.025)',offset:.86},
+   {transform:'none'}
+  ]
+  el.classList.add('in-flight')
+  animate(shoe,'draw',[{opacity:.64},{opacity:1}],185,delay)
+  const done=animate(el,'deal',flight,duration,delay,'cubic-bezier(.27,.1,.25,1)')
+  if(shown)flip(el,delay+duration*.32,duration*.62)
+  await done
+  el.classList.remove('in-flight')
+  if(shown&&el.isConnected)score(hand,shown)
+ }
+ async function sequence(owner,s,move,played,before){
+  const player=owner.table.querySelectorAll('.bj-player .bj-hand')[played]
+  const dealer=owner.table.querySelector('.bj-hand'),cards=s.hands[played].cards
+  if(move==='deal'){
+   const step=190
+   await Promise.all([
+    fly(player,0,cards.slice(0,1)),fly(dealer,0,s.dealer.slice(0,1),step),
+    fly(player,1,cards,2*step),fly(dealer,1,null,3*step)
+   ])
+  }else if(move!=='stand'){
+   spread(player,before)
+   await fly(player,cards.length-1,cards)
+  }
+  if(!result||ui!==owner||motionPref.off)return
+  owner.table.querySelector('.bj-banner').textContent='Ход дилера'
+  dealer.classList.add('playing')
+  const line=dealer.querySelector('.bj-cards')
+  line.lastElementChild.innerHTML=card(s.dealer[1])
+  await flip(line.lastElementChild.firstElementChild,60,400)
+  if(ui!==owner||motionPref.off)return
+  score(dealer,s.dealer.slice(0,2))
+  for(let i=2;i<s.dealer.length;i++){
+   const old=positions(dealer)
+   line.style.setProperty('--count',i+1)
+   line.insertAdjacentHTML('beforeend',slot(s.dealer[i]))
+   spread(dealer,old)
+   await fly(dealer,i,s.dealer.slice(0,i+1))
+   if(ui!==owner||motionPref.off)return
+  }
  }
  function show(move='',played=0){
-  const s=current()||result
-  busy=!!move&&!motionPref.off
+  const s=current()||result,owner=ui
+  busy=!!move&&!motionPref.off&&!!Element.prototype.animate
   if(!s)ui.table.innerHTML=idle()
+  else if(!busy)table(s,'',played)
   else{
-   const ms=table(s,busy?move:'',played)
-   if(busy&&ms){
-    timer=setTimeout(()=>{show();if(result)haptic(true)},ms)
-   }else if(busy){
-    busy=false
-    table(s,'',played)
-   }
+   const before=move==='hit'||move==='double'?positions(ui.table.querySelectorAll('.bj-player .bj-hand')[played]):null
+   table(s,move,played)
+   refresh()
+   // Wait for painted animations instead of replacing the board on a fixed timer.
+   sequence(owner,s,move,played,before).finally(()=>{
+    if(ui!==owner)return
+    if(result||s.hands.length>1)show()
+    else{
+     busy=false
+     owner.table.querySelector('.bj-banner').textContent=banner(s)
+     refresh()
+    }
+    if(result)haptic(true)
+   })
+   return
   }
-  refresh()
+  if(result)updateBalance()
+  else refresh()
  }
  const gram=()=>$('#fund svg').outerHTML
  const amount=n=>String(n).replace('.',',')
@@ -238,6 +328,7 @@ const blackjackGame=(()=>{
  }
  function mount(){
   const root=$('.blackjack-game')
+  new Image().src='blackjack-back.webp'
   ui={table:$('.bj-table'),bet:$('#ice-bet'),deal:$('#launch-action'),balance:$('#bj-balance'),
    stakes:root.querySelector('.ice-stakes'),wager:$('.bj-wager'),actions:$('.bj-actions'),note:root.querySelector('.launch-note')}
   ui.bet.onfocus=e=>e.target.select()
@@ -251,7 +342,7 @@ const blackjackGame=(()=>{
   show()
  }
  function unmount(){
-  clearTimeout(timer)
+  ui?.table.getAnimations?.({subtree:true}).forEach(a=>a.cancel())
   clearTimeout(unlock)
   unlock=null
   busy=false
@@ -268,7 +359,8 @@ const blackjackGame=(()=>{
   const s=current(),playing=!!s||busy
   ui.stakes.hidden=ui.deal.hidden=playing
   ui.wager.hidden=ui.actions.hidden=!playing
-  ui.balance.textContent='Доступно '+fmt(account().balance)+' GRAM'
+  const available=account().balance-(busy&&result?result.payout:0)
+  ui.balance.textContent='Доступно '+fmt(available)+' GRAM'
   if(playing){
    const round=s||result
    for(const b of ui.actions.children){

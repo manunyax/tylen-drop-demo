@@ -911,7 +911,17 @@ body>dialog:has(.settings-list,.history-tabs,.invite-panel,.promo-draft) #close{
 }
 .wallet-card{
  display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
- aspect-ratio:1440/587;gap:3.25cqi;padding-left:3.85cqi
+ aspect-ratio:2.06;gap:4.15cqi;padding-left:3.85cqi
+}
+/* Extend only the sky and snow at the edges, keeping the mascot in proportion. */
+.wallet-card .wallet-scene{
+ width:105.2%;left:-2.6%;border-block:3.9cqi solid transparent;border-bottom-width:1.75cqi;
+ border-image:url(arctic-balance.webp) 1 0 1 0 stretch;
+ mask-image:linear-gradient(transparent,black 10%,black 94%,transparent 103%)
+}
+@media(min-width:800px), (hover:hover) and (pointer:fine){
+ body:has(#fullscreen[aria-pressed=true]) .wallet-card{aspect-ratio:1440/587;gap:3.25cqi}
+ body:has(#fullscreen[aria-pressed=true]) .wallet-card .wallet-scene{width:100%;left:0;border:0;mask-image:none}
 }
 .wallet-total{
  padding-left:1.7cqi;
@@ -921,11 +931,13 @@ body>dialog:has(.settings-list,.history-tabs,.invite-panel,.promo-draft) #close{
  font-weight:750;font-size:clamp(13px,4.35cqi,23px);color:#e1f3ff;letter-spacing:-.03em
 }
 .wallet-amount{
- display:flex;align-items:baseline;gap:.2em;margin-top:.85cqi;
+ display:flex;align-items:center;gap:.2em;
+ height:min(12.54cqi,75px);margin-top:.85cqi;
  font-size:clamp(12px,min(11.4cqi,50cqi / (var(--digits,1) * .64 + 2.45)),68px);
  line-height:1.1;letter-spacing:-.045em;white-space:nowrap;color:white
 }
-.wallet-amount b{font-weight:800}
+/* Compensate for the larger left side bearing of Manrope numerals. */
+.wallet-amount b{font-weight:800;margin-left:-.045em}
 .wallet-amount span{font-size:.68em;letter-spacing:-.025em;font-weight:780;color:#d7f0ff}
 .wallet-actions{
  display:grid;grid-template-columns:1.32fr 1fr;gap:1.65cqi;width:47.5cqi

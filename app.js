@@ -677,26 +677,28 @@ function walletView(){
   <div class="wallet-heading">
    <button class="wallet-back" data-act="caseBack" aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
    <h1 id="wallet-title">Баланс</h1>
+   ${cost>0&&!demoMode?'<p class="topup-cost">Стоимость открытия <b>'+cost.toLocaleString('ru-RU')+' GRAM</b></p>':''}
   </div>
   <div class="wallet-link">
    <span>${icon('wallet')}Кошелёк не подключён</span>
    <button class="wallet-glass" type="button" disabled>Подключить${icon('plus')}</button>
   </div>
-  <div class="wallet-card">
+  <div class="wallet-card wallet-art">
    <img class="wallet-scene" src="arctic-balance.webp" alt="">
    <div class="wallet-total">
     <div class="wallet-label"></div>
     <div class="wallet-amount" aria-live="polite"><b></b> <span>GRAM</span></div>
    </div>
-   <div class="wallet-actions">
-    <button class="wallet-glass wallet-deposit" type="button" disabled>Пополнить</button>
-    <button class="wallet-glass" type="button" disabled>Вывод</button>
-   </div>
   </div>
-  ${cost>0&&!demoMode?'<p class="topup-cost">Стоимость открытия <b>'+cost.toLocaleString('ru-RU')+' GRAM</b></p>':''}
+  <div class="wallet-actions">
+   <button class="wallet-glass wallet-deposit" type="button" disabled>Пополнить</button>
+   <button class="wallet-glass" type="button" disabled>Вывод</button>
+  </div>
   <button type="button" class="wallet-promo" data-act="fund:promo" aria-label="Ввести промокод" aria-haspopup="dialog">
-   <img class="wallet-scene" src="arctic-promo.webp" alt="">
-   <strong>Промокод</strong>
+   <span class="wallet-art">
+    <img class="wallet-scene" src="arctic-promo.webp" alt="">
+    <strong>Промокод</strong>
+   </span>
    <span class="daily-cta">Ввести код</span>
   </button>
  </section>`

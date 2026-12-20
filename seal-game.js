@@ -168,7 +168,7 @@ const sealGame=(()=>{
   const status=state(),lock=!!r||!!result
   ui.root.dataset.phase=result?'gone':r?'playing':'ready'
   ui.root.dataset.result=result?(lost?'lost':'won'):''
-  ui.verdict.textContent=result?(lost?'Проиграл':'Выиграл'):''
+  ui.verdict.textContent=result?(lost?'Поражение!':'Победа!'):''
   ui.root.style.setProperty('--places',String(Math.floor(validBet(bet)?bet:5)).length+2)
   orbitDigits(ui.x,times(lost?0:xs[steps]))
   ui.x.classList.toggle('long-multiplier',!lost&&xs[steps]>=10000)

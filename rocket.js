@@ -133,9 +133,11 @@ const rocketGame=(()=>{
     <div class="orbit-sky">
      <canvas aria-hidden="true"></canvas>
      <div class="orbit-readout"><strong id="orbit-x"></strong></div>
-     <strong class="orbit-verdict"></strong>
-     <div class="orbit-payout" hidden><strong id="flight-value"><span id="flight-amount"></span> GRAM</strong>${$('#fund svg').outerHTML}</div>
-     <div class="orbit-receipt" role="status" hidden><span></span>${$('#fund svg').outerHTML}</div>
+     <div class="flight-total">
+      <div class="orbit-payout" hidden><strong id="flight-value"><span id="flight-amount"></span> GRAM</strong>${$('#fund svg').outerHTML}</div>
+      <div class="orbit-receipt" role="status" hidden><span></span>${$('#fund svg').outerHTML}</div>
+      <strong class="orbit-verdict"></strong>
+     </div>
     </div>
    </div>
    <div class="ice-desk polar-controls rocket-controls">
@@ -270,7 +272,7 @@ const rocketGame=(()=>{
    ui.root.dataset.phase=p
    ui.button.dataset.state=state
    ui.root.dataset.result=result?(t.out?'won':'lost'):''
-   ui.verdict.textContent=result?(t.out?'Выиграл':'Проиграл'):''
+   ui.verdict.textContent=result?(t.out?'Победа!':'Поражение!'):''
    if(t)ui.sky.style.setProperty('--places',String(Math.floor(t.bet)).length+2)
    ui.lastX=null
    ui.payout.hidden=!locked

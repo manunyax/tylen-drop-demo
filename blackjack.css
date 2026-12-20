@@ -128,10 +128,6 @@
  .bj-hand{gap:1.4cqh}
  .bj-cards{--w:min(23.6cqw,19cqh,calc(var(--inset)/(1 + (var(--count) - 1)*.32)))}
 }
-@media(prefers-reduced-motion:reduce){
- .bj-fan .bj-card,.bj-banner span{animation-name:bj-light}
-}
-@keyframes bj-light{from{opacity:.15}to{opacity:1}}
 /* Ice-blue playing cards. The corner values remain visible in an overlapping hand. */
 .bj-card{
  width:var(--w);flex:none;aspect-ratio:5 / 7;position:relative;container-type:inline-size;

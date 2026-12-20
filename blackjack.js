@@ -98,7 +98,7 @@ const blackjackGame=(()=>{
    delete demoAccount.blackjack
    saveHistory(result,true)
   }
-  // An immediate result (including reduced motion) must not turn a double tap into a second bet.
+  // An immediate result must not turn a double tap into a second bet.
   if(result){
    unlock=setTimeout(()=>{unlock=null;refresh()},420)
   }
@@ -155,7 +155,7 @@ const blackjackGame=(()=>{
   if(!result)return s.hands.length===2?'Ход руки '+(s.index+1):'Ваш ход'
   const diff=cents(s.payout-s.cost)
   const title=s.hands.length===1?outcome(s,s.hands[0]).label:diff>0?'Победа!':diff<0?'Проигрыш':'Ничья'
-  if(diff===0)return `<span class="push">${title} · Возврат ${fmt(s.cost)} GRAM</span>`
+  if(diff===0)return `<span class="push">${title} · Возврат <b>${fmt(s.cost)} GRAM${gram()}</b></span>`
   if(diff<0)return `<span class="loss"><b>−${fmt(-diff)} GRAM${gram()}</b></span>`
   return `<span class="win">${title} · <b>+${fmt(s.payout)} GRAM${gram()}</b></span>`
  }
@@ -176,15 +176,13 @@ const blackjackGame=(()=>{
    <div class="bj-banner" role="status">${banner(s,move)}</div>
    <div class="bj-player${legacy?' legacy':''}">${hands}</div></div>`
  }
- const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const box=el=>el.getBoundingClientRect()
  const positions=hand=>Array.from(hand.querySelectorAll('.bj-card'),box)
- function animate(el,id,frames,duration,delay=0,easing='ease-out'){
-  const animation=el.animate(frames,{id:'bj-'+id,duration,delay,easing,fill:'backwards'})
+ function animate(el,id,frames,duration,delay=0,easing='ease-out',fill='backwards'){
+  const animation=el.animate(frames,{id:'bj-'+id,duration,delay,easing,fill})
   return animation.finished.catch(()=>{}) // A closed table cancels its animations.
  }
  function spread(hand,before){
-  if(reduced.matches)return
   hand.querySelectorAll('.bj-card').forEach((el,i)=>{
    const from=before[i]
    if(!from)return
@@ -198,8 +196,9 @@ const blackjackGame=(()=>{
  function score(hand,cards){
   const points=hand.querySelector('.bj-points b')
   points.textContent=total(cards)
-  if(!motionPref.off)animate(points,'score',reduced.matches?
-   [{backgroundColor:'#75e7ff'},{}]:[{transform:'scale(.86)'},{transform:'scale(1.17)'},{transform:'scale(1)'}],240)
+  if(!motionPref.off)animate(points,'score',[
+   {transform:'scale(.86)'},{transform:'scale(1.17)'},{transform:'scale(1)'}
+  ],240)
  }
  // One timeline for phone, windowed desktop and fullscreen.
  function flip(el,delay,flight=0){
@@ -209,18 +208,17 @@ const blackjackGame=(()=>{
   face.insertAdjacentHTML('beforebegin',back)
   const cover=el.querySelector('.bj-back')
   const half=duration/2
-  const side=angle=>reduced.matches?{opacity:angle?0:1}:{transform:`perspective(560px) rotateY(${angle}deg)`}
-  animate(cover,'back',[side(0),side(90)],half,start,'ease-in').then(()=>cover.remove())
+  // Keep the phone's depth (560px for an 86px card) as the table scales.
+  const side=angle=>({transform:`perspective(650cqw) rotateY(${angle}deg)`})
+  animate(cover,'back',[side(0),side(90)],half,start,'ease-in','both').then(()=>cover.remove())
   return animate(face,'turn',[side(-90),side(0)],half,start+half)
  }
  async function fly(hand,index,shown,delay=0){
   const el=hand.querySelectorAll('.bj-card')[index],shoe=ui.table.querySelector('.bj-shoe')
-  const from=box(shoe),to=box(el),compact=reduced.matches
+  const from=box(shoe),to=box(el)
   const dx=from.x+from.width/2-to.x-to.width/2,dy=from.y+from.height/2-to.y-to.height/2
-  const duration=compact?340:460
-  const flight=compact?[
-   {opacity:0,transform:'translateY(-8px)'},{opacity:1,offset:.36},{opacity:1,transform:'none'}
-  ]:[
+  const duration=460
+  const flight=[
    {opacity:0,transform:`translate(${dx}px,${dy}px) rotate(9deg) scale(${from.width/to.width})`},
    {opacity:1,offset:.06},
    {transform:`translate(${dx*.35}px,${dy*.44}px) rotate(-8deg) scale(.92)`,offset:.52},

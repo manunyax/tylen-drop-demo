@@ -23,8 +23,9 @@
 .air-result b{display:flex;align-items:center;justify-content:center;gap:.24em;white-space:nowrap;color:#a6ffef;font-weight:860;font-size:clamp(17px,min(8cqh,6.6cqw),44px);
  text-shadow:0 2px 5px #002254,0 0 15px #00ffd9;letter-spacing:-.025em}
 .air-result b svg{width:1em;height:1em;flex:none;filter:drop-shadow(0 1px 3px #002254)}
-.pilot-game[data-result=lost] .air-result b{color:var(--loss-ink);text-shadow:var(--loss-glow)}
-.pilot-game[data-result=partial] .air-result b{color:#b4ffce;text-shadow:0 2px 5px #002254,0 0 15px #59ef9a}
+.air-stats #air-mult.below-stake,.pilot-game:is([data-result=lost],[data-result=partial]) .air-result b{
+ color:var(--loss-ink);text-shadow:var(--loss-glow)
+}
 .air-bet{
  appearance:none;outline:0;border:0;border-radius:0;padding:6px 0;background:none;width:100%;min-width:0;
  font:inherit;font-weight:700;font-size:16px;color:inherit;-webkit-text-fill-color:currentColor

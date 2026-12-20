@@ -250,6 +250,7 @@ const pilotGame=(()=>{
    ui.stake=bet
    ui.mult=p.x
    ui.x.textContent=times(p.x)
+   ui.x.classList.toggle('below-stake',p.x<100)
    ui.value=validBet(bet)?fmt(payout(bet,p.x))+' GRAM':''
   }
   return p

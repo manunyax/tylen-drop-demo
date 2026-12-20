@@ -41,14 +41,22 @@ body > main:has(.polar-game){display:grid;grid-template:minmax(0,1fr) / minmax(0
 #orbit-x>span:first-child{position:relative;bottom:.074em;font-weight:900}
 .polar-game[data-phase=flying] #orbit-x{color:#f1feff;text-shadow:0 0 20px #5feaff9c,0 1px 6px #00133b}
 /* Keep the icon and amount centered together as the digits change. */
+.flight-total,.orbit-payout,.orbit-receipt{font-size:clamp(16px,5.1cqh,23px)}
 .orbit-payout,.orbit-receipt{
  position:absolute;inset:auto 0 5%;margin-inline:auto;
  width:min(95%,calc(7.5em + var(--places,3)*.64em));height:2.1em;
  white-space:nowrap;pointer-events:none;
- font-size:clamp(16px,5.1cqh,23px);line-height:1.15;font-weight:770;
+ line-height:1.15;font-weight:770;
  color:#f1fcff;text-shadow:0 1px 4px #001337,0 0 8px #081e47e8
 }
 .rocket-game .orbit-payout{color:#fff;text-shadow:0 1px 2px #001136,0 2px 5px #000c27}
+/* Reserve the second line in flight so the amount stays put on settlement. */
+.flight-total{
+ position:absolute;inset:auto 0 4%;display:grid;grid-template-rows:1.3em 1.15em;
+ justify-items:center;gap:.12em;pointer-events:none
+}
+.flight-total :is(.orbit-receipt,.orbit-payout){position:static;height:100%;font-size:inherit}
+.flight-total .orbit-verdict{font-size:.92em;grid-row:2;align-self:center}
 .orbit-payout:not([hidden]),.orbit-receipt:not([hidden]){
  display:flex;align-items:center;justify-content:center
 }
@@ -58,9 +66,8 @@ body > main:has(.polar-game){display:grid;grid-template:minmax(0,1fr) / minmax(0
 /* Never hide the leading digit as a running payout gains a place. */
 @keyframes cash-appear{from{opacity:.68}}
 .orbit-verdict{
- position:absolute;z-index:1;pointer-events:none;white-space:nowrap;
- left:50%;top:50%;transform:translate(-50%,-50%);
- font-size:clamp(22px,min(9cqw,8cqh),56px);font-weight:850;line-height:1.1;letter-spacing:-.03em;
+ z-index:1;pointer-events:none;white-space:nowrap;
+ font-weight:850;line-height:1.1;letter-spacing:-.03em;
  filter:drop-shadow(0 2px 3px #001539);animation:cash-appear .18s ease-out
 }
 .orbit-verdict:empty{display:none}
@@ -193,7 +200,7 @@ dialog:has(.flight-rules) h2{margin:8px 0 14px;font-size:19px}
 @container ice-window (max-height:470px) and (max-width:509px){
  .orbit-readout{top:3%}
  #orbit-x{font-size:clamp(22px,12cqh,28px)}
- .orbit-receipt,.orbit-payout{font-size:14px}
+ .flight-total,.orbit-receipt,.orbit-payout{font-size:14px}
 }
 @media(min-width:800px) and (min-height:580px){
  /* In fullscreen the title shares the account row, giving that height to the scene. */
@@ -229,7 +236,7 @@ dialog:has(.flight-rules) h2{margin:8px 0 14px;font-size:19px}
  body:has(#fullscreen[aria-pressed=true]) .polar-game :is(.launch-caption,.launch-status){
   display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:650
  }
- .orbit-receipt,.orbit-payout{font-size:clamp(21px,4cqh,32px)}
+ .flight-total,.orbit-receipt,.orbit-payout{font-size:clamp(21px,4cqh,32px)}
  .launch-caption small{font-size:12px;color:#bedbff}
  body:has(#fullscreen[aria-pressed=true]) .launch-mode:not(:empty){display:inline}
  body:has(#fullscreen[aria-pressed=true]) .launch-note span:has(+.launch-mode:not(:empty)){display:none}

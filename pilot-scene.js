@@ -1,6 +1,7 @@
 // The runway, aircraft and rewards share one coordinate system in metres.
 function createPilotScene(canvas){
  const c=canvas.getContext('2d',{alpha:false})
+ const lossInk=getComputedStyle(canvas).getPropertyValue('--loss-ink').trim()
  const pi=Math.PI,clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
  const assets=['fjord','skipper','cloud','airstrip','pickups'].map(name=>{
   const image=new Image()
@@ -241,7 +242,7 @@ function createPilotScene(canvas){
   c.restore()
   if(wet&&wet<1)splash(x,sea,size,wet,still||quiet)
   if(!plan||t>=touch)return
-  lettering(value,lx,ly,label,'#fff','#05245b')
+  lettering(value,lx,ly,label,p.x<100?lossInk:'#fff',p.x<100?'#430820':'#05245b')
   let row=0
   for(let i=hits.length-1;i>=0;i--){
    const hit=hits[i],k=(t-hit.at)/690

@@ -1021,11 +1021,16 @@ main .topup .wallet-promo{
 .settings-list .effects{padding:3px 13px}
 body dialog .settings-list button[data-act]{min-height:55px;gap:10px;font-size:clamp(13px,3.8vw,15px)}
 body dialog .settings-list button .symbol{
- width:32px;height:32px;border-radius:11px;padding:6px;box-shadow:var(--rim);background:var(--sheen),#e2f5ff10
+ width:32px;height:32px;border-radius:11px;padding:6px;box-shadow:var(--rim);background:var(--sheen),#e2f5ff0b
 }
-body dialog .settings-list button.on .symbol{background-color:#b9ecff36}
+body dialog .settings-list button.on .symbol{background-color:#b9ecff29}
 .settings-list .settings-help{font-size:13px;margin:0 3px;color:#d4e5f6}
-.settings-list .switch{flex:none}
+.settings-list .switch{flex:none;background-color:#09152558}
+.settings-list .on .switch{background-color:#91dcff80}
+@media(max-height:460px){
+ .settings-list .demo-block{padding-block:0 10px}
+ body dialog .settings-list button[data-act]{min-height:46px;padding-block:6px}
+}
 .history-tabs{
  display:flex;position:relative;isolation:isolate;padding:4px;border-radius:28px;
  box-shadow:var(--rim);background:#03132b46;margin:0 0 12px
@@ -1075,17 +1080,25 @@ dialog:has(.history-tabs) .note{margin:12px 0 0;font-size:11px;color:#d6e5f4}
  .history-list .art,.history-case img{width:32px}
 }
 
-body>dialog:has(.invite-panel){
+body>dialog:has(.settings-list,.invite-panel){
  --frost:blur(19px) saturate(155%);
  background:radial-gradient(ellipse 75% 48% at 0 0,#e2f5ff42,transparent),
  radial-gradient(ellipse 65% 58% at 100% 100%,#88d7ff32,transparent),
- linear-gradient(135deg,#bedcff17,transparent 52%,#deeeff0a),#09193563;
+ linear-gradient(135deg,#bedcff17,transparent 52%,#deeeff0a),var(--dialog-tint,#09193563);
  border-color:#def4ff75;box-shadow:inset 0 1px 1px #fff7,inset 0 -1px 2px #cef1ff44,inset 0 0 22px #def7ff12,0 16px 48px #02071166
 }
-body>dialog:has(.invite-panel)::backdrop{background:#02091c50}
-.settings-list .demo-block,.settings-list .effects,.invite-panel input{
- background-color:#cfeaff0c;box-shadow:var(--rim),inset 0 0 12px #dcefff14,inset 0 1px 1px #ffffff38
+body>dialog:has(.settings-list,.invite-panel)::backdrop{background:#02091c50}
+body>dialog:has(.settings-list){
+ --dialog-tint:#09193548;
+ --sheen:radial-gradient(ellipse 52% 54% at 24% -10%,#ffffff15,transparent),
+         linear-gradient(155deg,#f3fbff11,transparent 55%,#c2e0ff09);
+ --surface:var(--sheen),#a6cfff07
 }
+.settings-list .demo-block,.settings-list .effects,.invite-panel input{
+ box-shadow:var(--rim),inset 0 0 12px #dcefff14,inset 0 1px 1px #ffffff38
+}
+.settings-list .demo-block,.settings-list .effects{background-color:#cfeaff07}
+.invite-panel input{background-color:#cfeaff0c}
 .invite-art{
  position:relative;overflow:hidden;padding:15px 0 17px 7%;border-radius:20px;box-shadow:var(--rim);
  background:radial-gradient(ellipse at 75% 70%,#62c3fd48,transparent 58%),var(--sheen),#4572bc20
@@ -1384,28 +1397,15 @@ body main .home-games button{aspect-ratio:1/1.26}
  body main .home-games button{aspect-ratio:1/1.15}
  .home-games .home-label{padding-bottom:7%}
 }
-/* Profile settings and the promo dialog share their arctic frame. */
-body>dialog:has(.settings-list,.promo-draft){
+/* Both promo entry points use the same dialog. */
+body>dialog:has(.promo-draft){
  padding:0;text-align:center;max-width:410px;
  background:var(--sheen),linear-gradient(155deg,#102e5ad9,#061633e8);
  box-shadow:var(--rim),inset 0 1px 1px #e0f8ff66,0 16px 54px #020e2e94
 }
-body>dialog:has(.settings-list,.promo-draft) #close{
+body>dialog:has(.promo-draft) #close{
  color:var(--ice);background:var(--sheen),#0313349c
 }
-body>dialog:has(.settings-list) h2{
- margin:0;padding:17px 54px 16px 19px;text-align:left;
- background:linear-gradient(0deg,#0b2145,transparent 34%),linear-gradient(90deg,#051d4c96,transparent 69%),
- url(angler-lake.webp) center 18%/cover
-}
-.settings-list{
- padding:0 14px 14px;background:linear-gradient(#0b2145,transparent 60%);text-align:left
-}
-@media(max-height:460px){
- .settings-list .demo-block{padding-block:0 10px}
- body dialog .settings-list button[data-act]{min-height:46px;padding-block:6px}
-}
-/* Both promo entry points use the same dialog. */
 body>dialog:has(.promo-draft) h2{
  display:grid;justify-items:center;gap:12px;margin:0;
  padding:clamp(20px,4dvh,32px) 0 18px;font-size:clamp(22px,6.6vw,26px);

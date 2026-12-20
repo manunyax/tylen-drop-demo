@@ -1,20 +1,23 @@
 // A paid demo round owns its whole catch list, including any free casts.
 const fishingGame=(()=>{
- // Stable IDs keep history readable. Multipliers are tenths, weights are per 1,000.
+ // Stable IDs keep history readable. Multipliers are tenths, weights are basis points.
  const catches=[
-  {name:'Окунь',rate:15,single:146,bonus:200},
-  {name:'Форель',rate:20,single:50,bonus:26},
-  {name:'Золотая рыбка',rate:30,single:18,bonus:4},
-  {name:'Банка',rate:10,single:386,bonus:450},
-  {name:'Сапог',rate:5,single:316,bonus:275},
-  {name:'Сундук',rate:50,single:3,bonus:2},
-  {name:'Золотая уточка',rate:0,single:0,bonus:20},
-  {name:'Ледяная корона',rate:100,single:1,bonus:1},
-  {name:'Плюшевый хаски',rate:2,single:80,bonus:22}
+  {name:'Окунь',rate:15,single:1460,bonus:1500},
+  {name:'Форель',rate:20,single:500,bonus:1030},
+  {name:'Золотая рыбка',rate:30,single:180,bonus:10},
+  {name:'Банка',rate:10,single:3860,bonus:5200},
+  {name:'Сапог',rate:5,single:3160,bonus:2030},
+  {name:'Сундук',rate:50,single:30,bonus:5},
+  {name:'Золотая уточка',rate:0,single:0,bonus:200},
+  {name:'Ледяная корона',rate:100,single:10,bonus:1},
+  {name:'Плюшевый хаски',rate:2,single:800,bonus:24}
  ]
- const perch=0,can=3,duck=6,crown=7,husky=8,extra=5,pack=15,speeds=[1,2,5],version=4
+ const perch=0,trout=1,gold=2,can=3,boot=4,chest=5,duck=6,crown=7,husky=8
+ const extra=5,pack=15,speeds=[1,2,5],version=4,scale=10000
  const maxBet=200,maxBonus=2000,legacyMaxBet=2000
- const order=[husky,4,can,perch,1,2,5,crown,duck]
+ const order=[husky,boot,can,perch,trout,gold,chest,crown,duck]
+ // This order controls which prizes share a stratum. Keep it independent of the UI.
+ const bonusOrder=[husky,crown,boot,trout,gold,perch,chest,can,duck]
  const period=2200,biteAt=890,liftAt=1120,revealAt=1390,settleAt=1980,resultTime=1600
  const fmt=n=>n.toLocaleString('ru-RU',Math.abs(n)>=1e15?{notation:'scientific',maximumSignificantDigits:6}:{maximumFractionDigits:2})
  const cents=n=>Math.round(n*100)/100
@@ -23,7 +26,7 @@ const fishingGame=(()=>{
  const roundCost=s=>s.version>=3?cost(s.bet,s.count):cents(s.bet*(s.count??1))
  function rate(i,v){
   if(i===can&&(v??1)<4)return 0
-  if(i===5&&v===undefined)return 60
+  if(i===chest&&v===undefined)return 60
   return catches[i].rate
  }
  const extraFor=v=>v===undefined?2:extra
@@ -47,15 +50,25 @@ const fishingGame=(()=>{
   try{if(localStorage.getItem(key)==='1')return false}catch{}
   return true
  }
- // Free casts use the bonus table. The duck's weight goes to perch instead
- // of recursively awarding more casts. No odds depend on the wallet or wins.
- function pick(pool){
-  let roll=Math.floor(Math.random()*1000)
-  for(const id of order){
-   roll-=pool==='single'?catches[id].single:catches[id].bonus
-   if(roll<0)return pool==='extra'&&id===duck?perch:id
+ // One uniform draw per equal part of the weighted table. Shuffling preserves
+ // the published odds at each position while limiting repeated losses.
+ function pick(n,index){
+  let ticket=index*scale+Math.floor(Math.random()*scale)
+  for(const id of n===1?order:bonusOrder){
+   ticket-=n*(n===1?catches[id].single:catches[id].bonus)
+   if(ticket<0)return n===extra&&id===duck?perch:id
   }
   throw new Error('Incomplete fishing weights')
+ }
+ function draw(n){
+  const items=Array.from({length:n},(_,i)=>pick(n,i))
+  for(let i=n-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1))
+   const item=items[i]
+   items[i]=items[j]
+   items[j]=item
+  }
+  return items
  }
  const extraCount=(list,v)=>list.filter(id=>id===duck).length*extraFor(v)
  function validDraw(s){
@@ -171,9 +184,9 @@ const fishingGame=(()=>{
   const now=Date.now()
   if(round()||state()!=='ready'||!ui.loaded||cost(bet,n)>demoAccount.balance)return
   ui.result=null
-  const items=Array.from({length:n},()=>pick(n===pack?'bonus':'single'))
+  const items=draw(n)
   const extras=extraCount(items,version)
-  for(let i=0;i<extras;i++)items.push(pick('extra'))
+  for(let i=0;i<extras;i+=extra)items.push(...draw(extra))
   demoAccount.fishing={version,bet,count:n,start:now,offset:0,speed,items}
   demoAccount.balance=money(demoAccount.balance-cost(bet,n))
   saveAccount(true)
@@ -234,9 +247,13 @@ const fishingGame=(()=>{
  function table(){
   return `<div class="lake-odds">
    <div><span>Предмет</span><span>Один</span><span>Бонус</span><span>Улов</span></div>
-   ${order.map(i=>`<div><span>${sprite(i,version)}${catches[i].name}</span><span>${i===duck?'—':fmt(catches[i].single/10)+'%'}</span><span>${fmt(catches[i].bonus/10)}%</span><b>${times(i,version)}</b></div>`).join('')}
+   ${order.map(i=>`<div><span>${sprite(i,version)}${catches[i].name}</span><span>${i===duck?'—':fmt(catches[i].single/100)+'%'}</span><span>${fmt(catches[i].bonus/100)}%</span><b>${times(i,version)}</b></div>`).join('')}
   </div>`
  }
+ const bonusRules=`<p>Примерно 49% серий заканчиваются в плюсе, 51% — в минусе. В редких случаях можно потерять почти всю цену бонуса.</p>
+   <p>Улов перемешивается перед стартом. За первые 15 забросов сапог выпадает до четырёх раз, хаски и уточка — максимум по одному разу.</p>
+   <p>В таблице указаны шансы на один заброс до начала серии. По мере вылова предметов шансы меняются.</p>`
+ const duckRules=`<p>В ${fmt(pack*catches[duck].bonus/100)}% серий попадается уточка. Она сохраняет сумму и даёт ещё ${extra} забросов. В них вместо уточки выпадает окунь. Его шанс растёт до ${fmt((catches[perch].bonus+catches[duck].bonus)/100)}%, остальные шансы — как в колонке «Бонус».</p>`
  function rules(buy=false){
   const total=cost(bet,pack)
   const enough=demoAccount.balance>=total
@@ -244,7 +261,7 @@ const fishingGame=(()=>{
    ${sprite(duck,version)}
    <p>${total===maxBonus?'Максимальная цена бонуса —':pack+' × '+fmt(bet)+' GRAM ='} <b>${fmt(total)} GRAM</b></p>
    <p>Серия начнётся с <b>${fmt(total)} GRAM</b>. Банка ×1 сохраняет сумму, сапог оставляет половину, хаски — пятую часть. Уточка даёт <b>+5 забросов</b>.</p>
-   <details><summary>Предметы и шансы</summary>${table()}</details>
+   <details><summary>Предметы и шансы</summary>${bonusRules}${table()}${duckRules}</details>
    <small>В конце серии вернём всю оставшуюся сумму. В следующий раз кнопка бонуса сразу запустит покупку по указанной цене.</small>
    <button data-act="cast:buy" class="primary" ${enough?'':'disabled'}>${enough?'Купить за '+gram(total):'Недостаточно GRAM'}</button>
    ${btn('cast:close','Отмена','lake-cancel')}</div>`)
@@ -252,8 +269,7 @@ const fishingGame=(()=>{
    <p>Один заброс стоит от 1 до ${maxBet} GRAM. Бонус даёт ${pack} забросов и стоит ${pack} ставок, но не больше ${fmt(maxBonus)} GRAM.</p>
    <p>В одиночной игре приз умножает ставку. В бонусе начинаешь с цены покупки. Каждый заброс умножает текущую сумму с округлением до сотых.</p>
    <p>Банка ×1 сохраняет сумму. Сапог ×0,5 оставляет половину, хаски ×0,2 — пятую часть. Например, из 75 GRAM после хаски останется 15 GRAM.</p>
-   ${table()}
-   <p>Уточка сохраняет сумму и даёт +${extra} забросов. В дополнительных забросах вместо уточки выпадает окунь. Его шанс растёт до ${fmt((catches[perch].bonus+catches[duck].bonus)/10)}%, остальные шансы — как в колонке «Бонус».</p>
+   ${bonusRules}${table()}${duckRules}
    <p>Цена списывается один раз. В конце весь остаток вернётся на баланс, даже если он меньше цены покупки.</p>
    <p>Серия идёт до конца даже при выходе из режима. Скорость можно менять в любой момент.</p>
    ${btn('cast:close','Понятно','primary')}</div>`)

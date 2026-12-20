@@ -1,40 +1,43 @@
 // A paid demo round owns its whole catch list, including any free casts.
 const fishingGame=(()=>{
- // Stable IDs keep old catches and unfinished trips readable. Rates are tenths.
+ // Stable IDs keep history readable. Multipliers are tenths, weights are per 1,000.
  const catches=[
-  {name:'Окунь',rate:15,chance:28},
-  {name:'Форель',rate:20,chance:13,bonusChance:11},
-  {name:'Золотая рыбка',rate:30,chance:5},
-  {name:'Банка',rate:0,chance:33},
-  {name:'Сапог',rate:5,chance:20},
-  {name:'Сундук',rate:50,chance:.8},
-  {name:'Золотая уточка',rate:0,chance:0,bonusChance:2},
-  {name:'Ледяная корона',rate:100,chance:.2}
+  {name:'Окунь',rate:15,single:146,bonus:200},
+  {name:'Форель',rate:20,single:50,bonus:26},
+  {name:'Золотая рыбка',rate:30,single:18,bonus:4},
+  {name:'Банка',rate:10,single:386,bonus:450},
+  {name:'Сапог',rate:5,single:316,bonus:275},
+  {name:'Сундук',rate:50,single:3,bonus:2},
+  {name:'Золотая уточка',rate:0,single:0,bonus:20},
+  {name:'Ледяная корона',rate:100,single:1,bonus:1},
+  {name:'Плюшевый хаски',rate:2,single:80,bonus:22}
  ]
- const duck=6,crown=7,extra=5,pack=15,speeds=[1,2,5],version=3
+ const perch=0,can=3,duck=6,crown=7,husky=8,extra=5,pack=15,speeds=[1,2,5],version=4
  const maxBet=200,maxBonus=2000,legacyMaxBet=2000
- const order=[3,4,0,1,2,5,crown,duck]
+ const order=[husky,4,can,perch,1,2,5,crown,duck]
  const period=2200,biteAt=890,liftAt=1120,revealAt=1390,settleAt=1980,resultTime=1600
  const fmt=n=>n.toLocaleString('ru-RU',Math.abs(n)>=1e15?{notation:'scientific',maximumSignificantDigits:6}:{maximumFractionDigits:2})
  const cents=n=>Math.round(n*100)/100
  const cost=(stake,n)=>n===pack?Math.min(maxBonus,cents(stake*pack)):stake
  // A saved series and its history keep the price charged when it began.
- const roundCost=s=>s.version===version?cost(s.bet,s.count):cents(s.bet*(s.count??1))
- // Old sessions keep their original chest multiplier, duck award and additive payouts.
- const rate=(i,v)=>v===undefined&&i===5?60:catches[i].rate
+ const roundCost=s=>s.version>=3?cost(s.bet,s.count):cents(s.bet*(s.count??1))
+ function rate(i,v){
+  if(i===can&&(v??1)<4)return 0
+  if(i===5&&v===undefined)return 60
+  return catches[i].rate
+ }
  const extraFor=v=>v===undefined?2:extra
  const times=(i,v)=>i===duck?'+'+extraFor(v):'×'+fmt(rate(i,v)/10)
  const gem=()=>$('#fund svg').outerHTML
  const gram=n=>fmt(n)+' GRAM'+gem()
  const sprite=(i,v)=>`<i class="catch-art species-${i}" role="img" aria-label="${catches[i].name} ${times(i,v)}${i===duck?(v===undefined?' заброса':' забросов'):''}"></i>`
  const validBet=(n,limit=maxBet)=>Number.isFinite(n)&&n>=1&&n<=limit&&cents(n)===n
- const validStake=s=>validBet(s.bet,s.version===version?maxBet:legacyMaxBet)
+ const validStake=s=>validBet(s.bet,s.version>=3?maxBet:legacyMaxBet)
  const validFish=i=>Number.isInteger(i)&&i>=0&&i<3
  const validItems=list=>Array.isArray(list)&&list.every(i=>Number.isInteger(i)&&!!catches[i])
  const legacyText={caught:'Есть улов!',early:'Слишком рано!',late:'Сорвалась!'}
  const round=()=>demoAccount.fishing
  const current=()=>demoMode?round():null
- const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const signed=n=>(n<0?'−':n>0?'+':'')+fmt(Math.abs(n))+' GRAM'
  let ui,bet=5,speed=1,frame,timer,watchdog,seenOffer
  const offerKey=()=>'tylen.fishing.offer.v2.'+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'guest')
@@ -44,19 +47,21 @@ const fishingGame=(()=>{
   try{if(localStorage.getItem(key)==='1')return false}catch{}
   return true
  }
- function pick(bonus){
+ // Free casts use the bonus table. The duck's weight goes to perch instead
+ // of recursively awarding more casts. No odds depend on the wallet or wins.
+ function pick(pool){
   let roll=Math.floor(Math.random()*1000)
   for(const id of order){
-   const item=catches[id]
-   roll-=10*(bonus?(item.bonusChance??item.chance):item.chance)
-   if(roll<0)return id
+   roll-=pool==='single'?catches[id].single:catches[id].bonus
+   if(roll<0)return pool==='extra'&&id===duck?perch:id
   }
-  return bonus?duck:crown
+  throw new Error('Incomplete fishing weights')
  }
  const extraCount=(list,v)=>list.filter(id=>id===duck).length*extraFor(v)
  function validDraw(s){
   const {count:n,items:list}=s
-  if(!validItems(list)||(s.version===undefined?list.includes(crown):![2,version].includes(s.version)))return false
+  if(!validItems(list)||![undefined,2,3,version].includes(s.version))return false
+  if((s.version===undefined&&list.includes(crown))||(s.version!==version&&list.includes(husky)))return false
   return n===1?list.length===1&&list[0]!==duck:
    n===pack&&list.length===pack+extraCount(list.slice(0,pack),s.version)&&!list.includes(duck,pack)
  }
@@ -68,11 +73,11 @@ const fishingGame=(()=>{
    const tenths=items.reduce((sum,id)=>sum+rate(id,s.version),0)
    return Math.round(stake*tenths/10)/100
   }
-  if(s.count===1)return items.length?Math.round(stake*catches[items[0]].rate/10)/100:0
+  if(s.count===1)return items.length?Math.round(stake*rate(items[0],s.version)/10)/100:0
   let balance=Math.round(roundCost(s)*100)
   for(const id of items){
-   const multiplier=catches[id].rate
-   if(multiplier>0)balance=Math.round(balance*multiplier/10)
+   const multiplier=rate(id,s.version)
+   if(multiplier>0&&multiplier!==10)balance=Math.round(balance*multiplier/10)
   }
   return balance/100
  }
@@ -166,9 +171,9 @@ const fishingGame=(()=>{
   const now=Date.now()
   if(round()||state()!=='ready'||!ui.loaded||cost(bet,n)>demoAccount.balance)return
   ui.result=null
-  const items=Array.from({length:n},()=>pick(n===pack))
+  const items=Array.from({length:n},()=>pick(n===pack?'bonus':'single'))
   const extras=extraCount(items,version)
-  for(let i=0;i<extras;i++)items.push(pick(false))
+  for(let i=0;i<extras;i++)items.push(pick('extra'))
   demoAccount.fishing={version,bet,count:n,start:now,offset:0,speed,items}
   demoAccount.balance=money(demoAccount.balance-cost(bet,n))
   saveAccount(true)
@@ -229,7 +234,7 @@ const fishingGame=(()=>{
  function table(){
   return `<div class="lake-odds">
    <div><span>Предмет</span><span>Один</span><span>Бонус</span><span>Улов</span></div>
-   ${order.map(i=>`<div><span>${sprite(i,version)}${catches[i].name}</span><span>${i===duck?'—':fmt(catches[i].chance)+'%'}</span><span>${fmt(catches[i].bonusChance??catches[i].chance)}%</span><b>${times(i,version)}</b></div>`).join('')}
+   ${order.map(i=>`<div><span>${sprite(i,version)}${catches[i].name}</span><span>${i===duck?'—':fmt(catches[i].single/10)+'%'}</span><span>${fmt(catches[i].bonus/10)}%</span><b>${times(i,version)}</b></div>`).join('')}
   </div>`
  }
  function rules(buy=false){
@@ -238,17 +243,17 @@ const fishingGame=(()=>{
   if(buy)return popup('Бонус на 15 забросов',`<div class="flight-rules lake-rules lake-offer">
    ${sprite(duck,version)}
    <p>${total===maxBonus?'Максимальная цена бонуса —':pack+' × '+fmt(bet)+' GRAM ='} <b>${fmt(total)} GRAM</b></p>
-   <p>Начальная сумма — <b>${fmt(total)} GRAM</b>. Каждый приз умножает текущую сумму. Банка ×0 её сохраняет, уточка даёт <b>+5 забросов</b>.</p>
+   <p>Серия начнётся с <b>${fmt(total)} GRAM</b>. Банка ×1 сохраняет сумму, сапог оставляет половину, хаски — пятую часть. Уточка даёт <b>+5 забросов</b>.</p>
    <details><summary>Предметы и шансы</summary>${table()}</details>
    <small>В конце серии вернём всю оставшуюся сумму. В следующий раз кнопка бонуса сразу запустит покупку по указанной цене.</small>
    <button data-act="cast:buy" class="primary" ${enough?'':'disabled'}>${enough?'Купить за '+gram(total):'Недостаточно GRAM'}</button>
    ${btn('cast:close','Отмена','lake-cancel')}</div>`)
   popup('Как играть в «Рыбалку»',`<div class="flight-rules lake-rules">
    <p>Один заброс стоит от 1 до ${maxBet} GRAM. Бонус даёт ${pack} забросов и стоит ${pack} ставок, но не больше ${fmt(maxBonus)} GRAM.</p>
-   <p>В одиночной игре приз умножает ставку. Банка ×0 оставляет без выплаты.</p>
-   <p>Бонус начинается с цены покупки. Каждый множитель применяется к текущей сумме с округлением до сотых. Например, 50 GRAM ×5 = 250 GRAM. Банка ×0 пропускает заброс без потерь.</p>
+   <p>В одиночной игре приз умножает ставку. В бонусе начинаешь с цены покупки. Каждый заброс умножает текущую сумму с округлением до сотых.</p>
+   <p>Банка ×1 сохраняет сумму. Сапог ×0,5 оставляет половину, хаски ×0,2 — пятую часть. Например, из 75 GRAM после хаски останется 15 GRAM.</p>
    ${table()}
-   <p>Уточка даёт +5 забросов и сохраняет сумму. Шанс — 2% в каждом из первых ${pack} забросов. В дополнительных действуют шансы из колонки «Один» и правила бонуса для множителей.</p>
+   <p>Уточка сохраняет сумму и даёт +${extra} забросов. В дополнительных забросах вместо уточки выпадает окунь. Его шанс растёт до ${fmt((catches[perch].bonus+catches[duck].bonus)/10)}%, остальные шансы — как в колонке «Бонус».</p>
    <p>Цена списывается один раз. В конце весь остаток вернётся на баланс, даже если он меньше цены покупки.</p>
    <p>Серия идёт до конца даже при выходе из режима. Скорость можно менять в любой момент.</p>
    ${btn('cast:close','Понятно','primary')}</div>`)
@@ -274,12 +279,12 @@ const fishingGame=(()=>{
   let heading=pos.phase==='bite'||pos.phase==='pull'?'Клюёт!':rolling?'Баланс бонуса':'К выплате'
   if(revealed){
    if(k===duck)heading=s.version===undefined?'Уточка · +2 заброса':'Уточка · +5 забросов'
-   else if(rolling&&k===3)heading='Банка ×0 · Без изменений'
+   else if(k===can&&rolling)heading='Банка '+times(k,s.version)+' · Без изменений'
    else if(rolling)heading=catches[k].name+' · '+fmt(payout(s,visible.slice(0,-1)))+' '+times(k,s.version)
    else heading=catches[k].name+' '+times(k,s.version)
   }
   showAmount(heading,total)
-  ui.root.dataset.result=revealed?(k===duck?'extra':rolling&&k===3?'':tone(rate(k,s.version)-10)):''
+  ui.root.dataset.result=revealed?(k===duck?'extra':rolling&&k===can?'':tone(rate(k,s.version)-10)):''
   ui.number.textContent='Заброс '+(pos.index+1)+' из '+n
   ui.price.innerHTML=(bonus?'Бонус':'Ставка')+' · '+gram(roundCost(s))
   if(ui.shown!==pos.shown||ui.index!==pos.index||ui.slots.childElementCount!==n){
@@ -356,8 +361,9 @@ const fishingGame=(()=>{
   if(ui.loaded&&!document.hidden&&(phase!==ui.lastPhase||stamp-ui.lastDraw>=(still?90:s||r?15:32))){
    const id=pos?s.items[pos.index]:r?r.items.at(-1):0
    const age=pos?Math.max(0,pos.elapsed-liftAt):r?now-r.at+settleAt-liftAt:0
-   const release=pos&&pos.index+1<length(s)&&!still?Math.max(0,1-(period-pos.elapsed)/220):0
-   ui.scene.draw(stamp,phase,id,pos?.elapsed||0,biteAt,age,still,release,reduced.matches,extraFor(s?.version))
+   const left=pos&&pos.index+1<length(s)?period-pos.elapsed:r?resultTime-(now-r.at):Infinity
+   const release=still?0:Math.max(0,1-left/220)
+   ui.scene.draw(stamp,phase,id,pos?.elapsed||0,biteAt,age,still,release,extraFor((s||r)?.version))
    if(!ui.lastPhase)ui.root.classList.add('lake-ready')
    ui.lastPhase=phase
    ui.lastDraw=stamp

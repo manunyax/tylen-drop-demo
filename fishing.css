@@ -19,21 +19,20 @@
  display:block;position:relative;width:34px;height:34px;flex:none;pointer-events:none
 }
 .catch-art::before{
- content:"";position:absolute;inset:-12% 19%;
- background:url(angler-fish.webp) 0 center / 300% 100% no-repeat;
- transform:rotate(-52deg);filter:drop-shadow(0 1px 2px #001035b5)
+ content:"";position:absolute;inset:0;
+ background:url(angler-catches.webp) 0 0 / 300% 300% no-repeat;
+ filter:drop-shadow(0 1px 2px #001035b5)
 }
-.catch-art:is(.species-3,.species-4,.species-5)::before{
- inset:2%;transform:none;background-image:url(angler-loot.webp)
-}
-.catch-art:is(.species-1,.species-4)::before{background-position:50% center}
-.catch-art:is(.species-2,.species-5)::before{background-position:100% center}
+.catch-art:is(.species-1,.species-4,.species-7)::before{background-position-x:50%}
+.catch-art:is(.species-2,.species-5,.species-8)::before{background-position-x:100%}
+.catch-art:is(.species-3,.species-4,.species-5)::before{background-position-y:50%}
+.catch-art:is(.species-6,.species-7,.species-8)::before{background-position-y:100%}
 .lake-prizes{
- display:flex;align-items:center;justify-content:space-evenly;max-width:min(100%,100cqh,510px);
+ display:grid;grid-template-columns:repeat(8,1fr);align-items:end;max-width:min(100%,140cqh,570px);
  margin:auto;color:#ecfbff;font-size:clamp(11px,min(3.55cqw,3.8cqh),17px);font-weight:750
 }
 .lake-prizes>span{display:grid;justify-items:center;gap:1cqh}
-.lake-prizes .catch-art{width:min(10.3cqw,9.5cqh,53px);height:min(10.3cqw,9.5cqh,53px)}
+.lake-prizes .catch-art{width:min(10.3cqw,9.5cqh,53px);height:auto;aspect-ratio:1}
 .lake-prizes span:last-child{color:#ffe6a5}
 .fishing-controls .ice-choices>span{display:inline}
 body main .fishing-game .ice-track button{
@@ -44,8 +43,6 @@ body main .fishing-game .ice-track button[data-act]::after{content:none}
 .fishing-game[data-result=extra] .lake-info [role=status]{
  color:#fff1b3;text-shadow:0 2px 3px #623300,0 0 12px #ffaa00a8
 }
-.catch-art.species-6::before{inset:0;transform:none;background:url(angler-duck.svg) center / contain no-repeat}
-.catch-art.species-7::before{inset:0;transform:none;background:url(angler-crown.svg) center / contain no-repeat}
 .fishing-controls{--action-height:58px;--line:42px}
 .lake-actions{display:grid;grid-template-columns:1fr 1.08fr;gap:8px;min-height:var(--action-height)}
 .lake-actions:has(button[hidden]){grid-template-columns:1fr}

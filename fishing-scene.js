@@ -6,17 +6,14 @@ function createFishingScene(canvas,onReady){
  const tau=2*Math.PI,clamp=x=>Math.max(0,Math.min(1,x))
  const ease=t=>1-(1-clamp(t))**3
  let w,h,pixel,u,x,y,rx,ry,px,py,dirty=true,disposed=false
- const [lake,seal,fish,loot]=['lake','seal','fish','loot'].map(name=>{
+ const resolution=()=>Math.min(2.5,Math.max(1.5,devicePixelRatio||1))
+ const [lake,seal,atlas]=['lake','seal','catches'].map(name=>{
   const image=new Image()
   image.src='angler-'+name+'.webp'
   return image
  })
- const duck=new Image()
- duck.src='angler-duck.svg'
- const crown=new Image()
- crown.src='angler-crown.svg'
  const loaded=img=>img.complete&&img.naturalWidth>0
- Promise.all([lake,seal,fish,loot,duck,crown].map(img=>img.decode().catch(()=>{}))).then(()=>{
+ Promise.all([lake,seal,atlas].map(img=>img.decode().catch(()=>{}))).then(()=>{
   if(!disposed){dirty=true;onReady()}
  })
  const resize=new ResizeObserver(()=>{dirty=true})
@@ -38,34 +35,34 @@ function createFishingScene(canvas,onReady){
   oval(ctx,0,0,1,1,g)
   ctx.restore()
  }
- // Cache a chipped, foreshortened rim with a translucent cut wall and dark water.
+ // The far edge is a cut through the ice. Behind the surface we can see
+ // submerged stone, shafts of refracted light and the underside of the lip.
  function ice(){
   let seed=127
   const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+  const point=(a,r,dy=0)=>[x+Math.cos(a)*rx*r,y+(Math.sin(a)*r+dy)*ry]
   const poly=(points,fill)=>{
    b.beginPath()
-   for(const [a,d] of points)b.lineTo(a,d)
+   for(const p of points)b.lineTo(...p)
    b.closePath();b.fillStyle=fill;b.fill()
   }
-  const point=(a,r,dy=0)=>[x+Math.cos(a)*rx*r,y+Math.sin(a)*ry*r+dy*ry]
-  glow(b,x,y+.53*ry,rx*1.52,ry*1.78,'#001135ef')
-  glow(b,x,y+.13*ry,rx*1.49,ry*1.59,'#27caff99')
-  const count=38,lip=[],edge=[],bank=[]
+  glow(b,x,y+ry*.35,rx*1.52,ry*1.6,'#001337d9')
+  glow(b,x,y,rx*1.41,ry*1.55,'#56f6ff99')
+  const count=38,lip=[],edge=[],bank=[],cut=[]
   for(let i=0;i<count;i++){
-   const a=tau*(i+.58*rand())/count
-   lip.push(point(a,.99+rand()*.041))
-   edge.push(point(a,1.10+rand()*.08,-.06-rand()*.08))
-   bank.push(point(a,1.19+rand()*.074,.05+rand()*.095))
+   const a=tau*(i+.22*rand())/count
+   lip.push(point(a,.986+.029*rand()))
+   edge.push(point(a,1.052+.072*rand(),-.05-rand()*.08))
+   bank.push(point(a,1.125+.076*rand(),.048))
+   cut.push(point(a,.945,.35+.12*rand()))
   }
-  // Fine fractures refract the light from the edge.
-  b.save()
-  for(let i=0;i<18;i++){
-   const a=tau*i/18+rand()*.2
-   b.beginPath();b.moveTo(...point(a,1.08));b.lineTo(...point(a+.06,1.27))
-   b.lineTo(...point(a-.04,1.34));b.lineTo(...point(a-.025,1.4+rand()*.22))
-   b.strokeStyle='#a5eaff66';b.lineWidth=.004*rx;b.stroke()
+  for(let i=0;i<15;i++){
+   const a=tau*(i+rand())/15
+   b.beginPath();b.moveTo(...point(a,1.03));b.lineTo(...point(a+.06,1.2))
+   b.lineTo(...point(a-.02,1.25));b.lineTo(...point(a+.035,1.28+rand()*.16))
+   b.strokeStyle='#c9faff7a';b.lineWidth=.006*rx;b.stroke()
   }
-  poly(bank,'#55bcfb')
+  poly(bank,'#4594e1')
   for(let i=0;i<count;i++){
    const j=(i+1)%count
    poly([edge[i],edge[j],bank[j],bank[i]],gradient(b,0,edge[i][1],0,bank[i][1],['#e3ffff','#60d8ff','#0766c8']))
@@ -74,54 +71,59 @@ function createFishingScene(canvas,onReady){
   poly(edge,'#cff7ff')
   for(let i=0;i<count;i++){
    const j=(i+1)%count
-   poly([edge[i],edge[j],lip[j],lip[i]],['#f5feff','#adf0ff','#edffff','#89daff'][i%4])
+   poly([edge[i],edge[j],lip[j],lip[i]],['#ffffff','#aff0ff','#edffff','#89daff'][i%4])
    poly([edge[i],lip[j],lip[i]],'#ffffff8a')
   }
-  // Irregular snow on the shoulders, with a few crystals catching the light.
-  for(let i=0;i<66;i++){
-   const a=tau*rand(),p=point(a,1.14+rand()*.13,-.07),s=rx*(.015+.059*rand())
-   if(Math.sin(a)>.53&&rand()>.42)continue
-   const [dx,dy]=p
-   poly([[dx-s,dy],[dx-s*.47,dy-.57*s],[dx+s*.47,dy-.65*s],[dx+s,dy],[dx,dy+.28*s]],'#9ee5ff')
-   poly([[dx-s,dy],[dx-s*.47,dy-.57*s],[dx+s*.47,dy-.65*s],[dx+s*.32,dy-.15*s]],'#fbffff')
-  }
-  b.beginPath()
-  for(const p of lip)b.lineTo(...p)
-  b.closePath();b.clip()
-  b.fillStyle=gradient(b,x,y-ry,x,y+ry,['#5ed8ff','#0571bb','#061751','#05458e'])
-  b.fillRect(x-1.1*rx,y-1.1*ry,rx*2.2,ry*2.2)
+  b.save()
+  poly(lip,gradient(b,x,y-ry,x,y+ry,['#10739e','#0f516f','#118fa4','#5eeadf']))
+  b.clip()
   for(let i=0;i<count;i++){
    const j=(i+1)%count
-   const down=p=>[x+(p[0]-x)*.90,p[1]+ry*(.5+.34*rand())]
-   poly([lip[i],lip[j],down(lip[j]),down(lip[i])],['#befbff55','#3ebdfd4a','#03155533','#1275a544'][i%4])
+   poly([lip[i],lip[j],cut[j],cut[i]],gradient(b,0,y-ry,0,y-ry*.46,['#96f1ff','#3496d1','#10588b']))
+   poly([lip[i],cut[j],cut[i]],i%3?'#dafaff40':'#10479240')
   }
-  for(let i=0;i<165;i++){
-   const a=Math.PI*(1+rand()),p=point(a,1)
-   b.beginPath();b.moveTo(...p);b.lineTo(p[0]+rx*.013,p[1]+ry*(.1+.65*rand()))
-   b.strokeStyle=i%3?'#7ce4ff40':'#c6fbff99';b.lineWidth=rx*(.002+.008*rand());b.stroke()
+  for(let i=0;i<78;i++){
+   const p=point(Math.PI*(1+rand()),1)
+   b.beginPath();b.moveTo(...p);b.lineTo(p[0]+rx*.01,p[1]+ry*(.05+.31*rand()))
+   b.strokeStyle=i%3?'#90e4ff66':'#eaffff99';b.lineWidth=rx*(.004+.008*rand());b.stroke()
   }
-  const water=gradient(b,x,y-.56*ry,x,y+ry,['#041752','#053481','#005e9a','#03a9b5','#074f94'])
-  oval(b,x,y+.48*ry,rx*1.016,ry*1.04,water)
-  glow(b,x,y+.35*ry,rx*.9,ry*1.1,'#021540e0')
-  for(let i=0;i<35;i++){
-   const a=tau*rand(),p=point(a,.79+.19*rand(),.4)
-   oval(b,...p,rx*(.01+.12*rand()),ry*.011,'#6fedff59')
+  // Draw the lake bed once and let the moving reflections pass over it.
+  b.beginPath();b.ellipse(x,y+ry*.21,rx*.995,ry*.925,0,0,tau);b.clip()
+  b.fillStyle=gradient(b,x,y-ry,x,y+ry,['#0f567b','#063b64','#108fab','#63e9dc'])
+  b.fillRect(x-1.1*rx,y-ry,2.2*rx,2.2*ry)
+  for(let i=0;i<70;i++){
+   const a=rand()*tau,[dx,dy]=point(a,.54+.44*rand(),.22)
+   const r=(.015+.084*rand())*rx
+   oval(b,dx,dy+.09*r,r,.52*r,'#042d5f73')
+   oval(b,dx,dy,r*.95,r*.45,gradient(b,dx,dy-r*.6,dx,dy+r*.43,['#a4faff9c','#2687a19c','#04396799']))
+   oval(b,dx-.21*r,dy-.22*r,.53*r,r*.12,'#b4ffff4d')
   }
+  for(let i=0;i<7;i++){
+   const a=x+rx*(rand()*1.8-1),d=rx*(.035+rand()*.12)
+   poly([[a,y-ry],[a+d,y-ry],[a+d*3-rx*.63,y+ry],[a-rx*.63,y+ry]],
+    gradient(b,x,y-ry,x,y+ry,['#abfaff44','#65ffff20','#dffeff00']))
+  }
+  glow(b,x-rx*.27,y+.7*ry,rx*.85,ry*.57,'#68ffef66')
   b.restore()
   b.beginPath()
   for(const p of lip)b.lineTo(...p)
-  b.closePath();b.lineWidth=.02*rx;b.strokeStyle='#b9ffff';b.stroke()
-  for(let i=0;i<410;i++){
-   const a=tau*rand(),p=point(a,1.23+.23*rand()),s=rx*(.003+.012*rand())
-   oval(b,...p,s,s*.62,'#d7faffae')
-   const q=point(a,1.03+.20*rand(),-.05)
-   oval(b,...q,s*1.6,s,i%4?'#eeffffcc':'#92e2ff99')
+  b.closePath();b.lineWidth=.016*rx;b.strokeStyle='#e2ffff';b.stroke()
+  for(let i=0;i<110;i++){
+   const a=tau*rand(),[dx,dy]=point(a,1.115+.073*rand(),-.05)
+   const s=rx*(.006+.04*rand())
+   if(Math.sin(a)>.6&&rand()>.42)continue
+   oval(b,dx,dy,s,s*.57,'#9bdefb')
+   oval(b,dx,dy-s*.21,s*.93,s*.5,'#f2feff')
+  }
+  for(let i=0;i<140;i++){
+   const p=point(tau*rand(),1.18+.16*rand()),s=rx*(.003+.012*rand())
+   oval(b,...p,s,s*.62,'#d7faffc4')
   }
  }
  function cache(){
   dirty=false
   w=Math.max(canvas.clientWidth,1);h=Math.max(canvas.clientHeight,1)
-  pixel=Math.min(2.5,Math.max(w<580?1.5:1,devicePixelRatio||1))
+  pixel=resolution()
   canvas.width=plate.width=Math.round(w*pixel)
   canvas.height=plate.height=Math.round(h*pixel)
   b.setTransform(pixel,0,0,pixel,0,0)
@@ -136,9 +138,9 @@ function createFishingScene(canvas,onReady){
   const cx=w*.5+Math.min(w*.219,h*.311)
   const foot=Math.min(.824*h,.65*h+.2*u),sx=cx-.5*size,sy=foot-size
   px=sx+size*.385;py=sy+size*.692
-  x=w*.5-Math.min(w*.233,h*.327)
-  y=foot+.031*u
-  rx=Math.min(w*.184,h*.221);ry=rx*.305
+  x=w*.5-Math.min(w*.228,h*.317)
+  y=foot+.02*u
+  rx=Math.min(w*.207,h*.252);ry=rx*.408
   glow(b,cx,foot-.035*size,.52*size,.115*size,'#000f54ef')
   if(loaded(seal)){
    b.save()
@@ -156,51 +158,97 @@ function createFishingScene(canvas,onReady){
   c.beginPath();c.ellipse(x,y+ry*.17,rx*(.12+k*.86),ry*(.1+k*.65),0,0,tau);c.stroke()
   c.restore()
  }
- function splash(t){
+ function splash(t,power){
   if(t<0||t>600)return
   const p=t/600
   c.save()
   c.globalAlpha=1-p*p
+  c.translate(x,y+ry*.15);c.scale(power,power)
   for(let i=0;i<22;i++){
    const vx=Math.sin(i*2.4)*.21,vy=.27+(i%7)*.078
    const dy=(-vy*p+.89*p*p)*u
    if(dy>0)continue
    const dx=vx*p*u,k=(.004+(i%4)*.0018)*u*(1-p*.45)
-   oval(c,x+dx,y+dy,k,k*1.3,i%3?'#a2f6ff':'#ffffff')
-   oval(c,x+dx-k*.3,y+dy-k*.4,k*.42,k*.48,'#ffffff')
+   oval(c,dx,dy,k,k*1.3,i%3?'#a2f6ff':'#ffffff')
+   oval(c,dx-k*.3,dy-k*.4,k*.42,k*.48,'#ffffff')
   }
   c.restore()
  }
- // The coloured antenna remains visible just before the bobber dives.
+ // The painted bed stays visible through the surface. Shadows here are
+ // ambient fish only; they never encode what will be caught.
+ function water(t,disturbance){
+  c.save()
+  c.translate(x,y+ry*.19);c.scale(rx,ry)
+  c.beginPath();c.ellipse(0,0,.967,.886,0,0,tau);c.clip()
+  for(let i=0;i<3;i++){
+   const dir=i===1?-1:1,cycle=(t*(.105+i*.026)+.3+i*.32)%1
+   const fx=dir*(cycle*2.7-1.35),fy=-.39+i*.31+.12*Math.sin(t*1.6+i)
+   c.save();c.translate(fx,fy);c.scale(dir*(1-i*.16),1-i*.16)
+   c.globalAlpha=.53-.085*i-.15*disturbance
+   const beat=Math.sin(t*6+i)*.06
+   c.fillStyle='#002f55'
+   c.beginPath();c.moveTo(.16,0)
+   c.quadraticCurveTo(.1,-.15,-.13,beat*.48)
+   c.lineTo(-.205,beat-.07);c.lineTo(-.19,beat);c.lineTo(-.205,beat+.07)
+   c.lineTo(-.13,beat*.48);c.quadraticCurveTo(.1,.15,.16,0);c.fill()
+   oval(c,.032,-.041,.068,.013,'#93ffed9c')
+   c.restore()
+  }
+  c.fillStyle=gradient(c,0,-.92,0,.87,['#0384ac94','#2fd6e332','#71fffa41','#bdefff6e'])
+  c.fillRect(-1,-1,2,2)
+  for(let i=0;i<18;i++){
+   const a=i*2.399+t*.24,dist=.64+.17*Math.sin(i*12+t)
+   const sx=Math.cos(a)*dist,sy=Math.sin(a)*dist*.8
+   const length=.035+.116*(.5+.5*Math.cos(t*2.2+i))
+   c.beginPath();c.moveTo(sx-length,sy);c.quadraticCurveTo(sx,sy+.028,sx+length,sy)
+   c.lineWidth=.016;c.strokeStyle=i%3?'#acffff77':'#f0ffffb0';c.stroke()
+  }
+  for(let i=1;i<=8;i++){
+   const p=(t*.48+i*.319)%1,r=.017*Math.sin(Math.PI*p)
+   const sx=.62*Math.sin(i*17)+.038*Math.sin(i+t*2.8),sy=.63-1.26*p
+   oval(c,sx,sy,r,r*2.32,'#063d8a40')
+   oval(c,sx-r*.3,sy-r,r*.64,r*1.12,'#eaffffd9')
+  }
+  c.restore()
+ }
+ // Slim lacquered balsa float. The line meets the brass eye at y = -2.32.
  function float(ax,ay,r,angle){
   c.save()
   c.translate(ax,ay);c.rotate(angle);c.scale(r,r)
-  c.lineWidth=.11;c.strokeStyle='#ffdc70'
-  c.beginPath();c.arc(0,-1.89,.115,0,tau);c.stroke()
-  c.fillStyle='#192959';c.fillRect(-.105,-1.8,.21,2.7)
-  c.fillStyle='#ff511a';c.fillRect(-.13,-1.78,.26,.45)
-  c.fillStyle='#ffef93';c.fillRect(-.14,-1.41,.28,.13)
+  c.strokeStyle='#632e2e';c.lineWidth=.16
+  c.beginPath();c.arc(0,-2.32,.12,0,tau);c.stroke()
+  c.strokeStyle='#ffdc70';c.lineWidth=.09;c.stroke()
+  c.fillStyle='#001d47';c.fillRect(-.12,-2.19,.24,4.35)
+  c.fillStyle='#ff5535';c.fillRect(-.135,-2.2,.27,.68)
+  c.fillStyle='#fff5bd';c.fillRect(-.135,-1.82,.27,.16)
+  c.fillStyle='#ffc45f';c.fillRect(-.115,-1.38,.23,.17)
+  const bead=gradient(c,-.29,0,.29,0,['#ce1938','#ff9842','#ff3424','#a40a24'])
+  oval(c,0,-2.12,.21,.17,bead)
+  oval(c,-.056,-2.18,.065,.044,'#fffbd3')
   c.beginPath()
-  c.moveTo(0,-1.18);c.bezierCurveTo(.36,-1.18,.88,-.62,.88,-.08)
-  c.bezierCurveTo(.88,.63,.36,1.02,0,1.17)
-  c.bezierCurveTo(-.36,1.02,-.88,.63,-.88,-.08)
-  c.bezierCurveTo(-.88,-.62,-.36,-1.18,0,-1.18)
+  c.moveTo(0,-1.24);c.bezierCurveTo(.47,-1.18,1,-.88,1,-.22)
+  c.bezierCurveTo(1,.72,.24,1.05,0,1.62)
+  c.bezierCurveTo(-.24,1.05,-1,.72,-1,-.22)
+  c.bezierCurveTo(-1,-.88,-.47,-1.18,0,-1.24)
   c.closePath()
-  c.strokeStyle='#6d1d39';c.lineWidth=.09;c.stroke()
+  c.strokeStyle='#1c2444';c.lineWidth=.105;c.stroke()
   c.clip()
-  c.fillStyle=gradient(c,-.91,0,.91,0,['#a00425','#ff282d','#ff5546','#f61210','#9c001e'])
-  c.fillRect(-1,-1.2,2,2.5)
-  function band(at,fill){
-   c.fillStyle=fill;c.beginPath();c.moveTo(-1,at)
-   c.quadraticCurveTo(0,at+.41,1,at);c.lineTo(1,1.3);c.lineTo(-1,1.3);c.fill()
+  function band(at,colors){
+   c.fillStyle=gradient(c,-1,0,1,0,colors)
+   c.beginPath();c.moveTo(-1.1,at)
+   c.quadraticCurveTo(0,at+.55,1.1,at)
+   c.lineTo(1.1,1.75);c.lineTo(-1.1,1.75);c.fill()
   }
-  band(-.5,'#ffb537')
-  band(-.415,gradient(c,-1,0,1,0,['#4983cc','#eeffff','#fff','#cdf1ff','#2859a9']))
-  band(.055,'#163775')
-  band(.15,'#ffad17')
-  band(.23,'#f71126')
-  oval(c,-.33,-.74,.146,.114,'#fff3df')
-  oval(c,.54,-.58,.056,.14,'#ffc59c')
+  band(-1.65,['#c51a37','#ff7350','#ff3824','#ed1932','#8e0b36'])
+  band(-.55,['#b85c16','#fff6a2','#ffcb59','#d56b17'])
+  band(-.43,['#4a8fcb','#ebfdff','#fff','#cdf1ff','#3673b9'])
+  band(.21,['#031741','#097ebf','#124f96','#031846'])
+  band(.34,['#7b390a','#fff2ab','#ffb42c','#af5a1f'])
+  band(.46,['#093358','#2275bb','#021a58'])
+  c.rotate(.36)
+  oval(c,-.71,-.53,.125,.27,'#fff4d8e6')
+  oval(c,-.44,-.87,.095,.073,'#fffbc8ba')
+  oval(c,.59,-.48,.055,.23,'#ffd9a65e')
   c.restore()
  }
  function rod(tipX,tipY,bend,turn){
@@ -275,7 +323,7 @@ function createFishingScene(canvas,onReady){
   return prev
  }
  function prize(age,still,kind,extra){
-  const royal=kind===7,art=royal?crown:duck,label=royal?'×10':'+'+extra
+  const royal=kind===7,label=royal?'×10':'+'+extra
   const k=still?1:clamp((age-160)/490),pulse=still?0:Math.sin(k*Math.PI)
   const side=u*(.22+.032*pulse)
   c.save()
@@ -303,7 +351,7 @@ function createFishingScene(canvas,onReady){
     c.fill()
    }
   }
-  if(loaded(art))c.drawImage(art,-side*(royal?.5:.54),-side*.44,side,side)
+  tile(kind,-side*(royal?.5:.61),-side*.47,side)
   if(age>225||still){
    c.translate(side*(royal?.23:.39),side*(royal?.41:.36-.13*k))
    c.scale(1+.25*pulse,1+.25*pulse)
@@ -314,73 +362,102 @@ function createFishingScene(canvas,onReady){
   }
   c.restore()
  }
- function draw(now,phase,kind,elapsed,delay,age,still,release,quiet,extra){
-  if(dirty||pixel!==Math.min(2.5,Math.max(w<580?1.5:1,devicePixelRatio||1)))cache()
+ // All sprites share one transparent atlas with the rules and catch history.
+ function tile(id,left,top,size){
+  if(loaded(atlas))c.drawImage(atlas,id%3*256,Math.floor(id/3)*256,256,256,left,top,size,size)
+ }
+ function haul(id,age,swing,still,extra){
+  c.imageSmoothingQuality='high'
+  if(id===6||id===7)return prize(age,still,id,extra)
+  if(id<3){
+   // Suspend the fish by its lip. A live catch kicks and then settles.
+   const kick=still?0:Math.sin(age*.031)*Math.exp(-age/700)
+   const size=u*(.245+.012*id)
+   c.rotate(1.34+.20*kick+.18*swing)
+   tile(id,-.053*size,-.49*size,size)
+  }else{
+   const size=u*(id===5?.235:id===8?.218:.19)
+   const pin=id===3?.67:id===4?.61:.5
+   if(id===5)glow(c,0,size*.38,size*.92,size*.86,'#ffec8b9c')
+   tile(id,-pin*size,-.034*size,size)
+  }
+ }
+ function draw(now,phase,kind,elapsed,delay,age,still,release,extra){
+  if(dirty||pixel!==resolution())cache()
   c.setTransform(1,0,0,1,0,0)
   c.drawImage(plate,0,0)
   c.setTransform(pixel,0,0,pixel,0,0)
   const t=still?0:now/1000
   const bite=phase==='bite',caught=['pull','haul','result'].includes(phase)
   const biteAge=elapsed-delay
-  const dive=still?Number(bite):bite?ease(biteAge/130):caught?1-ease(age/170):0
-  const raise=phase==='cast'&&!still?Math.sin(Math.PI*elapsed/520):0
-  const lift=caught?(still?1:ease(age/480)*(1-release)):0
-  const tickle=phase==='wait'&&!still?Math.sin(t*5)*Math.max(0,Math.sin(t*4))**6:0
-  const wobble=Math.sin(t*2.4)
-  const tipX=x+u*(.008*wobble+.10*raise+.058*lift)
-  const tipY=py-u*(.146+.008*wobble+.135*raise+.184*lift-.081*dive-.012*tickle)
-  const r=.041*u
-  const water=y+.16*ry
-  const fx=x+u*(.011*wobble+.018*dive+.052*raise)
-  const fy=water-r*(.51+.105*wobble-.23*tickle)+dive*2.7*r-u*.145*raise
+  const cast=phase==='cast'&&!still?clamp(elapsed/520):0
+  const arc=4*cast*(1-cast),wind=Math.sin(cast*tau)*arc
+  const dive=still?Number(bite):bite?ease(biteAge/185):caught?1-ease(age/180):0
+  const settle=release*release*(3-2*release)
+  const lift=caught?(still?1:ease(age/545)*(1-settle)):0
+  const tickle=phase==='wait'&&!still?Math.sin((elapsed-520)*.017)**2:0
+  const wobble=Math.sin(t*2.35)
+  const tipX=x+u*(.008*wobble+.072*arc+.084*wind+.047*lift)
+  const tipY=py-u*(.146+.008*wobble+.135*arc+.078*wind+.192*lift-.078*dive-.013*tickle)
+  const r=.034*u
+  const surface=y+.15*ry
+  const angle=wobble*.12+tickle*.16-.54*wind-dive*.21
+  const fx=x+u*(.014*wobble+.018*dive+.11*arc*(1-cast))
+  const fy=surface-r*(.32+.125*wobble-.31*tickle)+dive*2.97*r-u*.216*arc
+  water(t,dive)
+  const guide=rod(tipX,tipY,.054*dive-.04*lift+.04*wind,.9+lift*6+arc*3)
+  const swing=still?0:Math.sin(age*.012)*Math.exp(-age/680)
+  const mouthX=x+u*lift*(.057+.066*swing),mouthY=surface-.392*u*lift
+  // Keep the float on the same line through the bite, lift and return.
+  const ax=mouthX+(guide[0]-mouthX)*.35*lift+(fx-x)*(1-lift)
+  const ay=mouthY+(guide[1]-mouthY)*.35*lift+(fy-surface)*(1-lift)
+  const tilt=angle*(1-lift)+Math.atan2(guide[0]-mouthX,mouthY-guide[1])*lift
+  const size=r*(1-.46*lift)
   c.save()
-  c.beginPath();c.ellipse(x,y+.22*ry,rx*.97,ry*.79,0,0,tau);c.clip()
-  glow(c,x,water,.19*u,.053*u,bite?'#51fffccf':'#00e7f58c')
-  for(let i=0;i<3;i++)ripple((t*(bite?1.6:.49)+i/3)%1,bite?1:.7)
-  if(!bite&&!caught&&raise<.1){
-   glow(c,fx,water+r*.43,r*1.04,r*1.36,'#ff526ea3')
-   for(let j=0;j<4;j++)oval(c,fx+Math.sin(j*3+t*4)*r*.16,water+r*(.11+.18*j),r*(.74-.13*j),r*.065,j%2?'#ff7b596e':'#ffe6c762')
+  c.beginPath();c.ellipse(x,y+.21*ry,rx*.97,ry*.86,0,0,tau);c.clip()
+  for(let i=0;i<3;i++)ripple((t*.46+i/3)%1,bite?.69:.36)
+  if(!still){
+   if(phase==='wait')ripple(clamp((elapsed-520)/460),.95)
+   if(bite)ripple(clamp(biteAge/230),.91)
+   if(caught)ripple(clamp(age/510),.96)
+  }
+  if(ay+size*2.2>surface){
+   // The rest of the float remains visible below the waterline.
+   c.save();c.beginPath();c.rect(x-rx,surface,2*rx,ry);c.clip()
+   c.globalAlpha=.46
+   float(ax,ay,size,tilt)
+   c.fillStyle='#39d8ef50';c.fillRect(ax-size*1.1,surface,size*2.2,size*2.5)
+   c.restore()
+   for(let j=0;j<4;j++)oval(c,ax+Math.sin(j*3+t*4)*r*.19,surface+r*(.17+.18*j),r*(.8-.13*j),r*.048,j%2?'#ff8b614e':'#ffe6c75e')
   }
   c.restore()
-  const guide=rod(tipX,tipY,.045*dive-.042*lift,.9+lift*6+raise*3)
-  const swing=still?0:Math.sin(age*.013)*Math.exp(-age/750)
-  const mouthX=x+u*lift*(.057+.058*swing),mouthY=water-.367*u*lift
-  const lineX=caught?mouthX:fx,lineY=caught?mouthY:Math.min(water,fy-r*1.89)
+  const lineX=ax+Math.sin(tilt)*size*2.32
+  const lineY=Math.min(surface,ay-Math.cos(tilt)*size*2.32)
   c.strokeStyle='#e6feff';c.lineWidth=Math.max(.88,.0033*u)
   c.beginPath();c.moveTo(...guide)
-  c.quadraticCurveTo((lineX+tipX)*.5+u*.012*(raise+wobble*.33),(tipY+lineY)*.5,lineX,lineY);c.stroke()
+  c.quadraticCurveTo((lineX+guide[0])*.5+u*(.03*wind+.004*wobble),(guide[1]+lineY)*.5+u*.026*arc,lineX,lineY)
+  if(caught&&release<.5)c.lineTo(mouthX,mouthY)
+  c.stroke()
   c.save()
-  c.beginPath();c.rect(0,0,w,water+(caught?.028:.002)*u);c.clip()
-  if(caught){
-   float((tipX+mouthX)/2,(tipY+mouthY)/2,r*(.52+.48*release),0)
-   c.translate(mouthX,mouthY);c.rotate(-.16+.42*swing)
+  c.beginPath();c.rect(0,0,w,surface+.002*u);c.clip()
+  float(ax,ay,size,tilt)
+  if(caught&&release<.5){
+   c.translate(mouthX,mouthY)
+   c.rotate(-.11+.36*swing)
    c.globalAlpha=clamp(1-2*release)
    oval(c,0,0,.008*u,.009*u,'#ffe091')
-   c.imageSmoothingQuality='high'
-   if(kind<3&&loaded(fish)){
-    const length=u*(.259+.018*kind)
-    const nose=[139,123,113][kind]
-    c.drawImage(fish,kind*256,0,256,512,-nose*length/512,-length*.047,length*.5,length)
-   }else if(kind===6||kind===7){
-    prize(age,still,kind,extra)
-   }else if(kind>=3&&kind<6&&loaded(loot)){
-    const id=kind-3,size=u*[.193,.202,.232][id]
-    // Anchor the line to the lid, boot collar or chest, respectively.
-    const pin=[.605,.637,.59][id]
-    if(id===2)glow(c,0,size*.38,size*.92,size*.86,'#ffec8bcc')
-    c.drawImage(loot,id*320,0,320,320,-pin*size,-size*.078,size,size)
-   }
-  }else float(fx,fy,r,wobble*.095+tickle*.21+raise*.30)
+   haul(kind,age,swing,still,extra)
+  }
   c.restore()
-  if(!caught&&!bite&&raise<.08){
-   c.lineWidth=Math.max(1,u*.0036);c.strokeStyle='#c8fdff'
-   c.beginPath();c.ellipse(fx,water,r*1.02,r*.134,0,0,tau*.5);c.stroke()
+  if(!bite&&Math.abs(ay-surface)<size){
+   c.lineWidth=Math.max(1,u*.0036);c.strokeStyle='#e7ffff'
+   c.beginPath();c.ellipse(ax,surface,size*1.11,size*.17,0,0,tau*.5);c.stroke()
   }
   if(!still){
-   if(bite)splash(biteAge)
-   else if(caught)splash(age)
-   else if(phase==='wait'&&elapsed<1120)splash(elapsed-520)
-   if(!quiet)for(let i=0;i<28;i++){
+   if(bite)splash(biteAge,.46)
+   else if(caught)splash(age,1)
+   else if(phase==='wait')splash(elapsed-520,.57)
+   for(let i=0;i<24;i++){
     const dx=((i*.618+t*.006)%1)*w+.024*u*Math.sin(i+t)
     const dy=(i*.373+t*(.034+.008*(i%4)))%1*h
     const radius=.5+(i%5)*u*.00065

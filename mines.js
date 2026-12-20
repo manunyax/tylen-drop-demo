@@ -1,6 +1,6 @@
 // Local prototype. Only the demo wallet can own an ice board.
 const minesGame=(()=>{
- const size=25, presets=[1,3,5,7,10,15,24], minBet=1, maxBet=1000
+ const size=25, presets=[1,3,5,7,10,15,24], minBet=1, maxBet=2000
  const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
  const times=n=>'×'+n.toFixed(2).replace('.',',')
  const cents=n=>Math.round(n*100)/100
@@ -57,7 +57,7 @@ const minesGame=(()=>{
     <div class="ice-options">
      <label class="ice-caption" for="ice-bet">Ставка <small id="ice-available"></small></label>
      <div class="ice-stakes">
-      <label><input aria-label="Ставка в GRAM" title="От 1 до 1000 GRAM" id="ice-bet" type="text" inputmode="decimal" autocomplete="off" maxlength="12" value="${amount}" placeholder="Ставка"><span>GRAM</span>${diamond()}</label>
+      <label><input aria-label="Ставка в GRAM" title="От ${minBet} до ${fmt(maxBet)} GRAM" id="ice-bet" type="text" inputmode="decimal" autocomplete="off" maxlength="12" value="${amount}" placeholder="Ставка"><span>GRAM</span>${diamond()}</label>
       ${btn('ice:half','½')+btn('ice:add1','+1')+btn('ice:add5','+5')+btn('ice:max','Макс')}
      </div>
      <div class="ice-caption">Количество мин</div>
@@ -156,7 +156,7 @@ const minesGame=(()=>{
    hint.innerHTML='Следующий тюлень · <b>'+fmt(payout(amount,count,hits+1))+' GRAM</b>'
   }else if(!validBet(amount)||!enough()){
    action.disabled=true
-   action.textContent=!validBet(amount)?'Ставка от 1 до 1000 GRAM':'Недостаточно GRAM'
+   action.textContent=!validBet(amount)?'Ставка от '+minBet+' до '+fmt(maxBet)+' GRAM':'Недостаточно GRAM'
   }else action.innerHTML=(result?'Сыграть ещё':'Начать игру')+value(amount)
  }
  function updateOptions(){
@@ -227,7 +227,7 @@ const minesGame=(()=>{
  }
  function rules(){
   popup('Как играть в «Мины»',`<div class="ice-rules">
-   <p>${sprite('floe')}<span>Выбери ставку от 1 до 1000 GRAM и количество мин на поле 5 × 5. Нажми «Начать игру» и открой льдинку.</span></p>
+   <p>${sprite('floe')}<span>Выбери ставку от ${minBet} до ${fmt(maxBet)} GRAM и количество мин на поле 5 × 5. Нажми «Начать игру» и открой льдинку.</span></p>
    <p>${sprite('seal')}<span>Каждый найденный тюлень увеличивает выигрыш. Можешь забрать его сразу или открыть ещё одну льдинку.</span></p>
    <p>${sprite('bomb')}<span>Подорвался на мине — ставка сгорает. Если найдёшь всех тюленей, выигрыш зачислится автоматически.</span></p>
    <small>Демо-режим. Ставки и коэффициенты тестовые. Раунд сохраняется в этой вкладке.</small>

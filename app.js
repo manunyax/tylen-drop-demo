@@ -228,7 +228,7 @@ const resizeGlass=new ResizeObserver(()=>{
 function trackGlass(){
  resizeGlass.disconnect()
  resizeGlass.observe(document.body)
- const panels=main.querySelectorAll('.case-card,.empty-gift,.panel,.tile.owned,.up-column,.wallet-promo,:scope > button:not(.daily-banner),:scope > .row button:not([data-act="sort"]),.spin-options > button,.daily-rule,.spin-btn,.pick')
+ const panels=main.querySelectorAll('.case-card,.empty-gift,.panel,.tile.owned,.up-column,:scope > button:not(.daily-banner),:scope > .row button:not([data-act="sort"]),.spin-options > button,.daily-rule,.spin-btn,.pick')
  panels.forEach(el=>{
   el.classList.add('frosted')
   resizeGlass.observe(el)
@@ -678,20 +678,21 @@ function walletView(){
    <button class="wallet-glass" type="button" disabled>Подключить${icon('plus')}</button>
   </div>
   <div class="wallet-card">
+   <img class="wallet-scene" src="arctic-balance.webp" alt="">
    <div class="wallet-total">
     <div class="wallet-label"></div>
     <div class="wallet-amount" aria-live="polite"><b></b> <span>GRAM</span></div>
    </div>
-   <div class="wallet-seal" aria-hidden="true"></div>
    <div class="wallet-actions">
     <button class="wallet-glass wallet-deposit" type="button" disabled>Пополнить${icon('plus')}</button>
     <button class="wallet-glass" type="button" disabled>Вывод<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 17V3m-6 6 6-6 6 6"/></svg></button>
    </div>
   </div>
   ${cost>0&&!demoMode?'<p class="topup-cost">Стоимость открытия <b>'+cost.toLocaleString('ru-RU')+' GRAM</b></p>':''}
-  <button type="button" class="wallet-promo" data-act="fund:promo" aria-haspopup="dialog">
-   <img src="ice-ticket.webp" alt="">
-   <span>Ввести промокод</span>
+  <button type="button" class="wallet-promo" data-act="fund:promo" aria-label="Ввести промокод" aria-haspopup="dialog">
+   <img class="wallet-scene" src="arctic-promo.webp" alt="">
+   <strong>Промокод</strong>
+   <span class="daily-cta">Ввести код</span>
   </button>
  </section>`
 }

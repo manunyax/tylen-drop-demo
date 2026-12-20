@@ -1,3 +1,19 @@
+// Shared by Rocket and Seal. Keep the sign and each digit in fixed cells
+// even on WebViews that ignore the font's tabular figures.
+function orbitDigits(node,text){
+ if(node.lastValue===text)return
+ if(node.childElementCount!==text.length){
+  node.replaceChildren(...Array.from(text,char=>{
+   const cell=document.createElement('span')
+   if(char===',')cell.className='decimal'
+   cell.textContent=char
+   return cell
+  }))
+ }else{
+  for(let i=0;i<text.length;i++)if(text[i]!==node.lastValue[i])node.children[i].textContent=text[i]
+ }
+ node.lastValue=text
+}
 // Local, single-tab crash demo. Multipliers are integer hundredths; animation
 // frames are never used as the clock for accepting bets or settling a flight.
 const rocketGame=(()=>{
@@ -118,7 +134,7 @@ const rocketGame=(()=>{
      <canvas aria-hidden="true"></canvas>
      <div class="orbit-readout"><span id="orbit-phase" role="status"></span><strong id="orbit-x"></strong></div>
      <div class="orbit-payout" hidden>${$('#fund svg').outerHTML}<strong id="flight-value"><span id="flight-amount"></span> GRAM</strong></div>
-     <div class="orbit-receipt" role="status" hidden></div>
+     <div class="orbit-receipt" role="status" hidden>${$('#fund svg').outerHTML}<span></span></div>
     </div>
    </div>
    <div class="ice-desk polar-controls rocket-controls">
@@ -242,22 +258,6 @@ const rocketGame=(()=>{
   if(automatic&&!validTarget(target))return 'target'
   return 'bet'
  }
- // Some mobile WebViews ignore the font's tabular figures. Each digit gets
- // a fixed cell, so changing a 1 to a 0 cannot shift any neighbouring glyph.
- function digits(node,text){
-  if(node.lastValue===text)return
-  if(node.childElementCount!==text.length){
-   node.replaceChildren(...Array.from(text,char=>{
-    const cell=document.createElement('span')
-    if(char===',')cell.className='decimal'
-    cell.textContent=char
-    return cell
-   }))
-  }else{
-   for(let i=0;i<text.length;i++)if(text[i]!==node.lastValue[i])node.children[i].textContent=text[i]
-  }
-  node.lastValue=text
- }
  function paint(now){
   const s=current(),t=s?.ticket||result?.ticket
   const state=actionState(),locked=state==='take'
@@ -276,7 +276,7 @@ const rocketGame=(()=>{
    ui.receipt.hidden=!result
    if(result){
     ui.receipt.className='orbit-receipt '+(t.out?'won':'lost')
-    ui.receipt.textContent=(t.out?'+'+fmt(amount(t.bet,t.out)):'−'+fmt(t.bet))+' GRAM'
+    ui.receipt.querySelector('span').textContent=(t.out?'+'+fmt(amount(t.bet,t.out)):'−'+fmt(t.bet))+' GRAM'
    }
    ui.fields.forEach(el=>el.disabled=locked)
    ui.root.querySelector('[data-act="flight:max"]').disabled=locked||!demoMode||demoAccount.balance<minBet
@@ -299,10 +299,10 @@ const rocketGame=(()=>{
    ui.mode.textContent=locked&&t.auto?mode:''
    ui.note.textContent=locked?(t.practice?'Тренировка · ':'')+(t.auto?'Автовывод при '+times(t.auto):'Забери до конца полёта'):mode
   }
-  digits(ui.x,times(x))
+  orbitDigits(ui.x,times(x))
   if(locked&&ui.lastX!==x){
    ui.lastX=x
-   digits(ui.value,amount(t.bet,x).toFixed(2).replace('.',','))
+   orbitDigits(ui.value,amount(t.bet,x).toFixed(2).replace('.',','))
   }
  }
  function play(){

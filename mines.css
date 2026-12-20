@@ -94,7 +94,17 @@ body main .ice-field .ice-cell.unpicked{opacity:.36}
 .ice-score strong{justify-content:center;gap:8px;font-size:15px;text-shadow:0 0 8px #bdefff77}
 .ice-score strong span{color:#92add6;font-weight:500}
 .ice-score em{font-style:normal;color:var(--blue)}
-.ice-score #ice-outcome:is(.win,.loss){font-size:clamp(11px,3.8cqw,17px);white-space:normal;text-align:center;line-height:1.1;overflow-wrap:anywhere;text-wrap:balance}
+.ice-score #ice-outcome:is(.win,.loss){
+ font-size:clamp(10px,3.7cqw,17px);text-align:center;line-height:1.1;
+ flex-wrap:wrap;gap:.12em .26em
+}
+#ice-outcome:is(.win,.loss) span{
+ display:inline-flex;align-items:center;gap:.21em;color:inherit;font-weight:inherit;white-space:nowrap
+}
+#ice-outcome svg{width:1.05em;height:1.05em;flex:none}
+.ice-score .win,.polar-game:is(.rocket-game,.seal-game)[data-result=won]{
+ --result-ink:#b4ffce;--result-glow:0 0 12px #59ef9a99
+}
 .ice-score .win{color:var(--result-ink);text-shadow:var(--result-glow)}
 .ice-score .loss{color:#ff9797;text-shadow:0 0 8px #ff294680}
 .ice-desk{display:flex;flex-direction:column;min-width:0;container:ice-desk / inline-size}

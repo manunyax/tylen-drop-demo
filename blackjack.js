@@ -200,27 +200,17 @@ const blackjackGame=(()=>{
   if(!motionPref.off)animate(points,'score',reduced.matches?
    [{backgroundColor:'#75e7ff'},{}]:[{transform:'scale(.86)'},{transform:'scale(1.17)'},{transform:'scale(1)'}],240)
  }
- function desktopFlip(){
-  // Telegram Desktop can be as narrow as a phone.
-  const platform=tg?.platform
-  if(reduced.matches||['ios','android','android_x'].includes(platform))return false
-  return ['tdesktop','macos'].includes(platform)||!matchMedia('(pointer: coarse)').matches
- }
- // Start turning earlier within the same flight. Mirrored curves keep the two
- // sides at the same, gentler speed as the card crosses its edge on desktop.
+ // One timeline for phone, windowed desktop and fullscreen.
  function flip(el,delay,flight=0){
-  const soft=desktopFlip()
-  const start=delay+flight*(soft?0.14:0.32)
-  const duration=flight?flight*(soft?0.84:0.62):400
+  const start=delay+flight*.32
+  const duration=flight?flight*.62:400
   const face=el.querySelector('.bj-front')
   face.insertAdjacentHTML('beforebegin',back)
   const cover=el.querySelector('.bj-back')
   const half=duration/2
   const side=angle=>reduced.matches?{opacity:angle?0:1}:{transform:`perspective(560px) rotateY(${angle}deg)`}
-  const close=soft?'cubic-bezier(.2,0,.57,.71)':'ease-in'
-  const open=soft?'cubic-bezier(.43,.29,.8,1)':'ease-out'
-  animate(cover,'back',[side(0),side(90)],half,start,close).then(()=>cover.remove())
-  return animate(face,'turn',[side(-90),side(0)],half,start+half,open)
+  animate(cover,'back',[side(0),side(90)],half,start,'ease-in').then(()=>cover.remove())
+  return animate(face,'turn',[side(-90),side(0)],half,start+half)
  }
  async function fly(hand,index,shown,delay=0){
   const el=hand.querySelectorAll('.bj-card')[index],shoe=ui.table.querySelector('.bj-shoe')

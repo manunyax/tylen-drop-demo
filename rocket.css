@@ -28,10 +28,10 @@ body > main:has(.polar-game){display:grid;grid-template:minmax(0,1fr) / minmax(0
 .orbit-sky{position:relative;min-height:0;flex:1;container-type:size}
 .orbit-sky canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
 .orbit-readout{
- position:absolute;inset:6% 0 auto;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;
+ position:absolute;inset:6% 0 auto;display:flex;flex-direction:column;align-items:center;
  text-align:center;gap:4px;color:#f2fbff;text-shadow:0 2px 6px #000942,0 0 18px #65caff8c;pointer-events:none
 }
-#orbit-phase{font-size:14px;line-height:1.15;font-weight:650;color:#d4edff;letter-spacing:normal}
+#orbit-phase{font-size:14px;line-height:1.2;font-weight:690;color:#d4edff;letter-spacing:0;white-space:nowrap}
 #orbit-phase:empty{display:none}
 #orbit-x{font-size:clamp(34px,13cqh,62px);font-weight:820;line-height:1;justify-content:center;text-align:center}
 #orbit-x,#flight-amount{display:inline-flex;font-variant-numeric:tabular-nums;letter-spacing:0}
@@ -40,7 +40,7 @@ body > main:has(.polar-game){display:grid;grid-template:minmax(0,1fr) / minmax(0
 }
 :is(#orbit-x,#flight-amount)>.decimal{width:.28em}
 /* Inter places × below the digit midline. Keep its fixed horizontal cell. */
-.rocket-game #orbit-x>span:first-child{position:relative;bottom:.074em;font-weight:900}
+#orbit-x>span:first-child{position:relative;bottom:.074em;font-weight:900}
 .polar-game[data-phase=ready] .orbit-readout{top:9%}
 .polar-game[data-phase=flying] #orbit-x{color:#f1feff;text-shadow:0 0 20px #5feaff9c,0 1px 6px #00133b}
 /* Keep the icon and amount centered together as the digits change. */
@@ -55,20 +55,22 @@ body > main:has(.polar-game){display:grid;grid-template:minmax(0,1fr) / minmax(0
 .orbit-payout:not([hidden]),.orbit-receipt:not([hidden]){
  display:flex;align-items:center;justify-content:center
 }
-.orbit-payout svg{width:1.04em;height:1.04em;flex:none;filter:drop-shadow(0 1px 4px #003563b3) drop-shadow(0 0 5px #c0ffff80)}
+.orbit-payout svg,.orbit-receipt svg{width:1.04em;height:1.04em;flex:none;filter:drop-shadow(0 1px 4px #003563b3) drop-shadow(0 0 5px #c0ffff80)}
 #flight-value{font-weight:770}
 .orbit-payout{gap:.29em;animation:cash-appear .22s ease-out}
-#flight-amount>span:first-child{animation:cash-place .22s ease-out}
-@keyframes cash-place{from{width:0;opacity:0}to{width:.64em;opacity:1}}
-@keyframes cash-appear{from{opacity:0}}
-.polar-game[data-result=won] :is(#orbit-x,.orbit-receipt){
+/* Never hide the leading digit as a running payout gains a place. */
+@keyframes cash-appear{from{opacity:.68}}
+.polar-game[data-result=won] :is(#orbit-phase,#orbit-x,.orbit-receipt){
  color:var(--result-ink);text-shadow:0 2px 5px #001840,var(--result-glow)
 }
 .polar-game{--loss-ink:#ffd2d4;--loss-glow:0 2px 5px #430820,0 0 15px #fd1735}
-.polar-game[data-result=lost] :is(#orbit-x,.orbit-receipt){
+.polar-game[data-result=lost] :is(#orbit-phase,#orbit-x,.orbit-receipt){
  color:var(--loss-ink);text-shadow:var(--loss-glow)
 }
-.orbit-receipt{animation:cash-appear .18s ease-out}
+.orbit-receipt{
+ gap:.29em;animation:cash-appear .18s ease-out;
+ filter:drop-shadow(0 1px 2px #001539)
+}
 main .polar-game #auto-toggle::after{content:none}
 .polar-controls{gap:9px;min-width:0}
 .launch-caption,.launch-status{display:none}
@@ -207,6 +209,24 @@ dialog:has(.flight-rules) h2{margin:8px 0 14px;font-size:19px}
  body:has(#fullscreen[aria-pressed=true]) .polar-controls{
   align-self:start;justify-content:flex-start;gap:16px;padding:clamp(15px,1.4vw,25px)
  }
+ /* Keep the title in the account row while centering the game and controls
+    in the safe viewport. Mirror the 10 + 54 + 12 px header below the game. */
+ body:has(#fullscreen[aria-pressed=true]) main:has(> :is(.rocket-game,.seal-game,.pilot-game,.blackjack-game)){
+  position:relative;padding-bottom:clamp(0px,100cqh - 456px,76px - var(--floor));
+  place-items:center
+ }
+ body:has(#fullscreen[aria-pressed=true]) .ice-game.polar-game:is(.rocket-game,.seal-game,.pilot-game,.blackjack-game){
+  position:static;align-self:center;
+  width:min(100%,clamp(920px,82vw,1210px),calc(100dvh + 360px));
+  height:min(100%,71dvh,680px)
+ }
+ body:has(#fullscreen[aria-pressed=true]) .ice-game.polar-game:is(.rocket-game,.seal-game){
+  width:min(94%,79vw,1150px,100dvh + 330px);
+  min-width:min(100%,840px)
+ }
+ body:has(#fullscreen[aria-pressed=true]) .ice-game.polar-game:is(.rocket-game,.seal-game,.pilot-game,.blackjack-game) .polar-controls{
+  align-self:center
+ }
  body:has(#fullscreen[aria-pressed=true]) .polar-game .ice-stakes{margin:0}
  body:has(#fullscreen[aria-pressed=true]) .polar-game .orbit-readout{top:7%;gap:7px}
  body:has(#fullscreen[aria-pressed=true]) .polar-game #orbit-x{font-size:clamp(48px,8dvh,80px)}
@@ -225,6 +245,6 @@ dialog:has(.flight-rules) h2{margin:8px 0 14px;font-size:19px}
  .polar-game .ice-heading h1{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){
- .orbit-payout,.orbit-receipt,#flight-amount>span:first-child{animation:none}
+ .orbit-payout,.orbit-receipt{animation:none}
  #auto-toggle .switch,#auto-toggle .switch::before{transition:none}
 }

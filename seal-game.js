@@ -61,7 +61,7 @@ const sealGame=(()=>{
     <div class="orbit-readout"><span id="orbit-phase" role="status"></span><strong id="orbit-x"></strong></div>
     <button class="next-floe" data-act="hop:next" hidden></button>
     <div class="orbit-payout" hidden>${gem()}<strong></strong></div>
-    <div class="orbit-receipt" role="status" hidden></div>
+    <div class="orbit-receipt" role="status" hidden>${gem()}<span></span></div>
    </div></div>
    <div class="ice-desk polar-controls seal-controls">
     <div class="launch-caption">Ставка<small id="seal-balance"></small></div>
@@ -169,7 +169,7 @@ const sealGame=(()=>{
   ui.root.dataset.result=result?(lost?'lost':'won'):''
   ui.root.style.setProperty('--places',String(Math.floor(validBet(bet)?bet:5)).length+2)
   ui.label.textContent=result?(lost?'Лёд треснул':'Выиграл'):''
-  ui.x.textContent=times(lost?0:xs[steps])
+  orbitDigits(ui.x,times(lost?0:xs[steps]))
   ui.x.classList.toggle('long-multiplier',!lost&&xs[steps]>=10000)
   const count=$('.crossing-count'),shield=$('.crossing-chance')
   count.querySelector('span').textContent=steps+' / '+total
@@ -181,7 +181,7 @@ const sealGame=(()=>{
   ui.payout.hidden=!r||!steps
   if(r&&steps)ui.payout.querySelector('strong').textContent=fmt(payout(bet,level,steps))+' GRAM'
   ui.receipt.hidden=!result
-  if(result)ui.receipt.textContent=(lost?'−'+fmt(bet):'+'+fmt(result.value))+' GRAM'
+  if(result)ui.receipt.querySelector('span').textContent=(lost?'−'+fmt(bet):'+'+fmt(result.value))+' GRAM'
   ui.input.classList.toggle('ice-long',ui.input.value.length>5)
   ui.input.setAttribute('aria-invalid',['invalid','short'].includes(status))
   ui.fields.forEach(el=>el.disabled=lock)

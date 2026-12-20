@@ -133,6 +133,7 @@ const rocketGame=(()=>{
     <div class="orbit-sky">
      <canvas aria-hidden="true"></canvas>
      <div class="orbit-readout"><strong id="orbit-x"></strong></div>
+     <strong class="orbit-verdict"></strong>
      <div class="orbit-payout" hidden><strong id="flight-value"><span id="flight-amount"></span> GRAM</strong>${$('#fund svg').outerHTML}</div>
      <div class="orbit-receipt" role="status" hidden><span></span>${$('#fund svg').outerHTML}</div>
     </div>
@@ -192,7 +193,7 @@ const rocketGame=(()=>{
  function mount(){
   const root=$('.rocket-game')
   ui={root,bet:$('#flight-bet'),target:$('#flight-target'),toggle:$('#auto-toggle'),button:$('#launch-action'),
-   x:$('#orbit-x'),receipt:$('.orbit-receipt'),
+   x:$('#orbit-x'),verdict:$('.orbit-verdict'),receipt:$('.orbit-receipt'),
    sky:$('.orbit-sky'),payout:$('.orbit-payout'),value:$('#flight-amount'),note:$('.launch-note span'),mode:$('.launch-mode'),status:$('.launch-status'),
    fields:[...root.querySelectorAll('.ice-stakes :is(input,button),.launch-auto :is(input,button)')]}
   advance(Date.now())
@@ -269,6 +270,7 @@ const rocketGame=(()=>{
    ui.root.dataset.phase=p
    ui.button.dataset.state=state
    ui.root.dataset.result=result?(t.out?'won':'lost'):''
+   ui.verdict.textContent=result?(t.out?'Выиграл':'Проиграл'):''
    if(t)ui.sky.style.setProperty('--places',String(Math.floor(t.bet)).length+2)
    ui.lastX=null
    ui.payout.hidden=!locked

@@ -1065,6 +1065,26 @@ function setupCategories(){
  list.addEventListener('scroll',syncEdges,{passive:true})
  centerCategory(false)
  bindCategoryDrag(list)
+ for(const arrow of [list.previousElementSibling,list.nextElementSibling]){
+  let hold,turned=false
+  const cancel=()=>clearTimeout(hold)
+  arrow.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary)return
+   turned=false
+   if(e.pointerType!=='touch'||arrow.disabled)return
+   hold=setTimeout(()=>{
+    if(!arrow.isConnected||arrow.disabled)return
+    arrow.click()
+    turned=true
+   },300)
+  })
+  for(const event of ['pointerup','pointercancel','lostpointercapture','pointerleave'])arrow.addEventListener(event,cancel)
+  // The held arrow already turned the page before the finger was lifted.
+  arrow.addEventListener('click',e=>{
+   if(turned&&e.detail>0)e.stopPropagation()
+   turned=false
+  })
+ }
  syncEdges()
 }
 function pagedCategories(list){return list.firstElementChild.offsetWidth>list.clientWidth*.75}
@@ -1106,8 +1126,8 @@ function centerCategory(animate){
  moveCategoryLens(list,active)
  if(pagedCategories(list))slideCategories(list,active.parentElement.offsetLeft,animate)
 }
-// Drag the selected segment or hold any label to pick. A short swipe on the
-// rest of the strip scrolls between pages without changing the filter.
+// On touch, swipe from any label towards the other page, even after a hold.
+// Dragging the lens along the row still lets the user pick a filter.
 function bindCategoryDrag(list){
  const buttons=[...list.querySelectorAll('button')]
  const selected=()=>list.querySelector('[aria-pressed=true]')
@@ -1128,7 +1148,7 @@ function bindCategoryDrag(list){
   const item=e.target.closest('button')
   if(!item||!e.isPrimary||e.button!==0||drag)return
   ignoreClick=false
-  drag={id:e.pointerId,item,x:e.clientX,y:e.clientY,time:e.timeStamp,left:list.getBoundingClientRect().left,
+  drag={id:e.pointerId,item,touch:e.pointerType==='touch',x:e.clientX,y:e.clientY,time:e.timeStamp,left:list.getBoundingClientRect().left,
    start:list.scrollLeft,page:item.parentElement.offsetLeft}
   item.setPointerCapture(e.pointerId)
  })
@@ -1164,7 +1184,13 @@ function bindCategoryDrag(list){
   if(!drag.mode){
    if(Math.abs(dx)<=Math.max(6,Math.abs(e.clientY-drag.y)))return
    const pageSwipe=drag.page?dx>0:dx<0
-   drag.mode=pagedCategories(list)&&pageSwipe&&drag.item!==selected()&&e.timeStamp-drag.time<160?'panning':'picking'
+   const canPan=drag.touch||(drag.item!==selected()&&e.timeStamp-drag.time<160)
+   drag.mode=pagedCategories(list)&&pageSwipe&&canPan?'panning':'picking'
+   if(drag.mode==='panning'){
+    cancelAnimationFrame(list.slideFrame)
+    list.style.removeProperty('opacity')
+    list.classList.remove('sliding')
+   }
    list.classList.add(drag.mode)
   }
   if(drag.mode==='panning')list.scrollLeft=drag.start-dx
@@ -1172,7 +1198,7 @@ function bindCategoryDrag(list){
  })
  function end(e){
   if(drag?.id!==e.pointerId)return
-  const {mode,preview:target,start,x,page}=drag
+  const {mode,preview:target,x,page,touch}=drag
   drag=null
   if(!mode)return
   ignoreClick=true
@@ -1181,8 +1207,9 @@ function bindCategoryDrag(list){
   target?.classList.remove('held')
   const accept=e.type==='pointerup'
   if(mode==='panning'){
-   const flip=accept&&Math.abs(e.clientX-x)>list.clientWidth*.17
-   slideCategories(list,flip?(page?0:list.lastElementChild.offsetLeft):start)
+   const distance=page?e.clientX-x:x-e.clientX
+   const flip=accept&&distance>list.clientWidth*(touch ? .12 : .17)
+   slideCategories(list,flip?(page?0:list.lastElementChild.offsetLeft):page)
   }else if(accept){
    haptic()
    selectCategory(target.dataset.act.split(':')[1])

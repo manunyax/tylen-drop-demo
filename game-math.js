@@ -1,6 +1,6 @@
-// The same rules apply to both wallets. No player or session data enters a draw.
+// Shared base distributions. An optional demo exercise is handled separately.
 const gameMath=(()=>{
- const demoStart=0,returnPercent=99,rtp=returnPercent/100
+ const demoStart=0,returnPercent=100,rtp=returnPercent/100
  const range=2**32,word=new Uint32Array(2)
  function index(n){
   if(!Number.isInteger(n)||n<1||n>range)throw new RangeError('Invalid draw size')
@@ -20,7 +20,7 @@ const gameMath=(()=>{
   }
   return weights.length-1
  }
- function caseOdds(price,values){
+ function caseOdds(price,values,style){
   if(!price)return values.map(()=>1/values.length)
   const x=values.map(value=>value/price)
   // Mix normalized groups by their actual mean, keeping every prize reachable.
@@ -28,20 +28,21 @@ const gameMath=(()=>{
    const sum=weights.reduce((a,b)=>a+b,0)
    return sum?weights.map(v=>v/sum):weights
   }
-  const low=normalize(x.map(v=>v<1?(1.1-v)**3:0))
+  const starter=style==='poor'
+  const low=normalize(x.map(v=>v<1?(1.1-v)**(starter?4:6):0))
   const even=normalize(x.map(v=>v===1?1:0))
-  const high=normalize(x.map(v=>v>1?v**-4:0))
-  const five=normalize(x.map(v=>v>=5?v**-3:0))
-  const ten=normalize(x.map(v=>v>=10?v**-3:0))
+  const high=normalize(x.map(v=>v>1?v**(starter?-6:-8):0))
+  const tier=t=>normalize(x.map(v=>v>=t?v**-8:0))
+  const five=tier(5),ten=tier(10),twenty=tier(20)
   const mean=w=>w.reduce((sum,p,i)=>sum+p*x[i],0)
   const tie=even.some(Boolean) ? .04 : 0
   const base=mean(low),budget=rtp-tie-base*(1-tie)
-  // Allocate expected value above the low group, not raw probabilities.
-  // If every profit is already >=5x, reserve less for the very top prize.
-  const share5=five.some(Boolean) ? .32 : 0
-  const share10=ten.some(Boolean) ? (x.some(v=>v>1&&v<5) ? .23 : .07) : 0
+  // Fixed catalog profiles, independent of wallet, player and past results.
+  // Shares split the expected value above the low group, not raw probabilities.
+  const [a,b,c]=starter?[.245,.28,.04]:['demon','farm'].includes(style)?[.25,.15,.04]:[.20,.34,.06]
+  const share5=five.some(Boolean)?a:0,share10=ten.some(Boolean)?b:0,share20=twenty.some(Boolean)?c:0
   const prizes=x.map(()=>0)
-  for(const [group,share] of [[high,1-share5-share10],[five,share5],[ten,share10]]){
+  for(const [group,share] of [[high,1-share5-share10-share20],[five,share5],[ten,share10],[twenty,share20]]){
    if(!share)continue
    const mass=budget*share/(mean(group)-base)
    group.forEach((p,i)=>prizes[i]+=mass*p)

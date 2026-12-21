@@ -3,20 +3,21 @@ function createFishingGame(wallet){
  const funded=()=>demo||wallet.funded
  // Stable IDs keep history readable. Multipliers are tenths, weights are basis points.
  const catches=[
-  {name:'Окунь',rate:15,single:1198,bonus:1100},
-  {name:'Форель',rate:20,single:302,bonus:1300},
-  {name:'Золотая рыбка',rate:30,single:100,bonus:10},
-  {name:'Банка',rate:10,single:1600,bonus:5384},
-  {name:'Сапог',rate:5,single:3630,bonus:1761},
-  {name:'Сундук',rate:50,single:350,bonus:10},
+  {name:'Окунь',rate:15,single:1480,bonus:1250},
+  {name:'Форель',rate:20,single:180,bonus:1200},
+  {name:'Золотая рыбка',rate:30,single:55,bonus:10},
+  {name:'Банка',rate:10,single:1200,bonus:5220},
+  {name:'Сапог',rate:5,single:4220,bonus:1846},
+  {name:'Сундук',rate:50,single:345,bonus:5},
   {name:'Золотая уточка',rate:0,single:0,bonus:200},
-  {name:'Ледяная корона',rate:100,single:150,bonus:5},
-  {name:'Плюшевый хаски',rate:2,single:2670,bonus:230}
+  {name:'Ледяная корона',rate:100,single:165,bonus:9},
+  {name:'Плюшевый хаски',rate:2,single:2350,bonus:260},
+  {name:'Золотая корона',rate:200,single:5,bonus:0}
  ]
- const perch=0,trout=1,gold=2,can=3,boot=4,chest=5,duck=6,crown=7,husky=8
+ const perch=0,trout=1,gold=2,can=3,boot=4,chest=5,duck=6,crown=7,husky=8,goldCrown=9
  const extra=5,pack=15,speeds=[1,2,5],version=4,scale=10000
  const maxBet=200,maxBonus=2000,legacyMaxBet=2000
- const order=[husky,boot,can,perch,trout,gold,chest,crown,duck]
+ const order=[husky,boot,can,perch,trout,gold,chest,crown,goldCrown,duck]
  // This order controls which prizes share a stratum. Keep it independent of the UI.
  const bonusOrder=[husky,crown,boot,trout,gold,perch,chest,can,duck]
  const period=2200,biteAt=890,liftAt=1120,revealAt=1390,settleAt=1980,resultTime=1600
@@ -76,6 +77,7 @@ function createFishingGame(wallet){
   const {count:n,items:list}=s
   if(!validItems(list)||![undefined,2,3,version].includes(s.version))return false
   if((s.version===undefined&&list.includes(crown))||(s.version!==version&&list.includes(husky)))return false
+  if(list.includes(goldCrown)&&(s.version!==version||n!==1))return false
   return n===1?list.length===1&&list[0]!==duck:
    n===pack&&list.length===pack+extraCount(list.slice(0,pack),s.version)&&!list.includes(duck,pack)
  }
@@ -181,14 +183,19 @@ function createFishingGame(wallet){
   settle(now)
   if(round())timer=setTimeout(resume,Math.max(1,finishAt(round())-now+1))
  }
+ function catchList(n){
+  const items=draw(n)
+  const extras=extraCount(items,version)
+  for(let i=0;i<extras;i+=extra)items.push(...draw(extra))
+  return items
+ }
  function start(n){
   const now=Date.now()
   if(round()||state()!=='ready'||!ui.loaded||cost(bet,n)>wallet.balance)return
   ui.result=null
-  const items=draw(n)
-  const extras=extraCount(items,version)
-  for(let i=0;i<extras;i+=extra)items.push(...draw(extra))
-  wallet.fishing={version,bet,count:n,start:now,offset:0,speed,items}
+  const boosted=useComeback(wallet)
+  const items=bonusRules.best(()=>catchList(n),list=>payout({version,bet,count:n},list),boosted)
+  wallet.fishing={version,bet,count:n,start:now,offset:0,speed,items,boosted}
   wallet.balance=money(wallet.balance-cost(bet,n))
   saveAccount(demo)
   resume()
@@ -251,7 +258,8 @@ function createFishingGame(wallet){
    ${order.map(i=>`<div><span>${sprite(i,version)}${catches[i].name}</span><span>${i===duck?'—':fmt(catches[i].single/100)+'%'}</span><span>${fmt(catches[i].bonus/100)}%</span><b>${times(i,version)}</b></div>`).join('')}
   </div>`
  }
- const bonusRules=`<p>Средний возврат за серию составляет около 99% её цены. В редких случаях можно потерять почти всю цену бонуса.</p>
+ const packRules=`<p>В обычном раунде средний возврат за серию составляет около 100% её цены. В редких случаях можно потерять почти всю цену бонуса.</p>
+   <p>Таблица описывает один вариант улова. При камбэке в демо игра выбирает более дорогой из двух вариантов за одну ставку.</p>
    <p>Улов перемешивается перед стартом. За первые 15 забросов сапог выпадает до четырёх раз, хаски и уточка — максимум по одному разу.</p>
    <p>В таблице указаны шансы на один заброс до начала серии. По мере вылова предметов шансы меняются.</p>`
  const duckRules=`<p>В ${fmt(pack*catches[duck].bonus/100)}% серий попадается уточка. Она сохраняет сумму и даёт ещё ${extra} забросов. В них вместо уточки выпадает окунь. Его шанс растёт до ${fmt((catches[perch].bonus+catches[duck].bonus)/100)}%, остальные шансы — как в колонке «Бонус».</p>`
@@ -262,7 +270,7 @@ function createFishingGame(wallet){
    ${sprite(duck,version)}
    <p>${total===maxBonus?'Максимальная цена бонуса —':pack+' × '+fmt(bet)+' GRAM ='} <b>${fmt(total)} GRAM</b></p>
    <p>Серия начнётся с <b>${fmt(total)} GRAM</b>. Банка ×1 сохраняет сумму, сапог оставляет половину, хаски — пятую часть. Уточка даёт <b>+5 забросов</b>.</p>
-   <details><summary>Предметы и шансы</summary>${bonusRules}${table()}${duckRules}</details>
+   <details><summary>Предметы и шансы</summary>${packRules}${table()}${duckRules}</details>
    <small>В конце серии вернём всю оставшуюся сумму. В следующий раз кнопка бонуса сразу запустит покупку по указанной цене.</small>
    <button data-act="cast:buy" class="primary" ${enough?'':'disabled'}>${enough?'Купить за '+gram(total):'Недостаточно GRAM'}</button>
    ${btn('cast:close','Отмена','lake-cancel')}</div>`)
@@ -270,7 +278,7 @@ function createFishingGame(wallet){
    <p>Один заброс стоит от 1 до ${maxBet} GRAM. Бонус даёт ${pack} забросов и стоит ${pack} ставок, но не больше ${fmt(maxBonus)} GRAM.</p>
    <p>В одиночной игре приз умножает ставку. В бонусе начинаешь с цены покупки. Каждый заброс умножает текущую сумму с округлением до сотых.</p>
    <p>Банка ×1 сохраняет сумму. Сапог ×0,5 оставляет половину, хаски ×0,2 — пятую часть. Например, из 75 GRAM после хаски останется 15 GRAM.</p>
-   ${bonusRules}${table()}${duckRules}
+   ${packRules}${table()}${duckRules}
    <p>Цена списывается один раз. В конце весь остаток вернётся на баланс, даже если он меньше цены покупки.</p>
    <p>Серия идёт до конца даже при выходе из режима. Скорость можно менять в любой момент.</p>
    ${btn('cast:close','Понятно','primary')}</div>`)

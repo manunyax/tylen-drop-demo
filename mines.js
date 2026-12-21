@@ -15,7 +15,8 @@ function createMinesGame(wallet){
   if(!hits)return 1
   const board=round()
   if(board&&!board.math)return cents(1+hits*mines*.05)
-  return gameMath.cashout(gameMath.safeChance(mines,Math.min(hits,size-mines)))/100
+  const survival=gameMath.safeChance(mines,Math.min(hits,size-mines))
+  return (board?.math===2?Math.round(99/survival):gameMath.cashout(survival))/100
  }
  const payout=(bet,mines,hits)=>Math.round(Math.round(bet*100)*Math.round(multiplier(mines,hits)*100)/100)/100
  const enough=()=>wallet.balance>=amount
@@ -25,7 +26,9 @@ function createMinesGame(wallet){
  function validRound(r){
   // Rounds already paid for before the limit changed can still be finished.
   return !!r&&validAmount(r.bet)&&indices(r.mines)&&r.mines.length>0&&r.mines.length<size&&
-   indices(r.hits)&&r.hits.length<size-r.mines.length&&new Set([...r.mines,...r.hits]).size===r.mines.length+r.hits.length
+   indices(r.hits)&&r.hits.length<size-r.mines.length&&new Set([...r.mines,...r.hits]).size===r.mines.length+r.hits.length&&
+   (r.backup===undefined||demo&&r.boosted===true&&indices(r.backup)&&r.backup.length===r.mines.length&&
+    new Set([...r.backup,...r.hits]).size===r.backup.length+r.hits.length)
  }
  // Keep the stored fish count compatible with earlier demo history.
  function validHistory(row){
@@ -179,13 +182,18 @@ function createMinesGame(wallet){
   $('#ice-bet').value=amount
   updateOptions()
  }
- function start(){
-  if(!funded()||round()||!presets.includes(count)||!validBet(amount)||!enough())return
+ function board(){
   const cells=Array.from({length:size},(_,i)=>i)
   const mines=[]
   for(let i=0;i<count;i++)mines.push(cells.splice(gameMath.index(cells.length),1)[0])
+  return mines
+ }
+ function start(){
+  if(!funded()||round()||!presets.includes(count)||!validBet(amount)||!enough())return
+  const boosted=useComeback(wallet)
   result=null
-  wallet.mines={math:2,bet:amount,mines,hits:[]}
+  wallet.mines={math:3,bet:amount,mines:board(),hits:[],boosted}
+  if(boosted)wallet.mines.backup=board()
   wallet.balance=money(wallet.balance-amount)
   saveAccount(demo)
   paint()
@@ -225,6 +233,14 @@ function createMinesGame(wallet){
  function openCell(i){
   const r=round()
   if(!r||!Number.isInteger(i)||i<0||i>=size||r.hits.includes(i))return
+  // Both boards are fixed at launch. Discard a board on its first mine.
+  if(r.backup){
+   if(r.backup.includes(i))delete r.backup
+   else if(r.mines.includes(i)){
+    r.mines=r.backup
+    delete r.backup
+   }
+  }
   if(r.mines.includes(i))return finish(i,i)
   r.hits.push(i)
   if(r.hits.length===size-r.mines.length)return finish(null,i)
@@ -236,7 +252,7 @@ function createMinesGame(wallet){
    <p>${sprite('floe')}<span>Выбери ставку от ${minBet} до ${fmt(maxBet)} GRAM и количество мин на поле 5 × 5. Нажми «Начать игру» и открой льдинку.</span></p>
    <p>${sprite('seal')}<span>Каждый найденный тюлень увеличивает выигрыш. Можешь забрать его сразу или открыть ещё одну льдинку.</span></p>
    <p>${sprite('bomb')}<span>Подорвался на мине — ставка сгорает. Если найдёшь всех тюленей, выигрыш зачислится автоматически.</span></p>
-   <small>Шанс следующего шага равен доле безопасных клеток среди закрытых. Чтобы получить множитель для новой партии, делим 0,99 на вероятность пройти выбранное число шагов подряд.</small>
+   <small>В обычном раунде шанс следующего шага равен доле безопасных клеток среди закрытых. Множитель равен единице, делённой на вероятность пройти выбранное число шагов на одном поле. В камбэке действуют два поля. Игра продолжается, пока хотя бы на одном поле все открытые клетки безопасны.</small>
    ${btn('ice:close','Понятно','primary')}</div>`)
  }
  function action(v){

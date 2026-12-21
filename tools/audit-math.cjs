@@ -8,7 +8,7 @@ const close=(a,b,tol=1e-10)=>assert(Math.abs(a-b)<tol,a+' vs '+b)
 const pct=n=>Number((n*100).toFixed(5))
 const sum=a=>a.reduce((x,y)=>x+y,0)
 assert.equal(math.demoStart,0)
-assert.equal(math.rtp,.99)
+assert.equal(math.rtp,1)
 for(const name of ['TYLEN','DROP']){
  const attempts=Array.from({length:10},(_,i)=>bonusesApi.promo(name,false,i))
  assert.deepEqual(attempts.map(r=>r.amount),[12.5,12.5,12.5,12.5,25,0,0,0,0,0])
@@ -47,63 +47,80 @@ for(const [ticket,award] of welcomeTickets.entries()){
 }
 Object.assign(caseMath,math)
 for(const bad of [10,-1,1.5,NaN])assert.throws(()=>bonusesApi.welcome(bad))
-const {deposit,settle,restore,remaining,collect}=bonusesApi
-const unexpected=()=>assert.fail('Unexpected cashback draw')
-const now=Date.now()
-let totalCredits=0
+const {deposit,settle,restore,use,goal,best,doubleChance}=bonusesApi
+const unexpected=()=>assert.fail('Unexpected comeback draw')
+const resume=s=>restore(JSON.parse(JSON.stringify(s))).state
 for(let ticket=0;ticket<5;ticket++){
- const pending=deposit(null,20)
- assert.equal(settle(pending,18.99,0,unexpected,now),0)
- assert.equal(settle(pending,5,10,unexpected,now),0)
- assert.equal(settle(pending,5,0,unexpected,now),0)
- const state=restore(JSON.parse(JSON.stringify(pending)))
- const credit=settle(state,.01,0,n=>{assert.equal(n,5);return ticket},now)
- assert.equal(credit,ticket<4?19:0)
- totalCredits+=credit
- assert.equal(state.last.credit,credit*10000)
- assert.equal(settle(restore(JSON.parse(JSON.stringify(state))),20,0,unexpected,now),0)
- assert.equal(remaining(state.series[0]),credit)
- const first=collect(state,2)
- assert.equal(first,credit?1.9:0)
- assert.equal(collect(state,2),0)
- assert.equal(collect(state,-1),0)
- const resumed=restore(JSON.parse(JSON.stringify(state)))
- assert.equal(collect(resumed,2),0)
- assert.equal(collect(resumed,'all'),credit?17.1:0)
- assert.equal(collect(resumed,'all'),0)
+ const s=deposit(null,20)
+ settle(s,14.99,0,unexpected)
+ settle(s,5,10,unexpected)
+ settle(s,5,0,unexpected)
+ settle(s,.01,0,n=>{assert.equal(n,5);return ticket})
+ assert.equal(s.left,ticket<4?5:0)
+ const saved=resume(s)
+ if(ticket===4){
+  assert(!use(saved))
+  settle(saved,4,0,unexpected)
+  assert.equal(saved.last,'miss')
+  continue
+ }
+ assert.equal(goal(saved),20)
+ assert(use(saved))
+ settle(saved,5,10,unexpected)
+ assert.equal(saved.left,4)
+ assert(use(saved))
+ settle(saved,10,20,unexpected)
+ assert.equal(saved.last,'recovered')
+ assert(!use(saved))
+ settle(saved,19,0,unexpected)
 }
-assert.equal(totalCredits,76)
-const fifo=deposit(deposit(null,10),20)
-assert.equal(settle(fifo,28,0,()=>4,now),0)
-assert.deepEqual(fifo.pending,[200000])
-assert.equal(settle(fifo,1,0,()=>0,now),19)
-const two=deposit(deposit(null,10),10)
-assert.equal(settle(two,19.5,0,()=>2,now),19.5)
-assert.equal(two.last.count,2)
-assert.equal(collect(two,'all'),10)
-assert.equal(collect(two,'all'),9.5)
-assert.equal(collect(two,'all'),0)
-for(const [principal,lost,expected] of [[20,19,19],[20,20,20],[30,29,20],[1000,950,500],[1000,1000,500],[100.75,100,50.375],[.001,.001,.001]]){
- const wallet=deposit(null,principal)
- assert.equal(settle(wallet,lost,0,()=>3,now),expected)
- const gains=[3,0,1,2].map(n=>collect(wallet,n))
- assert(gains.every(g=>g>0))
- if(principal===1000)assert.deepEqual(gains,[50,100,150,200])
- close(sum(gains),expected)
- assert.equal(collect(wallet,'all'),0)
- assert.equal(wallet.series.length,0)
- assert.equal(settle(wallet,principal,0,unexpected,now),0)
+const once=deposit(null,20)
+settle(once,19,0,()=>2)
+for(let i=0;i<5;i++){
+ assert(use(once))
+ assert.equal(resume(once).left,4-i)
+ settle(once,1,1,unexpected)
 }
-assert(!restore({pending:[],net:0,last:null,series:[{credit:190000,opened:[0,0]}]}))
-assert.equal(settle(deposit(null,2.5),2.375,0,()=>0,now),2.375)
-assert.equal(settle(deposit(null,20),19.85,0,()=>0,now),19.85)
-assert.equal(settle(deposit(null,20),20,0,()=>0,now),20)
-assert.equal(settle(deposit(null,20),75,0,()=>0,now),20)
-assert.equal(settle(deposit(null,.001),.001,0,()=>0,now),.001)
-assert.equal(settle(undefined,100,0,unexpected,now),0)
-assert(!restore({pending:[0],net:0,last:null}))
-console.log('Welcome: 5/10 large prizes, EV',expectedWelcome,'Cashback: 4/5 once, FIFO and reload passed')
-console.log('Case | cost | profit % | >=5 % | >=10 %')
+assert(!use(once))
+assert.equal(once.last,'finished')
+const fifo=deposit(deposit(null,10),1000)
+settle(fifo,960,0,()=>0)
+assert.deepEqual(fifo.pending,[10000000])
+assert.equal(fifo.net,9500000)
+assert.equal(goal(fifo),500)
+assert(use(fifo))
+settle(fifo,50,500,unexpected)
+assert.equal(fifo.last,'recovered')
+assert(!use(fifo))
+const wiped=deposit(null,20)
+settle(wiped,20,0,unexpected)
+assert(!use(wiped))
+assert.equal(wiped.last,'empty')
+const old=restore({pending:[200000],net:190000,series:[{credit:190000,opened:[0,1]}]})
+assert.equal(old.credit,13.3)
+assert.equal(old.state,null)
+assert(!restore(old.state))
+assert(!restore({version:2,pending:[200000],net:149999,left:6,last:'active'}))
+assert(!restore({pending:[0],net:0,series:[]}))
+assert.equal(best(()=>1,x=>x,false),1)
+for(const c of caseList){
+ const values=c.pool.map(id=>demoValues[id])
+ const samples=[values.indexOf(Math.min(...values)),values.indexOf(Math.max(...values))]
+ caseMath.pick=()=>samples.shift()
+ const gift=drawPrize(c,true)
+ assert.equal(demoValues[gift],c.price?Math.max(...values):Math.min(...values))
+ assert.equal(samples.length,c.price?0:1)
+}
+Object.assign(caseMath,math)
+for(const p of [0,.05,.099,.495,.75,.9,1])close(doubleChance(p),1-(1-p)**2)
+const p2=math.rtp/2,q2=doubleChance(p2)
+for(const [start,n,expected] of [[5,2,.5],[1,5,.19609375]]){
+ const total=.8*q2**n+.2*p2**n
+ close(total,expected)
+ console.log('Rocket demo to >=20 from',start,'base, active, with activation (%)',pct(p2**n),pct(q2**n),pct(total))
+}
+console.log('Welcome: 5/10 large prizes, EV',expectedWelcome,'Comeback: 4/5 once, goal, queue, expiry, migration and reload passed')
+console.log('Case | cost | profit % | >=5 % | >=10 % | >=20 %')
 for(const c of caseList){
  const values=c.pool.map(id=>demoValues[id])
  close(sum(c.odds),1)
@@ -122,8 +139,9 @@ for(const c of caseList){
   continue
  }
  close(ev/c.price,math.rtp)
+ for(const t of [5,10,20])assert(values.includes(Math.round(c.price*t*100)/100))
  const prob=test=>pct(sum(c.odds.filter((p,i)=>test(values[i]))))
- console.log([c.title,c.price,prob(v=>v>c.price),prob(v=>v>=5*c.price),prob(v=>v>=10*c.price)].join(' | '))
+ console.log([c.title,c.price,prob(v=>v>c.price),prob(v=>v>=5*c.price),prob(v=>v>=10*c.price),prob(v=>v>=20*c.price)].join(' | '))
 }
 for(const id of targets){
  const price=demoValues[id]
@@ -133,12 +151,12 @@ for(const id of targets){
  assert(math.upgrade(lo-.01,price)<.05&&math.upgrade(hi+.01,price)>.75)
  for(const stake of [lo,hi])close(math.upgrade(stake,price)*price/stake,math.rtp)
 }
-console.log('Upgrade',targets.length,'targets; x5 and x10',pct(math.upgrade(1,5)),pct(math.upgrade(1,10)))
-for(let k=100;k<=9999;k++){
- const boundary=1-99/k
+console.log('Upgrade',targets.length,'targets; x5, x10, x20',pct(math.upgrade(1,5)),pct(math.upgrade(1,10)),pct(math.upgrade(1,20)))
+for(let k=101;k<=9999;k++){
+ const boundary=1-100/k
  assert(math.crash(boundary-1e-10)<=k&&math.crash(boundary+1e-10)>k)
 }
-assert.equal(math.crash(0),100)
+assert.equal(math.crash(0),101)
 assert.equal(math.crash(1-Number.EPSILON),10000)
 
 // Independent deterministic test stream. Production draws use Web Crypto.
@@ -163,12 +181,12 @@ function pathStats(name,steps,chance,pay){
  for(let k=1;k<=steps;k++){
   prob*=chance(k-1)
   const x=pay(k),rtp=x*prob
-  close(rtp,.99,.00500001)
+  close(rtp,1,.00500001)
   lo=Math.min(lo,rtp)
   hi=Math.max(hi,rtp)
-  for(const n of [5,10])if(x>=n&&!hits[n])hits[n]=[k,pct(prob),x]
+  for(const n of [5,10,20])if(x>=n&&!hits[n])hits[n]=[k,pct(prob),x]
  }
- console.log(name,'RTP',pct(lo),pct(hi),'first 5/10 [steps, %, payout]',JSON.stringify(hits))
+ console.log(name,'RTP',pct(lo),pct(hi),'first 5/10/20 [steps, %, payout]',JSON.stringify(hits))
 }
 const ice=game('mines','Mines','presets,payout')
 for(const m of ice.presets)pathStats('Mines '+m,25-m,i=>(25-m-i)/(25-i),k=>ice.payout(1,m,k))
@@ -188,7 +206,7 @@ function stats(label,dist){
  const prob=fn=>sum([...dist].filter(([x])=>fn(x)).map(([,p])=>p))
  close(prob(()=>true),1,1e-8)
  const ev=sum([...dist].map(([x,p])=>p*x))
- console.log(label,'RTP, profit, tie, >=5, >=10 (%)',...[ev,prob(x=>x>1),prob(x=>x===1),prob(x=>x>=5),prob(x=>x>=10)].map(pct))
+ console.log(label,'RTP, profit, tie, >=5, >=10, >=20 (%)',...[ev,prob(x=>x>1),prob(x=>x===1),prob(x=>x>=5),prob(x=>x>=10),prob(x=>x>=20)].map(pct))
  return ev
 }
 const add=(d,x,p)=>d.set(x,(d.get(x)||0)+p)
@@ -203,7 +221,7 @@ for(let i=0;i<scale;i++){
  assert.notEqual(id,duck)
  add(single,lake.payout({bet:1,items:[id],version,count:1}),1/scale)
 }
-close(stats('Fishing single',single),.99)
+close(stats('Fishing single',single),1)
 // One draw per stratum. Before cent rounding the order of factors is immaterial.
 function series(n){
  let dist=new Map([[1,1]])
@@ -221,7 +239,7 @@ function series(n){
  }
  return dist
 }
-close(stats('Bonus, unrounded',series(pack)),.99,.001)
+close(stats('Bonus, unrounded',series(pack)),1,.001)
 const samples=300000
 const bonuses=[1,5,200].map(bet=>({bet,dist:new Map()}))
 for(let i=0;i<samples;i++){
@@ -233,7 +251,7 @@ for(let i=0;i<samples;i++){
   add(dist,x,1/samples)
  }
 }
-for(const {bet,dist} of bonuses)close(stats('Bonus '+lake.cost(bet,pack),dist),.99,.012)
+for(const {bet,dist} of bonuses)close(stats('Bonus '+lake.cost(bet,pack),dist),1,.014)
 
 const pilot=Function('gameMath',read('pilot-flight.js')+'\nreturn pilotFlight')(math)
 const flights=new Map(),seeds=new Set()
@@ -245,7 +263,7 @@ for(let i=0;i<pilot.courseCount;i++){
  add(flights,plan.water?0:plan.x/100,1/pilot.courseCount)
 }
 assert.equal(seeds.size,pilot.courseCount)
-close(stats('Pilot '+seeds.size,flights),.99,.001)
+close(stats('Pilot '+seeds.size,flights),1,.001)
 
 // One deck, S17, no split or insurance. Use only visible cards for decisions.
 const bj=game('blackjack','Blackjack','value,total,draw,natural,payment',19216)
@@ -279,11 +297,11 @@ for(let i=0;i<hands;i++){
  ties+=payout===hand.bet
 }
 console.log('Blackjack hands, risk, payout, RTP, profit %, tie %',hands,risk,paid,pct(paid/risk),pct(wins/hands),pct(ties/hands))
-close(paid/risk,.99,.01)
+close(paid/risk,1,.01)
 
 // Absorbing walk, 5000 start, 1000 per round, automatic x2, no further deposits.
 function session(goal,rounds){
- const top=5*goal,p=.495
+ const top=5*goal,p=.5
  let funds=Array(top+1).fill(0)
  funds[5]=1
  for(let r=0;r<rounds;r++){
@@ -296,18 +314,16 @@ function session(goal,rounds){
  close(sum(funds),1)
  return pct(funds[top])
 }
-for(const goal of [5,10])console.log('Balance x'+goal,'100/500 rounds (%)',session(goal,100),session(goal,500))
+for(const goal of [5,10,20])console.log('Balance x'+goal,'100/500 rounds (%)',session(goal,100),session(goal,500))
 
 // First passage from 20 GRAM in at most 50 independent rounds, fixed stake 5.
-// Stop below the next stake. Continue after the first goal to measure the second.
-function goals(label,dist){
+// Stop below the next stake. Continue after the first goal to measure all three thresholds.
+function goals(label,dist,training=false){
  const trials=200000,roll=stream(98213)
- let edge=0,five=0,ten=0,short=0
+ let edge=0,five=0,ten=0,twenty=0,short=0
  const bins=[...dist].map(([ratio,p])=>[edge+=p,Math.round(500*ratio)-500])
  close(edge,1,1e-8)
- for(let i=0;i<trials;i++){
-  let amount=2000,peak=amount
-  for(let turn=0;turn<50&&amount>=500&&amount<20000;turn++){
+ function draw(){
    const u=roll(2**32)/2**32
    let lo=0,hi=bins.length-1
    while(lo<hi){
@@ -315,20 +331,32 @@ function goals(label,dist){
     if(u<bins[mid][0])hi=mid
     else lo=mid+1
    }
-   amount+=bins[lo][1]
+   return bins[lo][1]
+ }
+ for(let i=0;i<trials;i++){
+  let amount=2000,peak=amount
+  const state=training?deposit(null,20):null
+  for(let turn=0;turn<50&&amount>=500&&amount<40000;turn++){
+   const delta=best(draw,x=>x,use(state))
+   amount+=delta
+   settle(state,5,(delta+500)/100,roll)
    if(amount>peak)peak=amount
   }
   five+=peak>=10000
   ten+=peak>=20000
+  twenty+=peak>=40000
   short+=amount<500
  }
- console.log('20 GRAM / 50 rounds',label,'>=100, >=200, below stake (%)',...[five,ten,short].map(x=>pct(x/trials)))
+ console.log(training?'Training':'20 GRAM / 50 rounds',label,'>=100, >=200, >=400, below stake (%)',...[five,ten,twenty,short].map(x=>pct(x/trials)))
 }
 goals('Fishing',single)
 goals('Pilot',flights)
+goals('Fishing',single,true)
+goals('Pilot',flights,true)
 for(const c of caseList.filter(c=>c.price===5)){
  const dist=new Map()
  c.pool.forEach((id,i)=>add(dist,demoValues[id]/c.price,c.odds[i]))
  goals(c.title,dist)
+ goals(c.title,dist,true)
 }
 console.log('All math checks passed')

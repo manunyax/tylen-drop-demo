@@ -323,12 +323,12 @@ function createFishingScene(canvas,onReady){
   return prev
  }
  function prize(age,kind,extra){
-  const royal=kind===7,label=royal?'×10':'+'+extra
+  const royal=kind===7||kind===9,label=kind===9?'×20':royal?'×10':'+'+extra
   const k=clamp((age-160)/490),pulse=Math.sin(k*Math.PI)
   const side=u*(.22+.032*pulse)
   c.save()
   c.translate(0,side*.44)
-  glow(c,0,0,side*1.04,side*.97,royal?'#33ecffde':'#ffb909db')
+  glow(c,0,0,side*1.04,side*.97,kind===7?'#33ecffde':'#ffb909db')
   c.save()
   c.rotate(age*.0017)
   for(let i=0;i<12;i++){
@@ -349,7 +349,10 @@ function createFishingScene(canvas,onReady){
    }
    c.fill()
   }
-  tile(kind,-side*(royal?.5:.61),-side*.47,side)
+  c.save()
+  if(kind===9)c.filter='sepia(1) saturate(4)'
+  tile(kind===9?7:kind,-side*(royal?.5:.61),-side*.47,side)
+  c.restore()
   if(age>225){
    c.translate(side*(royal?.23:.39),side*(royal?.41:.36-.13*k))
    c.scale(1+.25*pulse,1+.25*pulse)
@@ -366,7 +369,7 @@ function createFishingScene(canvas,onReady){
  }
  function haul(id,age,swing,extra){
   c.imageSmoothingQuality='high'
-  if(id===6||id===7)return prize(age,id,extra)
+  if(id===6||id===7||id===9)return prize(age,id,extra)
   if(id<3){
    // Suspend the fish by its lip. A live catch kicks and then settles.
    const kick=Math.sin(age*.031)*Math.exp(-age/700)

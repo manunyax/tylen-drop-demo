@@ -57,7 +57,9 @@ function defaultStake(){
 function formatChance(chance){return (100*chance).toFixed(2)+'%'}
 function upgradeChance(){
  const amount=upgradeStake(),id=selected[1]
- return withinOdds(amount,id)?gameMath.upgrade(amount,demoValues[id]):0
+ if(!withinOdds(amount,id))return 0
+ const base=gameMath.upgrade(amount,demoValues[id])
+ return hasComeback(account())?bonusRules.doubleChance(base):base
 }
 function oddsLabel(chance){
  return selected[1]!=null&&upgradeStake()&&!chance?'—':formatChance(chance)
@@ -142,7 +144,7 @@ function upgradeHint(){
  if(upgradeStake()&&selected[1]!=null&&!upgradeChance()){
   const price=demoValues[selected[1]]
   const [low,high]=gameMath.stakeRange(price)
-  return '<div class="note up-limit" role="status">Для шанса 5–75% выбери подарок за '+low+'–'+high+' GRAM</div>'
+  return '<div class="note up-limit" role="status">Для базового шанса 5–75% выбери подарок за '+low+'–'+high+' GRAM</div>'
  }
  if(upgradeStake()&&!upgradeChance()&&!nearestTarget())return '<div class="note">Нет целей с шансом 5–75%. Измени сумму или подарок.</div>'
  if(!upgradeChance())return note()
@@ -180,7 +182,7 @@ function upgrade(){
   upgradeDial()+'<div class="grid upgrade-picks">'+upgradePick(0)+upgradePick(1)+'</div>'+(showLimit?hint:'')+action+
   '<div class="row filters">'+btn('gifts',icon('gift')+'Подарки',byBalance?'':'on')+btn('balance',icon('wallet')+'Баланс',byBalance?'on':'')+'</div>'+
   (byBalance?amountControl():'')+
-  '<div class="row">'+[1.5,2,3,4,5,10].map(x=>btn('multi:'+x,'×'+x,mult===x?'on':'')).join('')+'</div>'+
+  '<div class="row up-multipliers">'+[1.5,2,3,4,5,10,20].map(x=>btn('multi:'+x,'×'+x,mult===x?'on':'')).join('')+'</div>'+
   (showLimit?'':hint)+
   '<div class="up-columns">'+upgradeColumn(false)+upgradeColumn(true)+'</div>'
 }
@@ -434,6 +436,7 @@ function runUpgrade(){
  const wallet=account(),index=wallet.kept.indexOf(selected[0])
  if(!chance||!gifts[target]?.upgradeTarget||(byBalance?stake>wallet.balance:index<0))return
  upgrading=true
+ useComeback(wallet)
  const roll=gameMath.uniform()
  // Turns start at twelve o'clock. The lit interval is centered at six.
  const start=(1-chance)/2

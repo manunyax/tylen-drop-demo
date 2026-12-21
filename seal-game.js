@@ -11,7 +11,7 @@ function createSealGame(wallet){
   [80,78,77,76,74,73,71,70,65,60],
   [70,68,66,63,50,48,46,44,42,41]
  ]
- const revision=r=>r?r.math??1:3
+ const revision=r=>r?r.math??1:4
  const chance=(level,index,version=3)=>version>=3?jumps[level][index]:levels[level].first-index*levels[level].drop
  // Build a single table in hundredths for the ice labels, cash-out and history.
  const routes=version=>levels.map((mode,level)=>{
@@ -19,19 +19,19 @@ function createSealGame(wallet){
   let survival=1
   for(let i=0;i<mode.length;i++){
    survival*=chance(level,i,version)/100
-   table.push(version===1?Math.round(100/survival):gameMath.cashout(survival))
+    table.push(version===2||version===3?Math.round(99/survival):gameMath.cashout(survival))
   }
   return table
  })
  // Saved rounds and history from the eight-floe route have no total field.
- const tables=[null,routes(1),routes(2),routes(3)],oldHard=tables[1][2].slice(0,9)
+ const tables=[null,routes(1),routes(2),routes(3),routes(4)],oldHard=tables[1][2].slice(0,9)
  const routeFor=(level,r)=>level===2&&r&&r.total===undefined?oldHard:tables[revision(r)][level]
  const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
  const times=x=>'×'+(x/100).toFixed(2).replace('.',',')
  const cents=n=>Math.round(n*100)/100
  const payout=(bet,level,steps,r)=>Math.round(Math.round(bet*100)*routeFor(level,r)[steps]/100)/100
  const validBet=n=>Number.isFinite(n)&&n>=1&&n<=2000&&n===cents(n)
- const validStep=r=>[1,2,3].includes(revision(r))&&Number.isInteger(r.level)&&!!levels[r.level]&&Number.isInteger(r.steps)&&r.steps>=0&&
+ const validStep=r=>[1,2,3,4].includes(revision(r))&&Number.isInteger(r.level)&&!!levels[r.level]&&Number.isInteger(r.steps)&&r.steps>=0&&
   (r.total===undefined||r.total===levels[r.level].length)&&r.steps<routeFor(r.level,r).length
  const current=()=>wallet.crossing
  const gem=()=>$('#fund svg').outerHTML
@@ -39,6 +39,7 @@ function createSealGame(wallet){
  let level=0,bet=5,ui,scene,stopLoop
  function validRound(r){
   return !!r&&validBet(r.bet)&&validStep(r)&&r.steps<routeFor(r.level,r).length-1&&
+   (r.paths===undefined||demo&&r.boosted===true&&[0,1,2].includes(r.paths)&&(r.paths>0||r.pending===false))&&
    (typeof r.pending==='boolean'||r.pending===null&&r.steps>0)
  }
  function validHistory(row){
@@ -173,7 +174,8 @@ function createSealGame(wallet){
  function paint(){
   const r=current(),result=ui.result,busy=!!ui.shot&&!ui.shot.done
   const steps=r?.steps??result?.steps??0,xs=routeFor(level,r||result),total=xs.length-1
-  const lost=result&&!result.won,next=steps+1,odds=chance(level,Math.min(steps,total-1),revision(r||result))
+  const lost=result&&!result.won,next=steps+1,base=chance(level,Math.min(steps,total-1),revision(r||result))
+  const odds=(r?r.paths===2:hasComeback(wallet))?fmt(100*bonusRules.doubleChance(base/100)):base
   const status=state(),lock=!!r||busy
   ui.root.dataset.phase=result?'gone':r?'playing':'ready'
   ui.root.dataset.result=result?(lost?'lost':'won'):''
@@ -222,10 +224,15 @@ function createSealGame(wallet){
    if(state()!=='start')return
    clearResult()
    wallet.balance=money(wallet.balance-bet)
-   r=wallet.crossing={math:3,bet,level,total:levels[level].length,steps:0,pending:null}
+   r=wallet.crossing={math:4,bet,level,total:levels[level].length,steps:0,pending:null,boosted:useComeback(wallet)}
+   if(r.boosted)r.paths=2
   }
   if(r.pending!==null)return
-  r.pending=gameMath.index(100)<chance(level,r.steps,revision(r))
+  const odds=chance(level,r.steps,revision(r))
+  let survived=0
+  for(let i=0;i<(r.paths??1);i++)if(gameMath.index(100)<odds)survived++
+  if(r.boosted)r.paths=survived
+  r.pending=survived>0
   saveAccount(demo)
   ui.shot={at:performance.now(),from:r.steps,safe:r.pending,done:false,landed:false}
   paint()
@@ -267,7 +274,7 @@ function createSealGame(wallet){
    <p>Число рядом со щитом показывает шанс, что следующая льдинка выдержит. С каждым прыжком растут риск и множитель.</p>
    <p>Нажми «Прыгнуть» или коснись следующей льдинки. Если лёд треснет, ставка и незабранный выигрыш сгорят.</p>
    <p>После удачного прыжка «Забрать» зачисляет сумму с учётом ставки. На последней льдинке она зачислится автоматически.</p>
-   <small>Шанс на щите относится к следующему прыжку. В новых раундах средний возврат при фиксированной точке остановки составляет около 99%.</small>
+   <small>Шанс на щите относится к следующему прыжку. Без усиления средний возврат при фиксированной точке остановки составляет около 100%. Камбэк в демо даёт два независимых пути. После обрыва одного пути второй действует до конца партии или первого неудачного прыжка.</small>
    ${btn('hop:close','Понятно','primary')}</div>`)
  }
  function action(v){

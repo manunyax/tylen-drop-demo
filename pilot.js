@@ -31,7 +31,7 @@ function createPilotGame(wallet){
    !Number.isInteger(s.speed)||!speeds[s.speed]||!Number.isFinite(s.offset)||s.offset<0)return false
   if(s.route)return validRoute(s.route)&&typeof s.floats==='boolean'&&typeof s.water==='boolean'
   return Number.isInteger(s.seed)&&s.seed>0&&s.seed<2147483647&&
-   [1,2,3,pilotFlight.version].includes(s.version??1)&&s.offset<=flightPlan(s.seed,s.version??1).end
+   [1,2,3,4,pilotFlight.version].includes(s.version??1)&&s.offset<=flightPlan(s.seed,s.version??1).end
  }
  function validHistory(row){
   if(row.tickets)return oldList(row.tickets)&&row.tickets.every(t=>t.out===0||oldX(t.out))&&
@@ -111,9 +111,13 @@ function createPilotGame(wallet){
   if(state()!=='bet'||round())return
   result=null
   ui.retryAfter=performance.now()+replayGuardMs
-  const seed=newSeed()
+  const boosted=useComeback(wallet)
+  const seed=bonusRules.best(newSeed,id=>{
+   const route=flightPlan(id)
+   return route.water?0:route.x
+  },boosted)
   wallet.balance=money(wallet.balance-bet)
-  wallet.pilot={anchor:now,offset:0,speed,bet,seed,version:pilotFlight.version}
+  wallet.pilot={anchor:now,offset:0,speed,bet,seed,version:pilotFlight.version,boosted}
   saveAccount(demo)
   resume()
  }
@@ -174,7 +178,7 @@ function createPilotGame(wallet){
    <p>Самолёт летит по инерции и постепенно снижается. Бонусы при контакте подбрасывают его вверх. Ракета сбивает высоту и делит текущий множитель пополам.</p>
    <p>На старте множитель равен ×1. Золотые монеты прибавляют 1, 2, 5 или 10. Кристаллы умножают на 2, 3, 4 или 5. Предел нового полёта — ×50. Предметы, пролетевшие мимо, не учитываются.</p>
    <p>Если колёса коснутся полосы, получишь ставку, умноженную на итоговый коэффициент. Если самолёт упадёт в море, ставка сгорит.</p>
-   <small>Средний возврат за полёт составляет около 99%. Полёт продолжается при переходе в другой раздел.</small>
+   <small>Без усиления средний возврат за полёт составляет около 100%. При камбэке в демо из двух маршрутов выбирается маршрут с большей выплатой. Полёт продолжается при переходе в другой раздел.</small>
    ${btn('air:close','Понятно','primary')}</div>`)
  }
  function limit(){

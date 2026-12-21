@@ -1,81 +1,82 @@
-// Standalone credits only. Never feed player state into a paid game's draw.
+// The comeback variant is explicitly marked and only available in demo play.
 const bonusRules=(()=>{
  const units=amount=>Math.round(amount*10000)
  const valid=n=>Number.isSafeInteger(n)&&n>0
- // Each deposit is accounted for once. Amounts in pending are ten-thousandths.
+ const rounds=5
+ const threshold=principal=>principal-Math.floor(principal/4)
+ const recovery=principal=>Math.min(principal,Math.max(units(20),Math.floor(principal/2)))
+ const goal=state=>state?.pending.length?recovery(state.pending[0])/10000:0
  function deposit(previous,amount){
   const principal=units(amount)
   if(!valid(principal))throw new RangeError('Invalid deposit')
-  return {
-   pending:[...(previous?.pending??[]),principal],
-   net:previous?.net??0,
-   series:previous?.series??[],
-   last:previous?.last??null
+  return {version:2,pending:[...(previous?.pending??[]),principal],net:previous?.net??0,
+   left:previous?.left??0,last:previous?.last??null}
+ }
+ // Reserve at launch, never on a rerender, a hit, a jump or a resumed flight.
+ function use(state){
+  if(!state?.left)return false
+  state.left--
+  return true
+ }
+ const doubleChance=p=>p*(2-p)
+ function best(draw,score,boosted){
+  const first=draw()
+  if(!boosted)return first
+  const second=draw()
+  return score(second)>score(first)?second:first
+ }
+ // Completed stakes minus returns, including kept prizes at their sale value.
+ // Consume each deposit once, including a miss or a complete loss.
+ function settle(state,cost,value,draw){
+  if(!state?.pending.length)return
+  const next=state.net+units(cost)-units(value)
+  if(!Number.isSafeInteger(next))return
+  state.net=next
+  while(state.pending.length){
+   const principal=state.pending[0]
+   if(state.last==='active'){
+    if(state.net<=principal-recovery(principal))state.last='recovered'
+    else if(state.net>=principal)state.last='empty'
+    else if(!state.left)state.last='finished'
+    else return
+   }else{
+    if(state.net<threshold(principal))return
+    if(state.net>=principal)state.last='empty'
+    else if(draw(5)<4){
+     state.last='active'
+     state.left=rounds
+     return
+    }else state.last='miss'
+   }
+   state.left=0
+   state.pending.shift()
+   state.net=state.pending.length?Math.max(0,state.net-principal):0
   }
  }
  function restore(state){
   if(!state||!Array.isArray(state.pending)||!state.pending.every(valid)||!Number.isSafeInteger(state.net))return
-  const {pending,net,last,series}=state
-  if(pending.length?net>=threshold(pending[0]):net!==0)return
-  if(!Array.isArray(series)||!series.every(s=>valid(s?.credit)&&s.credit>=10&&Array.isArray(s.opened)&&
-    s.opened.length<4&&s.opened.every(cell)&&new Set(s.opened).size===s.opened.length))return
-  if(last!==null&&(!last||!valid(last.at)||!valid(last.count)||!Number.isSafeInteger(last.wins)||
-   last.wins<0||last.wins>last.count||!Number.isSafeInteger(last.credit)||last.credit<0))return
-  return {pending,net,last,series}
- }
- // Trigger at 5% or less remaining, even when the last round skips over 5%.
- const threshold=principal=>principal-Math.floor(principal/20)
- // A win reserves four free awards. Only collecting them can change the wallet.
- // Cover losses up to 20 GRAM or half the deposit, whichever is larger.
- const limit=principal=>Math.max(units(20),Math.floor(principal/2))
- function settle(state,cost,value,draw,at){
-  if(!state?.pending.length)return 0
-  const delta=units(cost)-units(value)
-  if(!Number.isSafeInteger(delta))return 0
-  let net=state.net+delta,count=0,credit=0
-  const awards=[]
-  while(count<state.pending.length){
-   const principal=state.pending[count]
-   if(net<threshold(principal))break
-   const loss=Math.min(net,principal)
-   net-=loss
-   count++
-   if(draw(5)<4){
-    const award=Math.min(loss,limit(principal))
-    awards.push({credit:award,opened:[]})
-    credit+=award
-   }
+  const {pending,net,left,last}=state
+  if(!pending.length&&net!==0)return
+  if(state.version===2){
+   if(!Number.isInteger(left)||left<0||left>rounds||
+      ![null,'active','miss','finished','empty','recovered'].includes(last))return
+   if(last==='active'){
+    if(!pending.length||net>=pending[0]||net<=pending[0]-recovery(pending[0]))return
+   }else if(left||pending.length&&net>=threshold(pending[0]))return
+   return {state,credit:0}
   }
-  if(count){
-   state.pending.splice(0,count)
-   state.series.push(...awards)
-   state.last={at,count,wins:awards.length,credit}
+  // Old ice series already promised these demo credits. Pay the unclaimed
+  // remainder once while upgrading the same session, without a new draw for it.
+  if(state.version!==undefined||!Array.isArray(state.series))return
+  let credit=0
+  for(const s of state.series){
+   if(!valid(s?.credit)||!Array.isArray(s.opened)||s.opened.length>=4||
+    s.opened.some(n=>!Number.isInteger(n)||n<0||n>3)||new Set(s.opened).size!==s.opened.length)return
+   const paid=[0,1,3,6][s.opened.length]
+   credit+=s.credit-Math.floor(s.credit/10)*paid-Math.floor(s.credit%10*paid/10)
   }
-  state.net=state.pending.length?net:0
-  return credit/10000
- }
- // The order of ice tiles is cosmetic. Cumulative shares avoid rounding drift.
- const cell=n=>Number.isInteger(n)&&n>=0&&n<4
- function remainingUnits(series){
-  if(!series)return 0
-  const paid=[0,1,3,6,10][series.opened.length]
-  // Split before multiplying so large integer balances stay in the safe range.
-  return series.credit-Math.floor(series.credit/10)*paid-Math.floor(series.credit%10*paid/10)
- }
- const remaining=series=>remainingUnits(series)/10000
- function collect(state,choice){
-  const series=state?.series[0]
-  if(!series)return 0
-  const before=remainingUnits(series)
-  if(choice==='all'){
-   state.series.shift()
-   return before/10000
-  }
-  if(!cell(choice)||series.opened.includes(choice))return 0
-  series.opened.push(choice)
-  const after=remainingUnits(series)
-  if(!after)state.series.shift()
-  return (before-after)/10000
+  // An old deposit never opts someone into the new training rules.
+  return {state:null,credit:credit/10000}
  }
  // One welcome draw shared by the first free case and future promo activation.
  // On a miss the case falls back to the ordinary free pool.
@@ -90,5 +91,5 @@ const bonusRules=(()=>{
   if(used||!['TYLEN','DROP'].includes(code)||!Number.isInteger(ticket)||ticket<0||ticket>=10)return null
   return {used:true,amount:welcome(ticket)}
  }
- return Object.freeze({deposit,restore,settle,remaining,collect,welcome,welcomeAmounts,promo})
+ return Object.freeze({deposit,restore,settle,goal,use,best,doubleChance,welcome,welcomeAmounts,promo})
 })()

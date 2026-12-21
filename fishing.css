@@ -27,8 +27,9 @@
 .catch-art:is(.species-2,.species-5,.species-8)::before{background-position-x:100%}
 .catch-art:is(.species-3,.species-4,.species-5)::before{background-position-y:50%}
 .catch-art:is(.species-6,.species-7,.species-8)::before{background-position-y:100%}
+.catch-art.species-9::before{background-position:50% 100%;filter:sepia(1) saturate(4) drop-shadow(0 1px 2px #001035b5)}
 .lake-prizes{
- display:grid;grid-template-columns:repeat(8,1fr);align-items:end;max-width:min(100%,140cqh,570px);
+ display:grid;grid-template-columns:repeat(9,minmax(0,1fr));align-items:end;max-width:min(100%,140cqh,570px);
  margin:auto;color:#ecfbff;font-size:clamp(11px,min(3.55cqw,3.8cqh),17px);font-weight:750
 }
 .lake-prizes>span{display:grid;justify-items:center;gap:1cqh}

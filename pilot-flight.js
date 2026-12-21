@@ -2,7 +2,7 @@
 // A seed fixes the scenery, not the landing. Only overlap changes the flight.
 const pilotFlight=(()=>{
  const step=20,roll=1500,rate=.064,runway=166,gravity=23
- const version=4,courseCount=20000
+ const version=5,courseCount=20000
  const speeds=[.5,1,5,10]
  const clamp=x=>Math.max(0,Math.min(1,x))
  const position=t=>rate*(t<roll?t*t/(2*roll):t-roll/2)
@@ -30,7 +30,7 @@ const pilotFlight=(()=>{
     const height=12+shift+lane*45+rand()*7
     const r=rand()
     const symbol=revision>=4?
-     (r<.6883?'÷2':r<.85?'+1':r<.865?'+2':r<.885?'+5':r<.947?'+10':
+     (r<(revision===4?.6883:.6884)?'÷2':r<.85?'+1':r<.865?'+2':r<(revision===4?.885:.882)?'+5':r<.947?'+10':
       r<.958?'×2':r<.97?'×3':r<.982?'×4':'×5'):
      revision===3?
      (r<.508?'÷2':r<.84?'+1':r<.92?'+2':r<.93?'+5':r<.935?'+10':

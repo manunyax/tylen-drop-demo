@@ -1,6 +1,6 @@
 // The same rules apply to both wallets. No player or session data enters a draw.
 const gameMath=(()=>{
- const demoStart=5000,returnPercent=99,rtp=returnPercent/100
+ const demoStart=0,returnPercent=99,rtp=returnPercent/100
  const range=2**32,word=new Uint32Array(2)
  function index(n){
   if(!Number.isInteger(n)||n<1||n>range)throw new RangeError('Invalid draw size')

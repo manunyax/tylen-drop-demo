@@ -592,7 +592,8 @@ function selectWallet(enabled){
 }
 selectWallet(false)
 function loadMode(){
- try{return localStorage.getItem(demoKey())==='1'}catch{return false}
+ // A preference from another tab must not skip the amount prompt for a new wallet.
+ try{return !!sessionStorage.casePool1&&localStorage.getItem(demoKey())==='1'}catch{return false}
 }
 function setMode(enabled){
  menuPages.clear()
@@ -1726,9 +1727,55 @@ function showSettings(){
  popup('Настройки','<section class="preferences settings-list"><div class="demo-block">'+
   '<button data-act="demo" class="demo-toggle'+(demoMode?' on':'')+'" role="switch" aria-describedby="demo-help" aria-checked="'+demoMode+'">'+
   icon('games')+'<span>Демо</span><span class="switch" aria-hidden="true"></span></button>'+
-  '<p id="demo-help" class="settings-help">На старте 5 000 GRAM. Цены и шансы те же. Баланс и подарки хранятся отдельно.</p></div>'+
+  '<p id="demo-help" class="settings-help">При включении выбери сумму для игры. Демобаланс и подарки хранятся отдельно.</p></div>'+
   '<div class="effects">'+motionPref.render()+(mobileHaptics()?vibration.render():'')+
   btn('support',icon('support')+'Задать вопрос','with-arrow')+'</div></section>')
+}
+function showDemoFunding(){
+ popup('Демобаланс',`<form class="upgrade-money demo-funding" novalidate>
+  <p>Сейчас на счёте <b>${formatBalance(demoAccount.balance)} GRAM</b></p>
+  <label for="demo-amount">Сколько зачислить?</label>
+  <div class="demo-field">
+   <input id="demo-amount" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"
+    placeholder="0" required aria-describedby="demo-preview">
+   <span>GRAM ${gramIcon}</span>
+  </div>
+  <small id="demo-preview" role="status"></small>
+  <button type="submit" class="primary" disabled>Зачислить и включить</button>
+  ${demoAccount.balance||demoAccount.kept.length?'<button type="button" class="demo-resume">Включить без пополнения</button>':''}
+  <button type="button" data-act="settings" class="demo-cancel">Отмена</button>
+ </form>`)
+ const form=dialog.querySelector('.demo-funding'),input=form.querySelector('input')
+ const preview=form.querySelector('small'),submit=form.querySelector('[type=submit]')
+ function validate(){
+  const raw=input.value.trim().replace(',','.')
+  const amount=Number(raw)
+  const total=money(demoAccount.balance+amount)
+  let error=''
+  if(raw&&(!/^(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(raw)||!(amount>0)))error='Введи сумму больше нуля, до трёх знаков после запятой'
+  else if(raw&&!Number.isSafeInteger(Math.round(total*10000)))error='Сумма слишком большая'
+  submit.disabled=!raw||!!error
+  input.setAttribute('aria-invalid',String(!!error))
+  preview.textContent=error||(raw?'После зачисления — '+formatBalance(total)+' GRAM':'Виртуальные средства без вывода')
+  return submit.disabled?null:total
+ }
+ function enable(total){
+  if(demoMode||!dialog.open||dialog.classList.contains('closing')||!form.isConnected)return
+  demoAccount.balance=total
+  saveAccount(true)
+  setMode(true)
+  dismissModal(dialog)
+ }
+ input.oninput=validate
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const total=validate()
+  if(total!==null)enable(total)
+ }
+ const resume=form.querySelector('.demo-resume')
+ if(resume)resume.onclick=()=>enable(demoAccount.balance)
+ validate()
+ input.focus({preventScroll:true})
 }
 // Frontend preview only. Keep drafts in memory for the current page.
 let supportDraft=null
@@ -1843,7 +1890,7 @@ document.addEventListener('click',e=>{
  case 'settings':return showSettings()
  case 'support':return showSupport()
  case 'terms':case 'privacy':return showPolicy(a)
- case 'demo':return setMode(!demoMode)
+ case 'demo':return demoMode?setMode(false):showDemoFunding()
  case 'channel':return openChannel()
  case 'history':return showHistory()
  case 'historyTab':return switchHistory(i)

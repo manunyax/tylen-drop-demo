@@ -6,7 +6,7 @@ const math=Function(read('game-math.js')+'\nreturn gameMath')()
 const close=(a,b,tol=1e-10)=>assert(Math.abs(a-b)<tol,a+' vs '+b)
 const pct=n=>Number((n*100).toFixed(5))
 const sum=a=>a.reduce((x,y)=>x+y,0)
-assert.equal(math.demoStart,5000)
+assert.equal(math.demoStart,0)
 assert.equal(math.rtp,.99)
 for(const name of ['TYLEN','DROP']){
  const attempts=Array.from({length:5},(_,i)=>math.promo(name,false,i))

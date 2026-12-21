@@ -2,19 +2,21 @@
 // A seed fixes the scenery, not the landing. Only overlap changes the flight.
 const pilotFlight=(()=>{
  const step=20,roll=1500,rate=.064,runway=166,gravity=23
- const version=2
+ const version=3,courseCount=20000
  const speeds=[.5,1,5,10]
  const clamp=x=>Math.max(0,Math.min(1,x))
  const position=t=>rate*(t<roll?t*t/(2*roll):t-roll/2)
  const elapsed=(s,now)=>s.offset+Math.max(0,now-s.anchor)*speeds[s.speed]
  const finishAt=s=>s.anchor+Math.ceil((plan(s.seed,s.version??1).end-s.offset)/speeds[s.speed])
- const newSeed=()=>1+Math.floor(Math.random()*2147483646)
- function change(x,symbol){
+ const courseSeed=i=>1+((i+1)*104729)%2147483646
+ const newSeed=()=>courseSeed(gameMath.index(courseCount))
+ function change(x,symbol,revision=version){
   if(symbol==='÷2')return Math.max(1,Math.round(x/2))
   const n=Number(symbol.slice(1))
-  return Math.min(25000,symbol[0]==='+'?x+100*n:x*n)
+  return Math.min(revision<3?25000:5000,symbol[0]==='+'?x+100*n:x*n)
  }
- function field(seed,legacy=false){
+ function field(seed,revision){
+  const legacy=revision===1
   // Generate the whole sky before the first physics step. The object generator
   // has no access to the current or future position of the aircraft.
   const rand=()=>((seed=seed*48271%2147483647)-1)/2147483646
@@ -27,7 +29,10 @@ const pilotFlight=(()=>{
     if(rand()>.47)continue
     const height=12+shift+lane*45+rand()*7
     const r=rand()
-    const symbol=r<.53?'÷2':r<.77?'+1':r<.87?'+2':r<.9?'+5':r<.91?'+10':
+    const symbol=revision>=3?
+     (r<.508?'÷2':r<.84?'+1':r<.92?'+2':r<.93?'+5':r<.935?'+10':
+      r<.985?'×2':r<.994?'×3':r<.998?'×4':'×5'):
+     r<.53?'÷2':r<.77?'+1':r<.87?'+2':r<.9?'+5':r<.91?'+10':
      r<.97?'×2':r<.988?'×3':r<.996?'×4':'×5'
     objects.push({meters:meters+rand()*6,height,symbol})
    }
@@ -44,9 +49,9 @@ const pilotFlight=(()=>{
    }
    objects.sort((a,b)=>a.meters-b.meters)
   }
-  return {islands,objects,launch,legacy}
+  return {islands,objects,launch,legacy,revision}
  }
- function simulate({islands,objects,launch,legacy=false}){
+ function simulate({islands,objects,launch,legacy,revision}){
   const frames=[],hits=[]
   const dt=step/1000
   let height=0,vy=0,impulse=0,pitch=0,x=100,cursor=0,t=0
@@ -79,7 +84,7 @@ const pilotFlight=(()=>{
      const dy=item.height-height
      if((dx/(rocket?26:23))**2+(dy/(rocket?13:15))**2>1)continue
      item.at=t
-     x=change(x,item.symbol)
+     x=change(x,item.symbol,revision)
      hits.push({at:t,meters:item.meters,height:item.height,symbol:item.symbol,x})
      // Change vertical momentum only AFTER a collision. Uncollected objects
      // keep moving past the plane, including during a climb or a dive.
@@ -108,7 +113,7 @@ const pilotFlight=(()=>{
  }
  let cached
  function plan(seed,revision=version){
-  if(cached?.seed!==seed||cached.version!==revision)cached={seed,version:revision,...simulate(field(seed,revision===1))}
+  if(cached?.seed!==seed||cached.version!==revision)cached={seed,version:revision,...simulate(field(seed,revision))}
   return cached
  }
  function sample(plan,ms){
@@ -123,5 +128,5 @@ const pilotFlight=(()=>{
   const i=Math.floor(t/step),a=frames[i],b=frames[i+1],f=t/step-i
   return {t,meters:position(t),x:a.x,height:a.height+(b.height-a.height)*f,pitch:a.pitch+(b.pitch-a.pitch)*f}
  }
- return {speeds,plan,sample,newSeed,elapsed,finishAt,change,version}
+ return {speeds,plan,sample,courseCount,courseSeed,newSeed,elapsed,finishAt,change,version}
 })()

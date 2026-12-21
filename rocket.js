@@ -16,7 +16,9 @@ function orbitDigits(node,text){
 }
 // Local, single-tab crash demo. Multipliers are integer hundredths; animation
 // frames are never used as the clock for accepting bets or settling a flight.
-const rocketGame=(()=>{
+function createRocketGame(wallet){
+ const demo=wallet===demoAccount
+ const funded=()=>demo||wallet.funded
  const pause=1500, scale=7600, minBet=1, maxBet=2000
  const cents=n=>Math.round(n*100)/100
  const numbers=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2})
@@ -43,30 +45,30 @@ const rocketGame=(()=>{
   return !!s&&Number.isSafeInteger(s.start)&&s.start<=Date.now()+60000&&validX(s.stop)&&
    validTicket(s.ticket)&&(s.next===undefined||validTicket(s.next))
  }
- const current=()=>demoAccount.flight
+ const current=()=>wallet.flight
  const open=t=>t?.out===null
- // Settle demo flights in the background even when the regular wallet is shown.
+ // Settle hidden flights only in the wallet that launched them.
  const running=()=>open(current()?.ticket)
- const pending=()=>demoMode&&running()
+ const pending=()=>demoMode===demo&&running()
  let scene,ui,stopLoop,wake,result=null
  let bet=5,target=200,automatic=false
  // A flight only exists once the player has pressed Launch.
  function launch(now){
   const ticket={bet,auto:automatic?target:0,practice:false,out:null}
-  const stop=Math.min(10000,Math.floor(100/(1-Math.random())))
-  demoAccount.balance=money(demoAccount.balance-bet)
+  const stop=gameMath.crash()
+  wallet.balance=money(wallet.balance-bet)
   result=null
-  demoAccount.flight={start:now,stop,ticket}
+  wallet.flight={start:now,stop,ticket}
   persist()
   schedule()
  }
  const autoWins=s=>s.ticket.auto>0&&s.ticket.auto<s.stop
  const endTime=s=>s.start+duration(autoWins(s)?s.ticket.auto:s.stop)
  function persist(){
-  saveAccount(true)
+  saveAccount(demo)
   const badge=$('[data-act="rocket"] .home-label small')
-  if(badge&&!pending())badge.remove()
-  if(tab===4&&demoMode&&$('#profile-stats'))$('#profile-stats').innerHTML=profileStats()
+  if(badge&&demoMode===demo&&!pending())badge.remove()
+  if(tab===4&&demoMode===demo&&$('#profile-stats'))$('#profile-stats').innerHTML=profileStats()
  }
  function settle(out,at){
   const s=current()
@@ -77,12 +79,12 @@ const rocketGame=(()=>{
   const payout=amount(t.bet,out)
   // A training flight saved before the update must never credit the demo wallet.
   if(!t.practice){
-   demoAccount.balance=money(demoAccount.balance+payout)
-   saveHistory({style:'rocket',at,cost:t.bet,out,payout,ids:[]},true)
+   wallet.balance=money(wallet.balance+payout)
+   saveHistory({style:'rocket',at,cost:t.bet,out,payout,ids:[]},demo)
   }
   result={...s,at}
-  delete demoAccount.flight
-  if(ui&&demoMode&&!document.hidden)haptic(true)
+  delete wallet.flight
+  if(ui&&demoMode===demo&&!document.hidden)haptic(true)
   persist()
  }
  function advance(now){
@@ -102,11 +104,11 @@ const rocketGame=(()=>{
   const now=Date.now()
   // Retire old spectator sessions and return unlaunched, prepaid tickets once.
   if('next' in s||'log' in s||!running()){
-   const refund=t=>{if(open(t)&&!t.practice)demoAccount.balance=money(demoAccount.balance+t.bet)}
+   const refund=t=>{if(open(t)&&!t.practice)wallet.balance=money(wallet.balance+t.bet)}
    refund(s.next)
    if(s.start>now)refund(s.ticket)
-   if(!running()||s.start>now)delete demoAccount.flight
-   else demoAccount.flight={start:s.start,stop:s.stop,ticket:s.ticket}
+   if(!running()||s.start>now)delete wallet.flight
+   else wallet.flight={start:s.start,stop:s.stop,ticket:s.ticket}
    persist()
   }
   advance(now)
@@ -200,7 +202,7 @@ const rocketGame=(()=>{
    sky:$('.orbit-sky'),payout:$('.orbit-payout'),value:$('#flight-amount'),note:$('.launch-note span'),mode:$('.launch-mode'),status:$('.launch-status'),
    fields:[...root.querySelectorAll('.ice-stakes :is(input,button),.launch-auto :is(input,button)')]}
   advance(Date.now())
-  const ticket=demoMode&&current()?.ticket
+  const ticket=current()?.ticket
   if(ticket){
    bet=limit(ticket.bet);automatic=!!ticket.auto;target=ticket.auto||200
    ui.bet.value=bet;ui.target.value=times(target).slice(1)
@@ -227,14 +229,14 @@ const rocketGame=(()=>{
   bindToggle(ui.toggle)
   scene=createRocketScene(root.querySelector('canvas'))
   refresh()
-  stopLoop=startSceneLoop(draw,()=>demoMode&&(running()||result))
+  stopLoop=startSceneLoop(draw,()=>running()||result)
  }
  function draw(stamp){
   const now=Date.now()
   advance(now)
   paint(now)
-  const s=demoMode&&(current()||result)
-  scene.draw(stamp,ui.root.dataset.phase,s?now-s.start:0,demoMode&&result?now-result.at:0,reduced.matches)
+  const s=current()||result
+  scene.draw(stamp,ui.root.dataset.phase,s?now-s.start:0,result?now-result.at:0,reduced.matches)
  }
  function refresh(){
   const now=Date.now()
@@ -243,20 +245,19 @@ const rocketGame=(()=>{
  }
  function actionState(){
   if(pending())return 'take'
-  if(account().balance<minBet)return demoMode?'cases':'fund'
-  if(!demoMode)return demoAccount.balance>=minBet?'demo':'fund'
+  if(!funded()||wallet.balance<minBet)return demo?'cases':'fund'
   if(!validBet(bet))return 'amount'
-  if(bet>demoAccount.balance)return 'short'
+  if(bet>wallet.balance)return 'short'
   if(automatic&&!validTarget(target))return 'target'
   return 'bet'
  }
  function paint(now){
-  const s=demoMode&&current(),end=demoMode&&result,t=s?.ticket||end?.ticket
+  const s=current(),end=result,t=s?.ticket||end?.ticket
   const state=actionState(),locked=state==='take'
   const p=locked?'flying':end?'gone':'ready'
   const x=s?Math.min(s.stop-1,nowX(s,now)):end?t.out||end.stop:100
   const guard=!!end&&performance.now()<ui.retryAfter
-  const key=[s?.start,end?.at,p,state,bet,automatic,target,guard,account().balance].join('/')
+  const key=[s?.start,end?.at,p,state,bet,automatic,target,guard,wallet.balance].join('/')
   if(ui.key!==key){
    ui.key=key
    ui.root.dataset.phase=p
@@ -272,7 +273,7 @@ const rocketGame=(()=>{
     ui.receipt.querySelector('span').textContent=t.out?'+'+fmt(amount(t.bet,t.out)):'−'+fmt(t.bet)
    }
    ui.fields.forEach(el=>el.disabled=locked)
-   ui.root.querySelector('[data-act="flight:max"]').disabled=locked||!demoMode||demoAccount.balance<minBet
+   ui.root.querySelector('[data-act="flight:max"]').disabled=locked||!funded()||wallet.balance<minBet
    ui.bet.classList.toggle('ice-long',ui.bet.value.length>5)
    ui.bet.setAttribute('aria-invalid',['amount','short'].includes(state))
    ui.toggle.setAttribute('aria-checked',automatic)
@@ -282,13 +283,13 @@ const rocketGame=(()=>{
     b.setAttribute('aria-pressed',automatic&&+b.dataset.act.split(':')[1]===target)
    }
    const training=locked&&t.practice
-   $('#launch-balance').textContent=training?'Тренировка':'Доступно '+formatBalance(account().balance)+' GRAM'
+   $('#launch-balance').textContent=training?'Тренировка':'Доступно '+formatBalance(wallet.balance)+' GRAM'
    ui.status.textContent=automatic?'Автовывод включён':'Автовывод выключен'
-   const labels={bet:'Запустить',take:'Забрать',fund:'Пополнить баланс',cases:'Перейти к кейсам',demo:'Включить демо',amount:'Ставка от 1 до 2000 GRAM',target:'Укажи от ×1,01 до ×99,99',short:'Недостаточно GRAM'}
+   const labels={bet:'Запустить',take:'Забрать',fund:'Пополнить баланс',cases:'Перейти к кейсам',amount:'Ставка от 1 до 2000 GRAM',target:'Укажи от ×1,01 до ×99,99',short:'Недостаточно GRAM'}
    ui.button.disabled=guard||['amount','target','short'].includes(state)
    ui.button.textContent=labels[state]
    if(state==='bet')ui.button.insertAdjacentHTML('beforeend','<span>'+fmt(bet)+' GRAM'+$('#fund svg').outerHTML+'</span>')
-   const mode=training?'Тренировка · Без списаний':state==='fund'?'':state==='cases'?'Демо · Продай подарок из кейса для ставки':'Демо · Тестовые коэффициенты'
+   const mode=training?'Тренировка · Без списаний':state==='fund'?'':state==='cases'?'Демо · Продай подарок из кейса для ставки':demo?'Демо · Без реальных операций':''
    ui.mode.textContent=locked&&t.auto?mode:''
    ui.note.textContent=locked?(t.practice?'Тренировка · ':'')+(t.auto?'Автовывод при '+times(t.auto):'Забери до конца полёта'):mode
   }
@@ -306,7 +307,6 @@ const rocketGame=(()=>{
   if(pressed!==s||before!==state||ui.button.disabled)return refresh()
   if(state==='fund')return openTopUp()
   if(state==='cases')return go(1)
-  if(state==='demo'){setMode(true);return refresh()}
   ui.retryAfter=performance.now()+replayGuardMs
   if(state==='take')settle(Math.min(s.stop-1,nowX(s,now)),now)
   else if(state==='bet')launch(now)
@@ -318,7 +318,7 @@ const rocketGame=(()=>{
    <p>Внизу поля видно, сколько GRAM можно забрать с учётом ставки. Нажми «Забрать» до того, как ракета улетит. Например, при ставке 5 GRAM и ×2,00 получишь 10 GRAM.</p>
    <p>Для автовывода выбери ×2, ×5, ×10 или введи свой множитель. Если ракета улетит раньше или точно на выбранном множителе, ставка сгорит.</p>
    <p>При выходе начатый полёт продолжится. Новый полёт начнётся только по нажатию «Запустить».</p>
-   <small>Ставки списываются с демобаланса. Реальных платежей нет.</small>
+   <small>Шанс автовывода при ×2 составляет 49,5%, при ×5 — 19,8%, при ×10 — 9,9%.</small>
    ${btn('flight:close','Понятно','primary')}</div>`)
  }
  function action(v){
@@ -335,11 +335,11 @@ const rocketGame=(()=>{
   if(['half','add1','add5','max'].includes(v)){
    if(v==='half')bet=limit(bet/2)
    if(v==='add1'||v==='add5')bet=limit(bet+(v==='add1'?1:5))
-   if(v==='max'&&demoAccount.balance>=minBet)bet=limit(Math.floor(demoAccount.balance*100+.00001)/100)
+   if(v==='max'&&wallet.balance>=minBet)bet=limit(Math.floor(wallet.balance*100+.00001)/100)
    ui.bet.value=bet
   }
   refresh()
  }
  function balanceChanged(){if(ui)paint(Date.now())}
  return {view,mount,unmount,resume,action,pending,validState,history,validHistory,balanceChanged}
-})()
+}

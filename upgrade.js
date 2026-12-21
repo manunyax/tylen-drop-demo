@@ -1,4 +1,4 @@
-// Demo only. A source is an inventory object, never just a model ID.
+// A source is an inventory object in the active wallet, never just a model ID.
 let upgradeAmount=0, upgrading=false, targetKind='collections'
 const descending={source:false,target:false}
 function upgradeStake(){
@@ -15,8 +15,9 @@ function activeTargets(){
 }
 // Test in hundredths of GRAM so both endpoints are inclusive without clamping the odds.
 function withinOdds(stake,id){
- const cents=Math.round(stake*100),price=demoValues[id]
- return gifts[id]?.upgradeTarget&&cents>=5*price&&cents<=75*price
+ if(!gifts[id]?.upgradeTarget)return false
+ const [low,high]=gameMath.stakeRange(demoValues[id])
+ return stake>0&&stake>=low&&stake<=high
 }
 function upgradeTargets(){
  const stake=upgradeStake(),ids=activeTargets()
@@ -56,7 +57,7 @@ function defaultStake(){
 function formatChance(chance){return (100*chance).toFixed(2)+'%'}
 function upgradeChance(){
  const amount=upgradeStake(),id=selected[1]
- return withinOdds(amount,id)?amount/demoValues[id]:0
+ return withinOdds(amount,id)?gameMath.upgrade(amount,demoValues[id]):0
 }
 function oddsLabel(chance){
  return selected[1]!=null&&upgradeStake()&&!chance?'—':formatChance(chance)
@@ -68,12 +69,12 @@ function upgradeDial(){
   '<div class="upgrade-pointer"></div><strong role="status">'+oddsLabel(chance)+'</strong></div></div>'
 }
 function upgradeLimit(){
- return Math.min(availableStake(),Math.max(maxModelPrice,demoValues[collectionIds.at(-1)])*.75)
+ return Math.min(availableStake(),gameMath.stakeRange(Math.max(maxModelPrice,demoValues[collectionIds.at(-1)]))[1])
 }
 function amountControl(){
  const target=selected[1]!=null?demoValues[selected[1]]:0
- const max=target?Math.min(availableStake(),target*.75):upgradeLimit()
- const min=target?money(target*.05):0
+ const max=target?Math.min(availableStake(),gameMath.stakeRange(target)[1]):upgradeLimit()
+ const min=target?gameMath.stakeRange(target)[0]:0
  const empty=max<min||!max
  const fill=max>min?100*(upgradeAmount-min)/(max-min):0
  return '<div class="up-amount"><div><span>Сумма</span><output for="stake-range">'+upgradeAmount+' GRAM</output></div>'+
@@ -137,10 +138,10 @@ function switchCatalog(kind){
  main.querySelector('.up-hint').innerHTML=upgradeHint()
 }
 function upgradeHint(){
- if(byBalance&&selected[1]!=null&&!upgradeAmount)return '<div class="note up-limit" role="status">Для этой цели нужно от '+money(demoValues[selected[1]]*.05)+' GRAM</div>'
+ if(byBalance&&selected[1]!=null&&!upgradeAmount)return '<div class="note up-limit" role="status">Для этой цели нужно от '+gameMath.stakeRange(demoValues[selected[1]])[0]+' GRAM</div>'
  if(upgradeStake()&&selected[1]!=null&&!upgradeChance()){
   const price=demoValues[selected[1]]
-  const low=Math.ceil(price*.05),high=Math.floor(price*.75)
+  const [low,high]=gameMath.stakeRange(price)
   return '<div class="note up-limit" role="status">Для шанса 5–75% выбери подарок за '+low+'–'+high+' GRAM</div>'
  }
  if(upgradeStake()&&!upgradeChance()&&!nearestTarget())return '<div class="note">Нет целей с шансом 5–75%. Измени сумму или подарок.</div>'
@@ -172,7 +173,7 @@ function upgrade(){
  const ready=upgradeChance()>0
  const hint='<div class="up-hint">'+upgradeHint()+'</div>'
  const showLimit=selected[1]!=null&&!ready&&(byBalance||upgradeStake()>0)
- const funded=demoMode&&(!byBalance||account().balance>=upgradeAmount)
+ const funded=!needsTopUp()&&(!byBalance||account().balance>=upgradeAmount)
  const action=!funded?btn('fund',icon('wallet')+'Пополнить баланс','primary up-fund'):
   '<button class="primary" data-act="upgrade"'+(ready?'':' disabled')+'>Улучшить</button>'
  return '<div class="up-head"><button data-act="fast" aria-label="Быстрый режим" title="Быстрый режим" aria-pressed="'+fast+'" class="'+(fast?'on':'')+'">'+icon('bolt')+'</button><h1 class="section-title">АПГРЕЙД</h1></div>'+
@@ -378,7 +379,7 @@ function showStakeForm(){
    return
   }
   if(selected[1]!=null&&!mult&&!withinOdds(amount,selected[1])){
-   const low=money(demoValues[selected[1]]*.05),high=money(Math.min(available,demoValues[selected[1]]*.75))
+   const [low,limit]=gameMath.stakeRange(demoValues[selected[1]]),high=Math.min(available,limit)
    form.querySelector('small').textContent=available<low?'Для этой цели нужно от '+low+' GRAM':'Для этой цели выбери от '+low+' до '+formatBalance(high)+' GRAM'
    return
   }
@@ -428,12 +429,12 @@ function setUpgradeMultiplier(x){
  refreshUpgrade(1)
 }
 function runUpgrade(){
- if(upgrading||tab!==2||dialog.open||!demoMode)return
+ if(upgrading||tab!==2||dialog.open||needsTopUp())return
  const chance=upgradeChance(),stake=upgradeStake(),target=selected[1]
  const wallet=account(),index=wallet.kept.indexOf(selected[0])
  if(!chance||!gifts[target]?.upgradeTarget||(byBalance?stake>wallet.balance:index<0))return
  upgrading=true
- const roll=crypto.getRandomValues(new Uint32Array(1))[0]/4294967296
+ const roll=gameMath.uniform()
  // Turns start at twelve o'clock. The lit interval is centered at six.
  const start=(1-chance)/2
  const won=roll>=start&&roll<start+chance

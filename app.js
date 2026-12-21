@@ -521,6 +521,7 @@ applyReplacements(priorCatalog,'retired')
 registerCases(priorCatalog.slice(preRefreshCount))
 applyReplacements(giftCatalog.slice(0,legacyCount),'refresh')
 registerCases(giftCatalog.slice(legacyCount))
+for(const c of caseList)c.odds=gameMath.caseOdds(c.price,c.pool.map(id=>demoValues[id]))
 // Stable IDs are separate from case slots and from the four legacy demo gifts.
 const collectionIds=collectionFloors.map(([id,group,floor,poster])=>{
  gifts[id]={group,model:'',collection:true,poster:poster+'?v=original81',upgradeTarget:true}
@@ -559,24 +560,44 @@ function contents(c){
  })
  return '<div class="gift-grid">'+sorted.map(id=>{
   const g=gifts[id]
-  if(g.empty)return '<div class="empty-gift pool-item special-drop">'+art(id)+'<strong>Ничего</strong></div>'
-  if(isCash(id))return '<div class="empty-gift pool-item special-drop">'+art(id)+'<strong>'+demoValues[id]+' GRAM</strong><small>На баланс</small></div>'
-  return '<div class="empty-gift pool-item">'+art(id)+giftLabel(g)+'<b>'+demoValues[id]+' GRAM</b></div>'
+  const chance=100*c.odds[c.pool.indexOf(id)]
+  const odds='<small>'+(chance<.001?'&lt;0,001':Number(chance.toFixed(3)).toLocaleString("ru-RU"))+'%</small>'
+  if(g.empty)return '<div class="empty-gift pool-item special-drop">'+art(id)+'<strong>Ничего</strong>'+odds+'</div>'
+  if(isCash(id))return '<div class="empty-gift pool-item special-drop">'+art(id)+'<strong>'+demoValues[id]+' GRAM</strong><small>На баланс</small>'+odds+'</div>'
+  return '<div class="empty-gift pool-item">'+art(id)+giftLabel(g)+'<b>'+demoValues[id]+' GRAM</b>'+odds+'</div>'
  }).join('')+'</div>'
 }
 // Only the demo inventory is stored on the device. Never seed the regular
 // balance or inventory from demo winnings, including older casePool1 sessions.
 const regularAccount={balance:0,funded:false,kept:[],history:[]}
-const demoAccount={balance:0,kept:[]}
+const demoAccount={balance:gameMath.demoStart,kept:[]}
 const demoKey=()=> 'tylen.demo.v1.'+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'guest')
 let demoMode=false
+// Each wallet owns its timers and unfinished rounds, including while hidden.
+function gamesFor(wallet){
+ return {
+  minesGame:createMinesGame(wallet),
+  rocketGame:createRocketGame(wallet),
+  pilotGame:createPilotGame(wallet),
+  sealGame:createSealGame(wallet),
+  blackjackGame:createBlackjackGame(wallet),
+  fishingGame:createFishingGame(wallet)
+ }
+}
+const practiceGames=gamesFor(demoAccount),regularGames=gamesFor(regularAccount)
+let minesGame,rocketGame,pilotGame,sealGame,blackjackGame,fishingGame
+function selectWallet(enabled){
+ ({minesGame,rocketGame,pilotGame,sealGame,blackjackGame,fishingGame}=enabled?practiceGames:regularGames)
+ demoMode=enabled
+}
+selectWallet(false)
 function loadMode(){
  try{return localStorage.getItem(demoKey())==='1'}catch{return false}
 }
 function setMode(enabled){
  menuPages.clear()
  menuStamp=null
- demoMode=enabled
+ selectWallet(enabled)
  selected=[null,null]
  upgradeAmount=0
  favorite=reverse=byBalance=false
@@ -593,7 +614,7 @@ function setMode(enabled){
 }
 function account(){return demoMode?demoAccount:regularAccount}
 function needsTopUp(total=0){
- if(demoMode)return false
+ if(demoMode)return demoAccount.balance<total
  const {balance,funded}=regularAccount
  return !funded||balance<total
 }
@@ -699,7 +720,7 @@ function saveAccount(saveDemo=demoMode,shownBalance){
  if(saveDemo){
   try{sessionStorage.casePool1=JSON.stringify(demoAccount)}catch{}
  }
- updateBalance(shownBalance)
+ if(saveDemo===demoMode)updateBalance(shownBalance)
 }
 // Blackjack reveals a payout only after the deal. The wallet follows the header.
 let displayedBalance=0
@@ -712,8 +733,8 @@ function updateBalance(shownBalance=account().balance){
  const fund=$('#fund')
  const digits=formatBalance(shownBalance).replace(/\s/g,'')
  const amount=digits+' GRAM'
- // A compounded fishing bonus can outgrow the compact demo wallet.
- const compact=demoMode&&shownBalance>=1000&&digits.length>8
+ // A large prize can outgrow the header in either wallet.
+ const compact=shownBalance>=1000&&digits.length>8
  fund.lastChild.textContent=compact?compactBalance(shownBalance,3)+' GRAM':amount
  if(compact)fund.title=amount
  else fund.removeAttribute('title')
@@ -723,6 +744,7 @@ function updateBalance(shownBalance=account().balance){
  if(tab===walletPage)updateWalletBalance()
  if(changed){
   game?.balanceChanged?.()
+  if(tab===1&&currentCase!==null&&!isDaily()&&!rolling&&prize===null&&main.querySelector('.spin-btn'))spinReady()
   if(tab===2&&byBalance&&!upgrading)refreshUpgradeBalance()
  }
  blackjackGame.refresh()
@@ -909,7 +931,13 @@ function spinReady(){
  const total=openingPrice()
  const spinButton=$('.spin-btn')
  const locked=needsTopUp(total)
- spinButton.dataset.act=locked?'fund':'spin'
+ spinButton.dataset.act=locked&&!demoMode?'fund':'spin'
+ if(locked&&demoMode){
+  spinButton.disabled=true
+  spinButton.textContent='Недостаточно GRAM'
+  spinButton.setAttribute('aria-label','Недостаточно GRAM для открытия за '+total+' GRAM')
+  return
+ }
  spinButton.setAttribute('aria-label',locked?'Пополнить баланс':'Открыть за '+total+' GRAM')
  spinButton.innerHTML=locked?'Пополнить баланс':'<span class="spin-total">'+gramIcon+total+' GRAM</span>'
 }
@@ -931,7 +959,8 @@ function spin(){
  let remaining=quantity
  document.querySelectorAll('#reels .strip').forEach((strip,n)=>{
   const last=quick?10:28
-  const ids=Array.from({length:last+middleSlot+1},(_,i)=>reelStart[n][i]??pool[Math.floor(Math.random()*pool.length)])
+  const winner=pool[gameMath.pick(caseList[currentCase].odds)]
+  const ids=Array.from({length:last+middleSlot+1},(_,i)=>i===last?winner:reelStart[n][i]??pool[Math.floor(Math.random()*pool.length)])
   for(let j=reelSlots;j<ids.length;j++){
    if(j===last)continue
    while(ids[j]===ids[j-1]||(j===last-1&&ids[j]===ids[last]))ids[j]=pool[(pool.indexOf(ids[j])+1)%pool.length]
@@ -1015,7 +1044,7 @@ function commitOpening(batch,ids){
  if(isDaily()){
   dailyUntil=Date.now()+dailyPeriod
   saveDaily()
- }else if(!demoMode){
+ }else{
   wallet.balance=money(wallet.balance-openingPrice())
  }
  // Retain exact object references, including when several slots have the
@@ -1404,12 +1433,12 @@ function home(){
    homeTile('promo','Промокод','offers-arctic.webp?v=glow123','fund:promo','Ввести код')+
    homeTile('upgrade','Апгрейд','offers-arctic.webp?v=glow123','tab:2','Улучшить подарок')+
    '<hr class="games-divider"><div class="grid home-games">'+
-    homeTile('fishing','Рыбалка','arctic-fishing.webp','fishing',demoMode&&demoAccount.fishing?'Идёт рыбалка':'')+
+    homeTile('fishing','Рыбалка','arctic-fishing.webp','fishing',account().fishing?'Идёт рыбалка':'')+
     homeTile('rocket','Ракета','arctic-rocket.webp?v=waves122','rocket',rocketGame.pending()?'Идёт раунд':'')+
-    homeTile('mines','Мины','arctic-mines.webp','mines',demoMode&&demoAccount.mines?'Продолжить игру':'')+
-    homeTile('seal','Тюлень','arctic-seal.webp?v=glow123','seal',demoMode&&demoAccount.crossing?'Продолжить игру':'')+
-    homeTile('blackjack','Блэкджек','arctic-blackjack.webp?v=visor126','blackjack',demoMode&&demoAccount.blackjack?'Продолжить игру':'')+
-    homeTile('pilot','Пилот','arctic-pilot.webp','pilot',demoMode&&demoAccount.pilot?'Идёт полёт':'')+
+    homeTile('mines','Мины','arctic-mines.webp','mines',account().mines?'Продолжить игру':'')+
+    homeTile('seal','Тюлень','arctic-seal.webp?v=glow123','seal',account().crossing?'Продолжить игру':'')+
+    homeTile('blackjack','Блэкджек','arctic-blackjack.webp?v=visor126','blackjack',account().blackjack?'Продолжить игру':'')+
+    homeTile('pilot','Пилот','arctic-pilot.webp','pilot',account().pilot?'Идёт полёт':'')+
    '</div>'+
   '</div>'
 }
@@ -1697,7 +1726,7 @@ function showSettings(){
  popup('Настройки','<section class="preferences settings-list"><div class="demo-block">'+
   '<button data-act="demo" class="demo-toggle'+(demoMode?' on':'')+'" role="switch" aria-describedby="demo-help" aria-checked="'+demoMode+'">'+
   icon('games')+'<span>Демо</span><span class="switch" aria-hidden="true"></span></button>'+
-  '<p id="demo-help" class="settings-help">Кейсы без пополнения. Баланс и подарки в демо хранятся отдельно.</p></div>'+
+  '<p id="demo-help" class="settings-help">На старте 5 000 GRAM. Цены и шансы те же. Баланс и подарки хранятся отдельно.</p></div>'+
   '<div class="effects">'+motionPref.render()+(mobileHaptics()?vibration.render():'')+
   btn('support',icon('support')+'Задать вопрос','with-arrow')+'</div></section>')
 }
@@ -1934,7 +1963,7 @@ function connect(){
  if(!tg)return
  if(tg.initDataUnsafe?.user?.id){
   savedCases=readCaseFavorites()
-  demoMode=loadMode()
+  selectWallet(loadMode())
  }
  tg.ready();tg.expand()
  if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(back)
@@ -1953,12 +1982,14 @@ function connect(){
  syncDaily()
  render()
 }
-demoMode=loadMode()
-rocketGame.resume()
-sealGame.resume()
-pilotGame.resume()
-fishingGame.resume()
-document.addEventListener('visibilitychange',fishingGame.resume)
+selectWallet(loadMode())
+for(const games of [practiceGames,regularGames]){
+ games.rocketGame.resume()
+ games.sealGame.resume()
+ games.pilotGame.resume()
+ games.fishingGame.resume()
+ document.addEventListener('visibilitychange',games.fishingGame.resume)
+}
 readDaily()
 syncMotion()
 render()

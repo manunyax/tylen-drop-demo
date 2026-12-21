@@ -1,15 +1,16 @@
-// A paid demo round owns its whole catch list, including any free casts.
-const fishingGame=(()=>{
+function createFishingGame(wallet){
+ const demo=wallet===demoAccount
+ const funded=()=>demo||wallet.funded
  // Stable IDs keep history readable. Multipliers are tenths, weights are basis points.
  const catches=[
-  {name:'Окунь',rate:15,single:1460,bonus:1500},
-  {name:'Форель',rate:20,single:500,bonus:1030},
-  {name:'Золотая рыбка',rate:30,single:180,bonus:10},
-  {name:'Банка',rate:10,single:3860,bonus:5200},
-  {name:'Сапог',rate:5,single:3160,bonus:2030},
-  {name:'Сундук',rate:50,single:30,bonus:5},
+  {name:'Окунь',rate:15,single:2350,bonus:1482},
+  {name:'Форель',rate:20,single:450,bonus:1030},
+  {name:'Золотая рыбка',rate:30,single:100,bonus:10},
+  {name:'Банка',rate:10,single:2260,bonus:5213},
+  {name:'Сапог',rate:5,single:3910,bonus:2030},
+  {name:'Сундук',rate:50,single:100,bonus:10},
   {name:'Золотая уточка',rate:0,single:0,bonus:200},
-  {name:'Ледяная корона',rate:100,single:10,bonus:1},
+  {name:'Ледяная корона',rate:100,single:30,bonus:1},
   {name:'Плюшевый хаски',rate:2,single:800,bonus:24}
  ]
  const perch=0,trout=1,gold=2,can=3,boot=4,chest=5,duck=6,crown=7,husky=8
@@ -39,8 +40,8 @@ const fishingGame=(()=>{
  const validFish=i=>Number.isInteger(i)&&i>=0&&i<3
  const validItems=list=>Array.isArray(list)&&list.every(i=>Number.isInteger(i)&&!!catches[i])
  const legacyText={caught:'Есть улов!',early:'Слишком рано!',late:'Сорвалась!'}
- const round=()=>demoAccount.fishing
- const current=()=>demoMode?round():null
+ const round=()=>wallet.fishing
+ const current=()=>round()
  const signed=n=>(n<0?'−':n>0?'+':'')+fmt(Math.abs(n))+' GRAM'
  let ui,bet=5,speed=1,stopLoop,timer,seenOffer
  const offerKey=()=>'tylen.fishing.offer.v2.'+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'guest')
@@ -52,8 +53,8 @@ const fishingGame=(()=>{
  }
  // One uniform draw per equal part of the weighted table. Shuffling preserves
  // the published odds at each position while limiting repeated losses.
- function pick(n,index){
-  let ticket=index*scale+Math.floor(Math.random()*scale)
+ function pick(n,index,roll=gameMath.index(scale)){
+  let ticket=index*scale+roll
   for(const id of n===1?order:bonusOrder){
    ticket-=n*(n===1?catches[id].single:catches[id].bonus)
    if(ticket<0)return n===extra&&id===duck?perch:id
@@ -63,7 +64,7 @@ const fishingGame=(()=>{
  function draw(n){
   const items=Array.from({length:n},(_,i)=>pick(n,i))
   for(let i=n-1;i>0;i--){
-   const j=Math.floor(Math.random()*(i+1))
+   const j=gameMath.index(i+1)
    const item=items[i]
    items[i]=items[j]
    items[j]=item
@@ -157,24 +158,24 @@ const fishingGame=(()=>{
    row.cost=roundCost(row)
    row.payout=payout(row)
   }
-  delete demoAccount.fishing
-  demoAccount.balance=money(demoAccount.balance+row.payout)
-  if(ui&&demoMode&&now-row.at<resultTime){
+  delete wallet.fishing
+  wallet.balance=money(wallet.balance+row.payout)
+  if(ui&&demoMode===demo&&now-row.at<resultTime){
    ui.result=row
    if(!document.hidden)haptic(true)
   }
-  saveAccount(true)
-  saveHistory(row,true)
-  $('[data-act="fishing"] .home-label small')?.remove()
-  if(tab===4&&demoMode&&$('#profile-stats'))$('#profile-stats').innerHTML=profileStats()
+  saveAccount(demo)
+  saveHistory(row,demo)
+  if(demoMode===demo)$('[data-act="fishing"] .home-label small')?.remove()
+  if(tab===4&&demoMode===demo&&$('#profile-stats'))$('#profile-stats').innerHTML=profileStats()
  }
  function resume(){
   clearTimeout(timer)
   // Retire a paid, unfinished round from the previous reaction game once.
   if(round()&&!round().items){
-   demoAccount.balance=money(demoAccount.balance+round().bet)
-   delete demoAccount.fishing
-   saveAccount(true)
+   wallet.balance=money(wallet.balance+round().bet)
+   delete wallet.fishing
+   saveAccount(demo)
   }
   const now=Date.now()
   settle(now)
@@ -182,14 +183,14 @@ const fishingGame=(()=>{
  }
  function start(n){
   const now=Date.now()
-  if(round()||state()!=='ready'||!ui.loaded||cost(bet,n)>demoAccount.balance)return
+  if(round()||state()!=='ready'||!ui.loaded||cost(bet,n)>wallet.balance)return
   ui.result=null
   const items=draw(n)
   const extras=extraCount(items,version)
   for(let i=0;i<extras;i+=extra)items.push(...draw(extra))
-  demoAccount.fishing={version,bet,count:n,start:now,offset:0,speed,items}
-  demoAccount.balance=money(demoAccount.balance-cost(bet,n))
-  saveAccount(true)
+  wallet.fishing={version,bet,count:n,start:now,offset:0,speed,items}
+  wallet.balance=money(wallet.balance-cost(bet,n))
+  saveAccount(demo)
   resume()
  }
  function changeSpeed(index){
@@ -203,7 +204,7 @@ const fishingGame=(()=>{
    s.offset=elapsed(s,now)
    s.start=now
    s.speed=speed
-   saveAccount(true)
+   saveAccount(demo)
    resume()
   }else refresh()
  }
@@ -250,13 +251,13 @@ const fishingGame=(()=>{
    ${order.map(i=>`<div><span>${sprite(i,version)}${catches[i].name}</span><span>${i===duck?'—':fmt(catches[i].single/100)+'%'}</span><span>${fmt(catches[i].bonus/100)}%</span><b>${times(i,version)}</b></div>`).join('')}
   </div>`
  }
- const bonusRules=`<p>Примерно 49% серий заканчиваются в плюсе, 51% — в минусе. В редких случаях можно потерять почти всю цену бонуса.</p>
+ const bonusRules=`<p>Средний возврат за серию составляет около 99% её цены. В редких случаях можно потерять почти всю цену бонуса.</p>
    <p>Улов перемешивается перед стартом. За первые 15 забросов сапог выпадает до четырёх раз, хаски и уточка — максимум по одному разу.</p>
    <p>В таблице указаны шансы на один заброс до начала серии. По мере вылова предметов шансы меняются.</p>`
  const duckRules=`<p>В ${fmt(pack*catches[duck].bonus/100)}% серий попадается уточка. Она сохраняет сумму и даёт ещё ${extra} забросов. В них вместо уточки выпадает окунь. Его шанс растёт до ${fmt((catches[perch].bonus+catches[duck].bonus)/100)}%, остальные шансы — как в колонке «Бонус».</p>`
  function rules(buy=false){
   const total=cost(bet,pack)
-  const enough=demoAccount.balance>=total
+  const enough=wallet.balance>=total
   if(buy)return popup('Бонус на 15 забросов',`<div class="flight-rules lake-rules lake-offer">
    ${sprite(duck,version)}
    <p>${total===maxBonus?'Максимальная цена бонуса —':pack+' × '+fmt(bet)+' GRAM ='} <b>${fmt(total)} GRAM</b></p>
@@ -275,10 +276,10 @@ const fishingGame=(()=>{
    ${btn('cast:close','Понятно','primary')}</div>`)
  }
  function state(){
-  if(!demoMode)return 'fund'
-  if(account().balance<1)return 'cases'
+  if(!funded()||(!demo&&wallet.balance<1))return 'fund'
+  if(wallet.balance<1)return 'cases'
   if(!validBet(bet))return 'amount'
-  return bet>account().balance?'short':'ready'
+  return bet>wallet.balance?'short':'ready'
  }
  function tone(delta){return delta<0?'lost':delta>0?'won':''}
  function showAmount(heading,amount,sign=''){
@@ -333,7 +334,7 @@ const fishingGame=(()=>{
    ui.index=pos.index
    ui.shown=pos.shown
   }
-  ui.note.textContent=added?'Дополнительные забросы · +'+added:bonus?'Демо · Бонусная серия':'Демо · Рыбалка'
+  ui.note.textContent=added?'Дополнительные забросы · +'+added:(demo?'Демо · ':'')+(bonus?'Бонусная серия':'Рыбалка')
  }
  function refresh(){
   if(!ui)return
@@ -345,7 +346,7 @@ const fishingGame=(()=>{
   ui.stakes.hidden=ui.actions.hidden=!!s
   ui.prizes.hidden=!!(s||r)
   ui.fields.forEach(el=>el.disabled=!!s)
-  ui.balance.textContent='Доступно '+formatBalance(account().balance)+' GRAM'
+  ui.balance.textContent='Доступно '+formatBalance(wallet.balance)+' GRAM'
   if(!track.classList.contains('pressed'))track.style.setProperty('--pos',speeds.indexOf(speed)*100+'%')
   Array.from(track.children).forEach((el,i)=>el.setAttribute('aria-pressed',speeds[i]===speed))
   if(s)return progress(s,pos)
@@ -353,7 +354,7 @@ const fishingGame=(()=>{
   if(ui.slots.childElementCount)ui.slots.replaceChildren()
   const type=state()
   const labels={fund:'Пополнить баланс',cases:'Перейти к кейсам',amount:'Ставка от 1 до '+maxBet+' GRAM',short:'Недостаточно GRAM',ready:'Закинуть удочку'}
-  ui.max.disabled=!demoMode||account().balance<1
+  ui.max.disabled=!funded()||wallet.balance<1
   input.classList.toggle('ice-long',input.value.length>5)
   input.setAttribute('aria-invalid',['amount','short'].includes(type))
   if(r){
@@ -365,13 +366,13 @@ const fishingGame=(()=>{
   }else ui.status.textContent=''
   button.disabled=!ui.loaded||['short','amount'].includes(type)
   button.innerHTML=!ui.loaded?'Загрузка…':labels[type]+(type==='ready'?'<span>'+gram(bet)+'</span>':'')
-  bonus.hidden=!demoMode||type==='cases'
-  const shortBonus=type==='ready'&&cost(bet,pack)>account().balance
+  bonus.hidden=type==='fund'||type==='cases'
+  const shortBonus=type==='ready'&&cost(bet,pack)>wallet.balance
   bonus.disabled=button.disabled||shortBonus
   bonus.innerHTML='Бонус · 15 забросов'+(validBet(bet)?'<span>'+gram(cost(bet,pack))+'</span>':'')
   ui.note.textContent=r?'Забросов выполнено · '+r.items.length:
    type==='cases'?'Демо · Продай подарок из кейса для ставки':shortBonus?'Недостаточно GRAM для бонуса':
-   demoMode?'Демо · Уточка в бонусе даёт +5 забросов':''
+   type==='fund'?'':(demo?'Демо · ':'')+'Уточка в бонусе даёт +5 забросов'
  }
  function update(stamp){
   const now=Date.now()
@@ -447,7 +448,7 @@ const fishingGame=(()=>{
    if(state()==='cases')return go(1)
    return start(1)
   }
-  const amounts={half:bet/2,add:bet+1,plus:bet+5,max:Math.floor(account().balance*100+.00001)/100}
+  const amounts={half:bet/2,add:bet+1,plus:bet+5,max:Math.floor(wallet.balance*100+.00001)/100}
   if(!Number.isFinite(amounts[v]))return
   ui.result=null
   bet=Math.min(maxBet,Math.max(1,cents(amounts[v])))
@@ -455,4 +456,4 @@ const fishingGame=(()=>{
   refresh()
  }
  return {view,mount,unmount,action,resume,validRound,validHistory,history,refresh}
-})()
+}

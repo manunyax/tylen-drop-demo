@@ -4,7 +4,7 @@ const menuPages=new Map()
 let menuStamp=null
 function menuKey(){
  if(game||currentCase!==null)return null
- if(tab===0)return [demoMode,!!rocketGame.pending(),...['fishing','mines','crossing','blackjack','pilot'].map(k=>!!demoAccount[k])].join()
+ if(tab===0)return [demoMode,!!rocketGame.pending(),...['fishing','mines','crossing','blackjack','pilot'].map(k=>!!account()[k])].join()
  if(tab===1)return caseFilter+serializeCases()
  if(tab===4)return demoMode+'-'+referralCount()
  if(tab===3&&account().kept.length<=40){

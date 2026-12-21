@@ -1,12 +1,13 @@
-// Local demo table. Only an undecided hand belongs to the saved wallet.
-const blackjackGame=(()=>{
+function createBlackjackGame(wallet){
+ const demo=wallet===demoAccount
+ const funded=()=>demo||wallet.funded
  const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K']
  const suits=['пик','червей','треф','бубен']
  const value=id=>Math.min(id%13+1,10)
  const cents=n=>Math.round(n*100)/100
  const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
  const validBet=n=>Number.isFinite(n)&&n>=1&&n<=2000&&cents(n)===n
- const current=()=>demoMode?demoAccount.blackjack:null
+ const current=()=>wallet.blackjack
  let bet=5,ui,result,busy=false,unlock
  function total(cards){
   const low=cards.reduce((sum,id)=>sum+value(id),0)
@@ -55,29 +56,29 @@ const blackjackGame=(()=>{
    <div class="history-price"><small>Ставка</small>${price(row.cost)}</div></div><ul>${lines}</ul></li>`
  }
  // Draw without replacement. Deals never share a deck.
- const draw=s=>s.deck.splice(Math.floor(Math.random()*s.deck.length),1)[0]
+ const draw=s=>s.deck.splice(gameMath.index(s.deck.length),1)[0]
  function deal(){
   const s={bet,deck:Array.from({length:52},(_,i)=>i),dealer:[],hands:[{cards:[],bet}],index:0}
   result=null
-  demoAccount.balance=money(demoAccount.balance-bet)
+  wallet.balance=money(wallet.balance-bet)
   for(let i=0;i<2;i++){
    s.hands[0].cards.push(draw(s))
    s.dealer.push(draw(s))
   }
-  demoAccount.blackjack=s
+  wallet.blackjack=s
   if(natural(s.dealer)||natural(s.hands[0].cards))s.index++
   commit(s,'deal')
  }
  function allowed(s,move){
   const h=s.hands[s.index]
   if(move==='hit'||move==='stand')return true
-  return move==='double'&&h.cards.length===2&&demoAccount.balance>=h.bet
+  return move==='double'&&h.cards.length===2&&wallet.balance>=h.bet
  }
  function play(s,move){
   if(!allowed(s,move))return
   const played=s.index,h=s.hands[played]
   if(move==='double'){
-   demoAccount.balance=money(demoAccount.balance-h.bet)
+   wallet.balance=money(wallet.balance-h.bet)
    h.bet=cents(2*h.bet)
   }
   if(move!=='stand')h.cards.push(draw(s))
@@ -86,7 +87,7 @@ const blackjackGame=(()=>{
   commit(s,move,played)
  }
  function commit(s,move,played=0){
-  const afterBet=demoAccount.balance
+  const afterBet=wallet.balance
   // Settle before animating. A reload or leaving the table cannot repeat a payout.
   if(s.index===s.hands.length){
    const playerBlackjack=s.hands.length===1&&natural(s.hands[0].cards)
@@ -94,16 +95,16 @@ const blackjackGame=(()=>{
     while(total(s.dealer)<17)s.dealer.push(draw(s))
    }
    result={style:'blackjack',at:Date.now(),ids:[],bet:s.bet,hands:s.hands,dealer:s.dealer,cost:cost(s),payout:payment(s)}
-   demoAccount.balance=money(demoAccount.balance+result.payout)
-   delete demoAccount.blackjack
-   saveHistory(result,true)
+   wallet.balance=money(wallet.balance+result.payout)
+   delete wallet.blackjack
+   saveHistory(result,demo)
   }
   // An immediate result must not turn a double tap into a second bet.
   if(result){
    unlock=setTimeout(()=>{unlock=null;refresh()},replayGuardMs)
   }
   // Persist the payout immediately but reveal it together with the dealer's hand.
-  saveAccount(true,afterBet)
+  saveAccount(demo,afterBet)
   show(move,played)
  }
  const paths=[
@@ -355,17 +356,17 @@ const blackjackGame=(()=>{
   result=ui=null
  }
  function state(){
-  if(!demoMode)return 'fund'
-  if(account().balance<1)return 'cases'
+  if(!funded()||(!demo&&wallet.balance<1))return 'fund'
+  if(wallet.balance<1)return 'cases'
   if(!validBet(bet))return 'amount'
-  return bet>account().balance?'short':'bet'
+  return bet>wallet.balance?'short':'bet'
  }
  function refresh(){
   if(!ui)return
   const s=current(),playing=!!s||busy
   ui.stakes.hidden=ui.deal.hidden=playing
   ui.wager.hidden=ui.actions.hidden=!playing
-  const available=account().balance-(busy&&result?result.payout:0)
+  const available=wallet.balance-(busy&&result?result.payout:0)
   ui.balance.textContent='Доступно '+formatBalance(money(available))+' GRAM'
   if(playing){
    const round=s||result
@@ -375,16 +376,16 @@ const blackjackGame=(()=>{
     b.disabled=busy||!s||!allowed(s,move)
    }
    ui.wager.querySelector('span').textContent=fmt(cost(round))+' GRAM'
-   ui.note.textContent='Демо · Тестовые коэффициенты'
+   ui.note.textContent=demo?'Демо · Без реальных операций':''
   }else{
    const status=state()
    const labels={bet:'Раздать',fund:'Пополнить баланс',cases:'Перейти к кейсам',amount:'Ставка от 1 до 2 000 GRAM',short:'Недостаточно GRAM'}
    ui.bet.classList.toggle('ice-long',ui.bet.value.length>5)
    ui.bet.setAttribute('aria-invalid',status==='amount'||status==='short')
-   $('[data-act="bj:max"]').disabled=!demoMode||account().balance<1
+   $('[data-act="bj:max"]').disabled=!funded()||wallet.balance<1
    ui.deal.disabled=!!unlock||['amount','short'].includes(status)
    ui.deal.innerHTML=labels[status]+(status==='bet'?'<span>'+fmt(bet)+' GRAM'+gram()+'</span>':'')
-   ui.note.textContent=status==='cases'?'Демо · Продай подарок из кейса для ставки':demoMode?'Демо · Тестовые коэффициенты':''
+   ui.note.textContent=status==='cases'?'Демо · Продай подарок из кейса для ставки':demo?'Демо · Без реальных операций':''
   }
  }
  function action(v){
@@ -400,11 +401,11 @@ const blackjackGame=(()=>{
    if(state()==='bet')deal()
    return
   }
-  const shortcuts={half:bet/2,add:bet+1,plus:bet+5,max:Math.floor(account().balance*100+.00001)/100}
+  const shortcuts={half:bet/2,add:bet+1,plus:bet+5,max:Math.floor(wallet.balance*100+.00001)/100}
   if(!Number.isFinite(shortcuts[v]))return
   bet=Math.min(2000,Math.max(1,cents(shortcuts[v])))
   ui.bet.value=amount(bet)
   refresh()
  }
  return {view,mount,unmount,action,validRound,validHistory,history,refresh}
-})()
+}

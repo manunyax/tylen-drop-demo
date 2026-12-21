@@ -1,0 +1,222 @@
+// Run from either the source or published checkout with Node 20+. No network.
+const assert=require('node:assert/strict')
+const fs=require('node:fs'),path=require('node:path')
+const read=file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8').replace(/\r/g,'')
+const math=Function(read('game-math.js')+'\nreturn gameMath')()
+const close=(a,b,tol=1e-10)=>assert(Math.abs(a-b)<tol,a+' vs '+b)
+const pct=n=>Number((n*100).toFixed(5))
+const sum=a=>a.reduce((x,y)=>x+y,0)
+assert.equal(math.demoStart,5000)
+assert.equal(math.rtp,.99)
+for(const name of ['TYLEN','DROP']){
+ const attempts=Array.from({length:5},(_,i)=>math.promo(name,false,i))
+ assert.deepEqual(attempts.map(r=>r.amount),[12.5,0,0,0,0])
+ for(const r of attempts)for(const next of ['TYLEN','DROP'])assert.equal(math.promo(next,r.used,0),null)
+ for(const i of [-1,5,1.4,undefined])assert.equal(math.promo(name,false,i),null)
+}
+assert.equal(math.promo('INVALID',false,0),null)
+console.log('Promo: 1/5 pays 12.5; shared attempt consumed on both outcomes')
+
+// Read the same pool registration code as the client, including catalog replacements.
+const app=read('app.js')
+function part(a,b){
+ const start=app.indexOf(a),end=app.indexOf(b,start)
+ assert(start>=0&&end>start,'missing '+a)
+ return app.slice(start,end)
+}
+const {caseList,demoValues,targets}=Function('gameMath',[
+ read('catalog.js'),read('collection-floors.js'),read('model-floors.js'),
+ app.match(/^const names=.*$/m)[0],
+ part('const caseList=','// Decode the original'),
+ part('const demoValues=','const compareTargets='),
+ 'return {caseList,demoValues,targets:collectionIds.concat(modelIds)}'
+].join('\n;\n'))(math)
+assert.equal(caseList.length,23)
+console.log('Case | cost | profit % | >=5 % | >=10 %')
+for(const c of caseList){
+ const values=c.pool.map(id=>demoValues[id])
+ close(sum(c.odds),1)
+ assert.equal(new Set(c.pool).size,c.pool.length)
+ let edge=0
+ c.odds.forEach((p,i)=>{
+  assert(p>0&&Number.isFinite(values[i]))
+  assert.equal(math.pick(c.odds,edge+p/2),i)
+  edge+=p
+ })
+ const ev=sum(values.map((v,i)=>v*c.odds[i]))
+ if(!c.price){
+  assert.equal(c.style,'free')
+  c.odds.forEach(p=>close(p,1/values.length))
+  console.log('Free EV',ev)
+  continue
+ }
+ close(ev/c.price,math.rtp)
+ const prob=test=>pct(sum(c.odds.filter((p,i)=>test(values[i]))))
+ console.log([c.title,c.price,prob(v=>v>c.price),prob(v=>v>=5*c.price),prob(v=>v>=10*c.price)].join(' | '))
+}
+for(const id of targets){
+ const price=demoValues[id]
+ assert(price>0&&Number.isInteger(price))
+ const [lo,hi]=math.stakeRange(price)
+ assert(math.upgrade(lo,price)>=.05-1e-12&&math.upgrade(hi,price)<=.75+1e-12)
+ assert(math.upgrade(lo-.01,price)<.05&&math.upgrade(hi+.01,price)>.75)
+ for(const stake of [lo,hi])close(math.upgrade(stake,price)*price/stake,math.rtp)
+}
+console.log('Upgrade',targets.length,'targets; x5 and x10',pct(math.upgrade(1,5)),pct(math.upgrade(1,10)))
+for(let k=100;k<=9999;k++){
+ const boundary=1-99/k
+ assert(math.crash(boundary-1e-10)<=k&&math.crash(boundary+1e-10)>k)
+}
+assert.equal(math.crash(0),100)
+assert.equal(math.crash(1-Number.EPSILON),10000)
+
+// Independent deterministic test stream. Production draws use Web Crypto.
+function stream(seed){
+ return n=>{
+  seed=(seed+0x6d2b79f5)|0
+  let t=Math.imul(seed^(seed>>>15),1|seed)
+  t^=t+Math.imul(t^(t>>>7),61|t)
+  return Math.floor(((t^(t>>>14))>>>0)/2**32*n)
+ }
+}
+// Inject only test dependencies and expose private calculations in memory.
+function game(file,factory,fields,seed=216){
+ const src=read(file+'.js').replace(' return {view,',' return {'+fields+',view,')
+ const wallet={balance:5000},rules={...math,index:stream(seed)}
+ const create=Function('gameMath','demoAccount','matchMedia',src+'\nreturn create'+factory+'Game')(rules,wallet,()=>({matches:false}))
+ return create(wallet)
+}
+function pathStats(name,steps,chance,pay){
+ let prob=1,lo=1,hi=0
+ const hits={}
+ for(let k=1;k<=steps;k++){
+  prob*=chance(k-1)
+  const x=pay(k),rtp=x*prob
+  close(rtp,.99,.00500001)
+  lo=Math.min(lo,rtp)
+  hi=Math.max(hi,rtp)
+  for(const n of [5,10])if(x>=n&&!hits[n])hits[n]=[k,pct(prob),x]
+ }
+ console.log(name,'RTP',pct(lo),pct(hi),'first 5/10 [steps, %, payout]',JSON.stringify(hits))
+}
+const ice=game('mines','Mines','presets,payout')
+for(const m of ice.presets)pathStats('Mines '+m,25-m,i=>(25-m-i)/(25-i),k=>ice.payout(1,m,k))
+const seal=game('seal-game','Seal','levels,chance,payout')
+seal.levels.forEach((l,id)=>pathStats(l.name,l.length,i=>seal.chance(id,i)/100,k=>seal.payout(1,id,k)))
+assert(seal.validHistory({level:0,total:12,steps:1,cost:1,payout:1.11}))
+assert(seal.validHistory({math:2,level:0,total:12,steps:1,cost:1,payout:1.10}))
+
+function stats(label,dist){
+ const prob=fn=>sum([...dist].filter(([x])=>fn(x)).map(([,p])=>p))
+ close(prob(()=>true),1,1e-8)
+ const ev=sum([...dist].map(([x,p])=>p*x))
+ console.log(label,'RTP, profit, tie, >=5, >=10 (%)',...[ev,prob(x=>x>1),prob(x=>x===1),prob(x=>x>=5),prob(x=>x>=10)].map(pct))
+ return ev
+}
+const add=(d,x,p)=>d.set(x,(d.get(x)||0)+p)
+const lake=game('fishing','Fishing','catches,scale,pick,draw,duck,pack,extra,version,rate,payout,cost')
+const {catches,scale,duck,pack,extra,version}=lake
+for(const key of ['single','bonus'])assert.equal(sum(catches.map(c=>c[key])),scale)
+assert.equal(lake.cost(200,pack),2000)
+assert.equal(lake.cost(5,pack),75)
+const single=new Map()
+for(let i=0;i<scale;i++){
+ const id=lake.pick(1,0,i)
+ assert.notEqual(id,duck)
+ add(single,lake.payout({bet:1,items:[id],version,count:1}),1/scale)
+}
+close(stats('Fishing single',single),.99)
+// One draw per stratum. Before cent rounding the order of factors is immaterial.
+function series(n){
+ let dist=new Map([[1,1]])
+ for(let i=0;i<n;i++){
+  const counts=new Map(),next=new Map()
+  for(let roll=0;roll<scale;roll++)add(counts,lake.pick(n,i,roll),1)
+  for(const [x,p] of dist)for(const [id,count] of counts){
+   if(id===duck){
+    assert(n===pack&&i===pack-1)
+    close(count/scale,.30)
+    for(const [factor,q] of series(extra))add(next,x*factor,p*q*count/scale)
+   }else add(next,x*lake.rate(id,version)/10,p*count/scale)
+  }
+  dist=next
+ }
+ return dist
+}
+close(stats('Bonus, unrounded',series(pack)),.99,.001)
+const samples=300000
+const bonuses=[1,5,200].map(bet=>({bet,dist:new Map()}))
+for(let i=0;i<samples;i++){
+ const items=lake.draw(pack)
+ if(items.includes(duck))items.push(...lake.draw(extra))
+ assert([15,20].includes(items.length)&&!items.includes(duck,pack))
+ for(const {bet,dist} of bonuses){
+  const x=lake.payout({bet,version,count:pack,items})/lake.cost(bet,pack)
+  add(dist,x,1/samples)
+ }
+}
+for(const {bet,dist} of bonuses)close(stats('Bonus '+lake.cost(bet,pack),dist),.99,.012)
+
+const pilot=Function('gameMath',read('pilot-flight.js')+'\nreturn pilotFlight')(math)
+const flights=new Map(),seeds=new Set()
+for(let i=0;i<pilot.courseCount;i++){
+ const seed=pilot.courseSeed(i)
+ seeds.add(seed)
+ const plan=pilot.plan(seed)
+ assert(plan.end>0&&plan.x>=1&&plan.x<=5000)
+ add(flights,plan.water?0:plan.x/100,1/pilot.courseCount)
+}
+assert.equal(seeds.size,pilot.courseCount)
+close(stats('Pilot '+seeds.size,flights),.99,.001)
+
+// One deck, S17, no split or insurance. Use only visible cards for decisions.
+const bj=game('blackjack','Blackjack','value,total,draw,natural,payment',19216)
+function move(cards,d){
+ const v=bj.total(cards),soft=v!==sum(cards.map(bj.value))
+ if(cards.length===2){
+  if(!soft&&(v===11||v===10&&d>=2&&d<=9||v===9&&d>=2&&d<=6))return 'double'
+  if(soft&&v>=13&&v<=18&&d<=6&&d>=(v<=16?4:3))return 'double'
+ }
+ if(soft)return v>=19||v===18&&d>=2&&d<=8?'stand':'hit'
+ return v>=17||v>=13&&d>=2&&d<=6||v===12&&d>=4&&d<=6?'stand':'hit'
+}
+const hands=2000000,deck=Array.from({length:52},(_,i)=>i)
+let paid=0,risk=0,wins=0,ties=0
+for(let i=0;i<hands;i++){
+ const hand={cards:[],bet:1},s={hands:[hand],dealer:[],deck:deck.slice()}
+ for(let j=0;j<2;j++){hand.cards.push(bj.draw(s));s.dealer.push(bj.draw(s))}
+ if(!bj.natural(s.dealer)&&!bj.natural(hand.cards)){
+  while(bj.total(hand.cards)<21){
+   const decision=move(hand.cards,bj.value(s.dealer[0]))
+   if(decision==='stand')break
+   hand.cards.push(bj.draw(s))
+   if(decision==='double'){hand.bet=2;break}
+  }
+  if(bj.total(hand.cards)<=21)while(bj.total(s.dealer)<17)s.dealer.push(bj.draw(s))
+ }
+ const payout=bj.payment(s)
+ paid+=payout
+ risk+=hand.bet
+ wins+=payout>hand.bet
+ ties+=payout===hand.bet
+}
+console.log('Blackjack hands, risk, payout, RTP, profit %, tie %',hands,risk,paid,pct(paid/risk),pct(wins/hands),pct(ties/hands))
+close(paid/risk,.99,.01)
+
+// Absorbing walk, 5000 start, 1000 per round, automatic x2, no further deposits.
+function session(goal,rounds){
+ const top=5*goal,p=.495
+ let funds=Array(top+1).fill(0)
+ funds[5]=1
+ for(let r=0;r<rounds;r++){
+  const next=Array(top+1).fill(0)
+  next[0]=funds[0]
+  next[top]=funds[top]
+  for(let j=1;j<top;j++){next[j+1]+=funds[j]*p;next[j-1]+=funds[j]*(1-p)}
+  funds=next
+ }
+ close(sum(funds),1)
+ return pct(funds[top])
+}
+for(const goal of [5,10])console.log('Balance x'+goal,'100/500 rounds (%)',session(goal,100),session(goal,500))
+console.log('All math checks passed')

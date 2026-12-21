@@ -1,5 +1,6 @@
-// A crossing belongs to this tab's demo account. Only a deliberate jump risks it.
-const sealGame=(()=>{
+function createSealGame(wallet){
+ const demo=wallet===demoAccount
+ const funded=()=>demo||wallet.funded
  const levels=[
   {name:'Лёгкий',length:12,first:90,drop:1},
   {name:'Средний',length:10,first:80,drop:2},
@@ -7,26 +8,26 @@ const sealGame=(()=>{
  ]
  const chance=(level,index)=>levels[level].first-index*levels[level].drop
  // Build a single table in hundredths for the ice labels, cash-out and history.
- const routes=levels.map((mode,level)=>{
+ const routes=legacy=>levels.map((mode,level)=>{
   const table=[100]
   let survival=1
   for(let i=0;i<mode.length;i++){
    survival*=chance(level,i)/100
-   table.push(Math.round(100/survival))
+   table.push(legacy?Math.round(100/survival):gameMath.cashout(survival))
   }
   return table
  })
  // Saved rounds and history from the eight-floe route have no total field.
- const oldHard=routes[2].slice(0,9)
- const routeFor=(level,round)=>level===2&&round&&round.total===undefined?oldHard:routes[level]
+ const currentRoutes=routes(false),oldRoutes=routes(true),oldHard=oldRoutes[2].slice(0,9)
+ const routeFor=(level,r)=>!r||r.math?currentRoutes[level]:level===2&&r.total===undefined?oldHard:oldRoutes[level]
  const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
  const times=x=>'×'+(x/100).toFixed(2).replace('.',',')
  const cents=n=>Math.round(n*100)/100
- const payout=(bet,level,steps)=>Math.round(Math.round(bet*100)*routes[level][steps]/100)/100
+ const payout=(bet,level,steps,r)=>Math.round(Math.round(bet*100)*routeFor(level,r)[steps]/100)/100
  const validBet=n=>Number.isFinite(n)&&n>=1&&n<=2000&&n===cents(n)
  const validStep=r=>Number.isInteger(r.level)&&!!levels[r.level]&&Number.isInteger(r.steps)&&r.steps>=0&&
   (r.total===undefined||r.total===levels[r.level].length)&&r.steps<routeFor(r.level,r).length
- const current=()=>demoMode?demoAccount.crossing:null
+ const current=()=>wallet.crossing
  const gem=()=>$('#fund svg').outerHTML
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  let level=0,bet=5,ui,scene,stopLoop
@@ -37,10 +38,10 @@ const sealGame=(()=>{
  function validHistory(row){
   const {cost,level,steps,payout:value}=row
   return validBet(cost)&&validStep(row)&&(value===0?steps<routeFor(level,row).length-1:
-   steps>0&&value===payout(cost,level,steps))
+   steps>0&&value===payout(cost,level,steps,row))
  }
  function history(row,time,price){
-  const x=routes[row.level][row.steps]
+  const x=routeFor(row.level,row)[row.steps]
   return `<li><div class="history-case"><img src="arctic-seal.webp" alt=""><div>Тюлень<time>${time.format(row.at)}</time></div>
    <div class="history-price"><small>Ставка</small>${price(row.cost)}</div></div>
    <ul><li><img class="art" src="arctic-seal.webp" alt=""><div>${row.payout?'Выиграл при '+times(x):'Лёд треснул'}<small>${levels[row.level].name} · ${row.steps} из ${routeFor(row.level,row).length-1}</small></div>${price(row.payout)}</li></ul></li>`
@@ -89,24 +90,24 @@ const sealGame=(()=>{
  }
  // Resolve a committed jump exactly once, including a reload during its animation.
  function finish(r,won){
-  const value=won?payout(r.bet,r.level,r.steps):0
-  delete demoAccount.crossing
-  demoAccount.balance=money(demoAccount.balance+value)
-  saveAccount(true)
-  saveHistory({style:'seal',at:Date.now(),cost:r.bet,level:r.level,total:r.total,steps:r.steps,payout:value,ids:[]},true)
+  const value=won?payout(r.bet,r.level,r.steps,r):0
+  delete wallet.crossing
+  wallet.balance=money(wallet.balance+value)
+  saveAccount(demo)
+  saveHistory({style:'seal',at:Date.now(),cost:r.bet,level:r.level,math:r.math,total:r.total,steps:r.steps,payout:value,ids:[]},demo)
   if(ui){
-   ui.result={won,value,bet:r.bet,total:r.total,steps:r.steps,at:performance.now()}
+   ui.result={won,value,bet:r.bet,math:r.math,total:r.total,steps:r.steps,at:performance.now()}
    if(!ui.shot)ui.retryAfter=ui.result.at+replayGuardMs
   }
  }
  function resume(){
-  const r=demoAccount.crossing
+  const r=wallet.crossing
   if(!r||r.pending===null)return
   const safe=r.pending
   r.pending=null
   if(!safe)return finish(r,false)
   if(++r.steps===routeFor(r.level,r).length-1)return finish(r,true)
-  saveAccount(true)
+  saveAccount(demo)
  }
  function unmount(){
   if(!ui)return
@@ -158,10 +159,9 @@ const sealGame=(()=>{
  }
  function state(){
   if(current())return 'jump'
-  if(account().balance<1)return demoMode?'cases':'fund'
-  if(!demoMode)return demoAccount.crossing||demoAccount.balance>=1?'demo':'fund'
+  if(!funded()||wallet.balance<1)return demo?'cases':'fund'
   if(!validBet(bet))return 'invalid'
-  if(bet>demoAccount.balance)return 'short'
+  if(bet>wallet.balance)return 'short'
   return 'start'
  }
  function paint(){
@@ -183,7 +183,7 @@ const sealGame=(()=>{
   shield.setAttribute('aria-label',shield.title)
   shield.hidden=!!result
   ui.payout.hidden=!r||!steps
-  if(r&&steps)ui.payout.querySelector('strong').textContent=fmt(payout(bet,level,steps))+' GRAM'
+  if(r&&steps)ui.payout.querySelector('strong').textContent=fmt(payout(bet,level,steps,r))+' GRAM'
   ui.receipt.hidden=!result
   if(result)ui.receipt.querySelector('span').textContent=lost?'−'+fmt(result.bet):'+'+fmt(result.value)
   ui.input.classList.toggle('ice-long',ui.input.value.length>5)
@@ -191,8 +191,8 @@ const sealGame=(()=>{
   ui.fields.forEach(el=>el.disabled=lock)
   ui.track.style.setProperty('--pos',level*100+'%')
   Array.from(ui.track.children).forEach((el,i)=>el.setAttribute('aria-pressed',i===level))
-  $('[data-act="hop:max"]').disabled=lock||!demoMode||demoAccount.balance<1
-  ui.balance=account().balance
+  $('[data-act="hop:max"]').disabled=lock||!funded()||wallet.balance<1
+  ui.balance=wallet.balance
   $('#seal-balance').textContent='Доступно '+formatBalance(ui.balance)+' GRAM'
   $('.seal-controls .launch-status span').textContent=result?'Пройдено льдинок':'Шанс на успех'
   $('.seal-controls .launch-status strong').textContent=result?steps+' из '+total:odds+'%'
@@ -202,25 +202,25 @@ const sealGame=(()=>{
   ui.collect.disabled=busy||!steps
   ui.next.hidden=!r||busy
   if(r)ui.next.setAttribute('aria-label','Прыгнуть на льдинку '+times(xs[next])+'. Шанс на успех '+odds+'%')
-  const labels={start:'Начать игру',jump:'Прыгнуть',invalid:'Ставка от 1 до 2000 GRAM',short:'Недостаточно GRAM',fund:'Пополнить баланс',cases:'Перейти к кейсам',demo:'Включить демо'}
+  const labels={start:'Начать игру',jump:'Прыгнуть',invalid:'Ставка от 1 до 2000 GRAM',short:'Недостаточно GRAM',fund:'Пополнить баланс',cases:'Перейти к кейсам'}
   ui.main.textContent=labels[status]
   if(status==='start')ui.main.insertAdjacentHTML('beforeend','<span>'+fmt(bet)+' GRAM'+gem()+'</span>')
   $('.seal-controls .launch-note').textContent=result?
-   (lost?'Льдинка не выдержала':steps===total?'Финиш! Выигрыш зачислен автоматически':'Выигрыш зачислен на демобаланс'):
-   r?'Следующая льдина · '+fmt(payout(bet,level,next))+' GRAM':
-   status==='fund'?'':status==='cases'?'Демо · Продай подарок из кейса для ставки':'Демо · Первый прыжок при старте'
+   (lost?'Льдинка не выдержала':steps===total?'Финиш! Выигрыш зачислен автоматически':'Выигрыш зачислен на баланс'):
+   r?'Следующая льдина · '+fmt(payout(bet,level,next,r))+' GRAM':
+   status==='fund'?'':status==='cases'?'Демо · Продай подарок из кейса для ставки':(demo?'Демо · ':'')+'Первый прыжок при старте'
  }
  function jump(){
   let r=current()
   if(!r){
    if(state()!=='start')return
    clearResult()
-   demoAccount.balance=money(demoAccount.balance-bet)
-   r=demoAccount.crossing={bet,level,total:levels[level].length,steps:0,pending:null}
+   wallet.balance=money(wallet.balance-bet)
+   r=wallet.crossing={math:2,bet,level,total:levels[level].length,steps:0,pending:null}
   }
   if(r.pending!==null)return
-  r.pending=Math.random()*100<chance(level,r.steps)
-  saveAccount(true)
+  r.pending=gameMath.index(100)<chance(level,r.steps)
+  saveAccount(demo)
   ui.shot={at:performance.now(),from:r.steps,safe:r.pending,done:false,landed:false}
   paint()
  }
@@ -248,7 +248,7 @@ const sealGame=(()=>{
    clearResult()
    paint()
   }
-  if(ui.balance!==account().balance)paint()
+  if(ui.balance!==wallet.balance)paint()
   drawScene(stamp)
  }
  function drawScene(stamp){
@@ -261,7 +261,7 @@ const sealGame=(()=>{
    <p>Число рядом со щитом показывает шанс, что следующая льдинка выдержит. С каждым прыжком растут риск и множитель.</p>
    <p>Нажми «Прыгнуть» или коснись следующей льдинки. Если лёд треснет, ставка и незабранный выигрыш сгорят.</p>
    <p>После удачного прыжка «Забрать» зачисляет сумму с учётом ставки. На последней льдинке она зачислится автоматически.</p>
-   <small>Это демо с тестовыми коэффициентами. Раунд сохраняется в этой вкладке.</small>
+   <small>Шанс на щите относится к следующему прыжку. В новых раундах средний возврат при фиксированной точке остановки составляет около 99%.</small>
    ${btn('hop:close','Понятно','primary')}</div>`)
  }
  function action(v){
@@ -283,7 +283,6 @@ const sealGame=(()=>{
    const status=state()
    if(status==='fund')return openTopUp()
    if(status==='cases')return go(1)
-   if(status==='demo'){setMode(true);return render()}
    if(status==='start')jump()
    return
   }
@@ -291,11 +290,11 @@ const sealGame=(()=>{
   if(['0','1','2'].includes(v))return changeLevel(+v)
   if(v==='half')bet/=2
   else if(v==='add1'||v==='add5')bet+=v==='add1'?1:5
-  else if(v==='max'&&demoAccount.balance>=1)bet=Math.floor(demoAccount.balance*100+.00001)/100
+  else if(v==='max'&&wallet.balance>=1)bet=Math.floor(wallet.balance*100+.00001)/100
   else return
   bet=Math.min(2000,Math.max(1,cents(bet)))
   ui.input.value=bet
   paint()
  }
  return {view,mount,unmount,action,resume,validRound,validHistory,history}
-})()
+}

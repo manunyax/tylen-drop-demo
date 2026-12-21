@@ -1350,6 +1350,15 @@ dialog:has(.up-empty-actions) p{
 .up-head .section-title{margin:0;padding:0;pointer-events:none;text-align:center}
 main .up-head button[data-act="fast"]{position:absolute;left:0;width:44px}
 .up-head+.dial{margin-top:0}
+@media(max-width:799px){
+ /* Center the ring inside the asymmetric artwork. Clip only the outer canvas margin. */
+ body:not(:has(#fullscreen[aria-pressed="true"])) main:has(>.up-head){
+  margin-inline:-14px;padding-inline:14px;overflow-x:clip
+ }
+ body:not(:has(#fullscreen[aria-pressed="true"])) .dial{
+  --dial-offset:0px;translate:calc(50% - var(--ring-center)) 0
+ }
+}
 main .up-amount{
  margin:0 0 12px;border-radius:20px;box-shadow:var(--rim);background:linear-gradient(145deg,#edf5ff20,transparent 58%,#b4c1ce0d),#07193777;
  backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);padding:11px 16px;color:var(--ice)

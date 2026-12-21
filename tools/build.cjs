@@ -39,5 +39,8 @@ const built=html.replace(/(?:<!-- sources: [^>]+ -->\n)?(?:<link rel="stylesheet
 })
 if(bundles.size!==3)throw Error('Unexpected HTML entry point')
 fs.mkdirSync(output,{recursive:true})
+// The dedicated worker is fetched by URL as well as sharing the matcher
+// in the client bundle. Keep both versions in sync in a separate output tree.
+if(output!==root)write('catalog-worker.js',read('catalog-worker.js'))
 for(const [file,body] of bundles)write(file,body)
 write('index.html',built)

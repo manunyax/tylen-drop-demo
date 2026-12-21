@@ -302,6 +302,7 @@ main .category-page:last-child button{flex:1 1 0}
  inset:4px auto 4px 0;width:var(--lens-width,0px);
  transition:transform var(--menu-slide),width .28s ease-out
 }
+.category-list:not([style])::before{transition:none}
 .category-list button{cursor:grab}
 body main .category-list button[aria-pressed=true]:enabled{
  color:var(--ice);font-weight:720;text-shadow:0 0 9px #dcf4ff85
@@ -359,8 +360,6 @@ dialog .case-art{max-width:260px;margin:auto}
  color:var(--ice);text-shadow:0 0 8px #d5f3ff88,0 1px 3px #0008;
  position:relative;display:flex;align-items:center;justify-content:center;gap:5px;
  width:100%;min-height:34px;border-radius:60px;font-size:15px;font-weight:800;
- -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
- --frost:blur(8px) saturate(155%);
  background:var(--surface);box-shadow:var(--rim)}
 body main button.case-card:enabled .case-price svg{opacity:1;filter:drop-shadow(0 0 4px #d5f3ff9c)}
 
@@ -785,10 +784,19 @@ main .owned-details{font-size:14px;padding:0 0 2px;flex:1;overflow-wrap:anywhere
 .owned .art{width:80%;margin:6px auto}
 .owned span:not(.art){overflow-wrap:anywhere}
 .owned>b{color:var(--ice);font-size:14px;margin-bottom:3px}
+/* These controls already sit on the shared frosted surface. Keep their
+   reflections, without sampling a new blurred layer for every control. */
+body main :is(.owned button,.case-entry .case-star),
+body > dialog.menu-popup article button{
+ -webkit-backdrop-filter:none;backdrop-filter:none
+}
+main :is(.tile.owned,.case-price,.case-star),dialog.menu-popup article button{
+ --rim:inset 0 1px #ffffff38,inset 0 0 0 1px #dcefff1e,0 3px 8px #0003
+}
 main .tile.owned button:not(.heart){
  font-size:13px;font-weight:750;padding:6px;min-height:36px;
  color:var(--ice);text-shadow:0 0 9px #def6ff66,0 1px 3px #0006;
- box-shadow:var(--rim),inset 0 0 0 1px #effaff88,inset 0 0 9px #ecf8ff20,0 0 7px #def6ff33
+ box-shadow:inset 0 1px #ffffff38,inset 0 0 0 1px #effaff92,inset 0 0 9px #ecf8ff2b,0 0 7px #def6ff33
 }
 main .owned .heart{width:32px;height:32px;top:6px;right:6px}
 main .inventory-empty{text-wrap:balance;padding-inline:12px;display:grid;place-items:center;text-align:center;margin:0;min-height:max(100px,calc(100dvh - 274px - env(safe-area-inset-bottom)));color:var(--ice);text-shadow:0 0 8px #e2f5ff66,0 1px 3px #0008}
@@ -886,7 +894,11 @@ body>dialog:has(.settings-list,.history-tabs,.invite-panel,.promo-draft,.support
  border:1px solid #def2ff52;box-shadow:var(--rim),inset 0 1px 0 #fff4,0 16px 60px #01061980
 }
 body>dialog:has(.settings-list,.history-tabs,.invite-panel,.promo-draft,.support-form,.support-receipt)::backdrop{
- background:#020b1a69;-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)
+ background:#020b1a69
+}
+/* A single pass behind the sheet, including the header and the dock. */
+:root:not(.light-paint) body:has(>dialog.menu-popup[open]:not(.closing) :is(.settings-list,.history-tabs,.invite-panel,.promo-draft,.support-form,.support-receipt)) > :is(header,#sky,main,nav){
+ filter:blur(8px)
 }
 body>dialog:has(.settings-list,.history-tabs,.invite-panel,.promo-draft) h2{
  font-size:20px;line-height:26px;margin:0 40px 16px 5px;color:var(--ice);

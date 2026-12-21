@@ -6,7 +6,12 @@ function upgradeStake(){
  return selected[0]&&account().kept.includes(selected[0])?demoValues[selected[0].id]:0
 }
 function activeTargets(){
- return targetKind==='collections'?collectionIds:modelIds
+ if(targetKind==='collections')return collectionIds
+ if(!modelsSorted){
+  modelIds.sort(compareTargets)
+  modelsSorted=true
+ }
+ return modelIds
 }
 // Test in hundredths of GRAM so both endpoints are inclusive without clamping the odds.
 function withinOdds(stake,id){
@@ -58,7 +63,7 @@ function upgradeDial(){
   '<div class="upgrade-pointer"></div><strong role="status">'+oddsLabel(chance)+'</strong></div></div>'
 }
 function upgradeLimit(){
- return Math.min(account().balance,Math.max(demoValues[modelIds.at(-1)],demoValues[collectionIds.at(-1)])*.75)
+ return Math.min(account().balance,Math.max(maxModelPrice,demoValues[collectionIds.at(-1)])*.75)
 }
 function amountControl(){
  const target=selected[1]!=null?demoValues[selected[1]]:0
@@ -186,24 +191,79 @@ function toggleUpgradeOrder(side){
 }
 const searchLabels=new Map()
 function upgradeFilter(query){
- const amount=query.replace(/\s/g,'').replaceAll(',','.')
- if(/^\d+(?:\.\d*)?$/.test(amount)){
-  const price=Number(amount)
-  return id=>demoValues[id]===price
- }
- const range=amount.match(/^(\d+)[-–](\d*)$/)
- if(range){
-  const low=Number(range[1]),high=range[2]?Number(range[2]):Infinity
-  return id=>demoValues[id]>=low&&demoValues[id]<=high
- }
- const term=query.replaceAll('’',"'")
- return id=>{
+ return catalogMatcher(query,id=>demoValues[id],id=>{
   if(!searchLabels.has(id)){
    const {group,model}=gifts[id]
-   searchLabels.set(id,(group+' '+model+' '+names[id]).toLowerCase().replaceAll('’',"'"))
+   searchLabels.set(id,catalogLabel(group,model,names[id]))
   }
-  return searchLabels.get(id).includes(term)
+  return searchLabels.get(id)
+ })
+}
+// Only the large model index goes to a worker. Eligibility and gift selection
+// stay on the main thread. One pending request per picker, newest input wins.
+let modelsSorted=false,catalogWorker,catalogTimer,catalogDisabled=false,nextCatalogJob=0
+const catalogJobs=new Map()
+function cancelCatalogJobs(parent){
+ for(const [key,job] of catalogJobs)if(parent.contains(job.grid)){
+  clearTimeout(job.timeout)
+  catalogJobs.delete(key)
  }
+}
+function releaseCatalog(finish=false){
+ clearTimeout(catalogTimer)
+ catalogWorker?.terminate()
+ catalogWorker=null
+ for(const job of catalogJobs.values()){
+  clearTimeout(job.timeout)
+  if(finish&&job.grid.isConnected)job.fallback()
+ }
+ catalogJobs.clear()
+ searchLabels.clear()
+}
+function startCatalog(){
+ if(catalogWorker||catalogDisabled||!window.Worker||location.protocol==='file:'||document.hidden)return catalogWorker
+ clearTimeout(catalogTimer)
+ try{
+  const worker=catalogWorker=new Worker('catalog-worker.js?v=menu213')
+  worker.onmessage=({data})=>{
+   if(worker!==catalogWorker)return
+   if(data.order){
+    if(!modelsSorted)modelIds=data.order
+    modelsSorted=true
+    return
+   }
+   const job=catalogJobs.get(data.job)
+   if(!job)return
+   catalogJobs.delete(data.job)
+   clearTimeout(job.timeout)
+   if(job.grid.isConnected)job.show(data.result)
+  }
+  worker.onerror=worker.onmessageerror=e=>{
+   e.preventDefault()
+   if(worker!==catalogWorker)return
+   catalogDisabled=true
+   releaseCatalog(true)
+  }
+  worker.postMessage({ids:modelIds,names,values:demoValues})
+  return worker
+ }catch{
+  catalogDisabled=true
+  releaseCatalog(true)
+ }
+}
+function prepareCatalog(){
+ clearTimeout(catalogTimer)
+ if(!catalogWorker&&!modelsSorted)catalogTimer=setTimeout(startCatalog,60)
+}
+function searchModels(grid,query,ids,desc,show,fallback){
+ const worker=startCatalog()
+ if(!worker)return fallback()
+ const job=++nextCatalogJob
+ const timeout=setTimeout(()=>releaseCatalog(true),2500)
+ catalogJobs.set(job,{grid,show,fallback,timeout})
+ grid.setAttribute('aria-busy','true')
+ try{worker.postMessage({job,query,desc,allowed:ids.length===modelIds.length?null:ids})}
+ catch{releaseCatalog(true)}
 }
 function upgradeCard(target,index,full){
  const item=target?null:account().kept[index]
@@ -228,13 +288,14 @@ function setupUpgradeList(root,target){
  sort.dataset.order=desc?'desc':'asc'
  sort.title=desc?'Сначала дороже':'Сначала дешевле'
  sort.setAttribute('aria-label',sort.title+'. '+(desc?'Показать сначала дешёвые':'Показать сначала дорогие'))
+ const models=target&&targetKind==='models'
  const ordered=desc?ids.slice().reverse():ids
  scroller.querySelector('.up-more')?.remove()
  const more=document.createElement('button')
  more.className='up-more'
  more.textContent='Показать ещё'
  scroller.append(more)
- let list,cursor
+ let list=[],cursor=0
  function append(){
   const page=list.slice(cursor,cursor+24)
   grid.insertAdjacentHTML('beforeend',page.map(i=>upgradeCard(target,i,full)).join(''))
@@ -242,12 +303,9 @@ function setupUpgradeList(root,target){
   cursor+=page.length
   more.hidden=cursor>=list.length
  }
- function filter(){
-  const query=input.value.trim().toLowerCase()
-  const matches=query&&upgradeFilter(query)
-  list=matches?ordered.filter(i=>matches(target?i:kept[i].id)):ordered
-  releaseCovers(grid)
-  grid.innerHTML=''
+ function show(items){
+  list=items
+  grid.removeAttribute('aria-busy')
   if(!list.length){
    let message='Ничего не найдено'
    if(!ids.length&&target)message='Нет целей с шансом 5–75%'
@@ -257,6 +315,20 @@ function setupUpgradeList(root,target){
   cursor=0
   append()
   scroller.scrollTop=0
+ }
+ function filter(){
+  cancelCatalogJobs(grid)
+  releaseCovers(grid)
+  grid.replaceChildren()
+  more.hidden=true
+  const query=input.value.trim().toLowerCase()
+  if(!query||!ids.length)return show(ordered)
+  function local(){
+   const matches=upgradeFilter(query)
+   show(ordered.filter(i=>matches(target?i:kept[i].id)))
+  }
+  if(models)return searchModels(grid,query,ids,desc,show,local)
+  local()
  }
  input.oninput=filter
  more.onclick=append

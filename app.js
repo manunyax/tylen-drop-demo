@@ -160,6 +160,7 @@ function syncMotion(){
 function popup(title,body=''){
  const article=dialog.querySelector('article')
  menuReveals.get(article)?.cancel()
+ cancelCatalogJobs(article)
  releaseCovers(article)
  const menu=!game&&currentCase===null
  dialog.classList.toggle('menu-popup',menu)
@@ -245,7 +246,7 @@ function trackGlass(){
  resizeGlass.observe(document.body)
  const panels=main.querySelectorAll('.case-card,.empty-gift,.panel,.tile.owned,.up-column,:scope > button:not(.daily-banner),:scope > .row button:not([data-act="sort"]),.spin-options > button,.daily-rule,.spin-btn,.pick')
  panels.forEach(el=>{
-  el.classList.add('frosted')
+  if(!el.classList.contains('frosted'))el.classList.add('frosted')
   resizeGlass.observe(el)
  })
 }
@@ -296,6 +297,7 @@ function go(i,nextGame=null){
  }
  clearTimeout(dailyTick)
  const changed=i!==tab||currentCase!==null||game!==nextGame
+ leaveMenu()
  game=i===0?nextGame:null
  clearGiftMotion()
  rolling?.cancel()
@@ -303,14 +305,21 @@ function go(i,nextGame=null){
  prize=null
  currentCase=null
  tab=i
- render()
+ render(true)
  scrollTo(0,0)
  if(changed)enterScreen()
 }
-function render(){
+let releaseInventory
+function render(navigating=false){
  if(upgrading)return
+ const inventoryScroll=tab===3&&!navigating?scrollY:0
+ releaseInventory?.()
+ releaseInventory=null
  updateBalance()
  if(currentCase!==null)return
+ if(!navigating)main.querySelector('.category-list')?.dispose?.()
+ if(tab!==2)releaseCatalog()
+ else cancelCatalogJobs(main)
  menuImages?.disconnect()
  const bar=$('nav')
  if(tab<tabs.length)bar.style.setProperty('--pos',tab*100+'%')
@@ -323,18 +332,31 @@ function render(){
  pilotGame.unmount()
  blackjackGame.unmount()
  fishingGame.unmount()
- main.innerHTML=game?game.view():[home,cases,upgrade,inventory,profile,walletView][tab]()
+ for(const canvas of main.querySelectorAll('canvas'))canvas.width=canvas.height=0
+ const order=tab===3?inventoryOrder():null
+ const cached=takeMenu(navigating)
+ if(tab===1){
+  main.innerHTML=cases(!!cached)
+  if(cached)main.querySelector('.case-grid').append(cached)
+ }else if(cached){
+  main.replaceChildren(cached)
+  if(tab===4)$('#profile-stats').innerHTML=profileStats()
+ }else main.innerHTML=game?game.view():order?inventory(order):[home,null,upgrade,null,profile,walletView][tab]()
+ if(order?.length>inventoryWindowLimit)releaseInventory=virtualInventory(main.querySelector('.grid'),order,inventoryScroll)
  document.title=tab===walletPage?'Баланс · ТЮЛЕНЬ DROP':appTitle
  if(tab===walletPage){
   $('#fund').setAttribute('aria-current','page')
   updateWalletBalance()
  }else $('#fund').removeAttribute('aria-current')
  game?.mount()
- if(tab===2)main.querySelectorAll('.up-column').forEach(column=>setupUpgradeList(column,column.dataset.list==='target'))
+ if(tab===2){
+  prepareCatalog()
+  main.querySelectorAll('.up-column').forEach(column=>setupUpgradeList(column,column.dataset.list==='target'))
+ }
  if(tab===1)setupCategories()
  if(!game&&(tab===0||tab===1||tab===3))observeCovers(main)
  if(!game&&(tab===0||tab===1))refreshDaily()
- trackGlass()
+ if(!releaseInventory)trackGlass()
  const user=tg?.initDataUnsafe?.user
  const label=user?.username?'@'+user.username:user?.first_name||'@polar_guest'
  if(tab===4)$('#user').textContent=label
@@ -385,12 +407,14 @@ const menuImages=typeof IntersectionObserver==='undefined'?null:new Intersection
  for(const {target,isIntersecting} of entries){
   if(!isIntersecting||!target.isConnected||!target.dataset.cover)continue
   target.src=target.dataset.cover
+  decodeMenuImage(target)
   delete target.dataset.cover
   menuImages.unobserve(target)
  }
 },{rootMargin:'128px 0px'})
 function observeCovers(root){
  if(menuImages)for(const img of root.querySelectorAll('img[data-cover]'))menuImages.observe(img)
+ if(root===main)for(const img of root.querySelectorAll('img[src]:is(.case-art,.home-art,.art)'))decodeMenuImage(img)
 }
 function releaseCovers(root){
  if(menuImages)for(const img of root.querySelectorAll('img[data-cover]'))menuImages.unobserve(img)
@@ -503,15 +527,18 @@ const collectionIds=collectionFloors.map(([id,group,floor,poster])=>{
  demoValues[id]=Math.round(floor)
  return id
 })
-const modelIds=modelFloors.map(([id,parent,model,floor])=>{
+let maxModelPrice=0
+let modelIds=modelFloors.map(([id,parent,model,floor])=>{
  const group=names[parent]
  model=model.replace(/\bTON\b/g,'GRAM')
  gifts[id]={group,model,poster:'models/'+id+'.webp',upgradeTarget:true}
  names[id]=group+' · '+model
  demoValues[id]=Math.round(floor)
+ maxModelPrice=Math.max(maxModelPrice,demoValues[id])
  return id
 })
-for(const ids of [collectionIds,modelIds])ids.sort((a,b)=>demoValues[a]-demoValues[b]||names[a].localeCompare(names[b]))
+const compareTargets=(a,b)=>demoValues[a]-demoValues[b]||names[a].localeCompare(names[b])
+collectionIds.sort(compareTargets)
 const isCash=id=>id!==emptyId&&id>=4&&!gifts[id].file&&!gifts[id].poster
 function art(id,cover=false){
  const g=gifts[id]
@@ -546,6 +573,8 @@ function loadMode(){
  try{return localStorage.getItem(demoKey())==='1'}catch{return false}
 }
 function setMode(enabled){
+ menuPages.clear()
+ menuStamp=null
  demoMode=enabled
  selected=[null,null]
  upgradeAmount=0
@@ -789,6 +818,10 @@ function walletView(){
  </section>`
 }
 function enterCase(i){
+ leaveMenu()
+ releaseInventory?.()
+ releaseInventory=null
+ releaseCatalog()
  menuImages?.disconnect()
  clearTimeout(dailyTick)
  currentCase=i
@@ -1112,7 +1145,7 @@ function caseCards(){
  }).join('')
  return cards||'<div class="empty-cases">'+icon('heart')+'<strong>В избранном пока пусто</strong>'+btn('caseFilter:all','Ко всем кейсам')+'</div>'
 }
-function cases(){
+function cases(reuse=false){
  const arrow='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>'
  const filters=caseFilters.map(([id,label])=>
   '<button data-act="caseFilter:'+id+'" aria-pressed="'+(caseFilter===id)+'">'+(id==='saved'?icon('heart'):'')+label+'</button>')
@@ -1121,7 +1154,7 @@ function cases(){
   '<button data-act="caseScroll:-1" aria-label="Предыдущие категории">'+arrow+'</button>'+
   '<div class="category-list">'+page(filters.slice(0,3))+page(filters.slice(3))+'</div>'+
   '<button data-act="caseScroll:1" aria-label="Следующие категории">'+arrow+'</button></div>'+
-  '<div class="grid case-grid">'+caseCards()+'</div>'+note()
+  '<div class="grid case-grid">'+(reuse?'':caseCards())+'</div>'+note()
 }
 function setupCategories(){
  const list=$('.category-list')
@@ -1130,8 +1163,9 @@ function setupCategories(){
   list.nextElementSibling.disabled=list.scrollLeft+list.clientWidth>=list.scrollWidth-1
  }
  list.addEventListener('scroll',syncEdges,{passive:true})
- centerCategory(false)
- bindCategoryDrag(list)
+ // The first ResizeObserver pass runs before paint. Use the same layout for
+ // the category lens and the covers instead of forcing an extra full layout.
+ bindCategoryDrag(list,syncEdges)
  for(const arrow of [list.previousElementSibling,list.nextElementSibling]){
   let hold,turned=false
   const cancel=()=>clearTimeout(hold)
@@ -1152,7 +1186,6 @@ function setupCategories(){
    turned=false
   })
  }
- syncEdges()
 }
 function pagedCategories(list){return list.firstElementChild.offsetWidth>list.clientWidth*.75}
 function moveCategoryLens(list,button,x){
@@ -1199,15 +1232,25 @@ function centerCategory(animate){
 }
 // Like the dock, dragging moves the glass first and commits a choice on release.
 // The two rows have unequal button widths, so hit-test their actual positions.
-function bindCategoryDrag(list){
+function bindCategoryDrag(list,syncEdges){
  const buttons=[...list.querySelectorAll('button')]
  const selected=()=>list.querySelector('[aria-pressed=true]')
  let drag,edgeTimer,ignoreClick=false
  const observer=new ResizeObserver(()=>{
   if(!list.isConnected)return observer.disconnect()
-  if(!drag)centerCategory(false)
+  if(!drag){
+   centerCategory(false)
+   syncEdges()
+  }
  })
  buttons.forEach(el=>observer.observe(el))
+ list.dispose=()=>{
+  observer.disconnect()
+  clearTimeout(edgeTimer)
+  list.stopSlide?.()
+  drag?.release?.(true)
+  drag=null
+ }
  list.addEventListener('click',e=>{
   if(ignoreClick&&e.detail>0)e.stopPropagation()
   ignoreClick=false
@@ -1378,27 +1421,31 @@ function inventoryOrder(){
  return kept.map((_,index)=>index).filter(index=>!favorite||kept[index].starred)
   .sort((a,b)=>(demoValues[kept[a].id]-demoValues[kept[b].id])*(reverse?-1:1))
 }
-function inventory(){
+const inventoryWindowLimit=72
+function inventory(ids=inventoryOrder()){
  const {kept}=account()
- const ids=inventoryOrder()
  const firstRows=menuColumns()*2
+ const windowed=ids.length>inventoryWindowLimit
+ const visible=windowed?ids.slice(0,firstRows):ids
  const label=(favorite?'Избранные':'Цена')+(reverse?' ↓':' ↑')
  const title='<h1 class="section-title">ИНВЕНТАРЬ</h1>'
  return (ids.length?title:'')+'<div class="row inventory-head" role="group" aria-label="Инвентарь, подарков: '+ids.length+'">'+
   (ids.length?'':title)+
   (ids.length?btn('sellInventory','<span>Продать всё</span><span class="sale-price">'+gramIcon+inventoryTotal().toLocaleString('ru-RU')+' GRAM</span>','inventory-sale'):'')+
   '<button data-act="sort" aria-label="Сортировка: '+label+'" aria-haspopup="dialog">'+icon('sort')+'</button></div>'+
-  (ids.length?'<div class="grid">'+ids.map((id,i)=>inventoryTile(id,i>=firstRows)).join('')+'</div>':'<div class="inventory-empty">'+(favorite&&kept.length?'Нажми на сердечко рядом с подарком, чтобы добавить его сюда.':toCases())+'</div>')+note()
+  (ids.length?'<div class="grid"'+(windowed?' role="list" style="overflow-anchor:none"':'')+'>'+visible.map((id,i)=>inventoryTile(id,i>=firstRows)).join('')+'</div>':'<div class="inventory-empty">'+(favorite&&kept.length?'Нажми на сердечко рядом с подарком, чтобы добавить его сюда.':toCases())+'</div>')+note()
 }
 const toCases=()=>btn('tab:1',icon('gift')+'Перейти к кейсам','browse-cases')
 function showSortedInventory(reorder=false){
- const grid=reorder&&main.querySelector('.grid')
+ const grid=reorder&&!releaseInventory&&main.querySelector('.grid')
  if(grid){
   // Keep the decoded pictures and match copies by inventory slot, even for ties.
   const cards=new Map(Array.from(grid.children,card=>[Number(card.dataset.copy),card]))
   const sorted=document.createDocumentFragment()
   for(const index of inventoryOrder())sorted.append(cards.get(index))
   grid.replaceChildren(sorted)
+  menuStamp=menuKey()
+  main.querySelector('[data-act="sort"]').setAttribute('aria-label','Сортировка: '+(favorite?'Избранные':'Цена')+(reverse?' ↓':' ↑'))
   trackGlass()
  }else render()
  revealMenu(main.querySelector('.grid,.inventory-empty'),'inventory-filter')
@@ -1420,6 +1467,7 @@ function animateInventorySale(index){
   return
  }
  // The sale is already saved. Only the outgoing inventory has stale button indices.
+ releaseInventory?.()
  for(const el of main.children)el.inert=true
  const empty=bulk||grid.childElementCount===1
  const exit={id:'sale-exit',duration:250,fill:'forwards',easing:'cubic-bezier(.36,0,.65,1)'}
@@ -1443,6 +1491,7 @@ function animateInventorySale(index){
  ],exit)
  fade.onfinish=()=>{
   if(!grid.isConnected)return
+  const first=grid.firstSlot||0
   const before=rects.filter((_,i)=>i!==sold)
   render()
   if(motionPref.off)return
@@ -1454,7 +1503,9 @@ function animateInventorySale(index){
   const next=[...main.querySelectorAll('.owned')]
   const after=next.map(el=>el.getBoundingClientRect())
   next.forEach((card,i)=>{
-   const rect=after[i],dx=before[i].left-rect.left,dy=before[i].top-rect.top
+   const prior=before[(card.parentElement.firstSlot||0)+i-first]
+   if(!prior)return
+   const rect=after[i],dx=prior.left-rect.left,dy=prior.top-rect.top
    if((!dx&&!dy)||rect.bottom<0||rect.top>innerHeight)return
    const start=dx<0?{opacity:0,transform:'translateY(16px)'}:{transform:'translate('+dx+'px,'+dy+'px)'}
    card.animate([start,{opacity:1,transform:'none'}],enter)
@@ -1806,7 +1857,12 @@ document.addEventListener('click',e=>{
 $('#close').onclick=()=>dismissModal(dialog)
 dialog.oncancel=e=>{e.preventDefault();dismissModal(dialog)}
 dialog.onclose=()=>{
- if(!dialog.open)releaseCovers(dialog)
+ if(!dialog.open){
+  cancelCatalogJobs(dialog)
+  releaseCovers(dialog)
+  dialog.querySelector('article').replaceChildren()
+  delete dialog.dataset.sale
+ }
  backState()
 }
 // The desktop Telegram window can start out as narrow as a phone.

@@ -346,6 +346,23 @@ const demoValues=[58000,509,2650,66]
 const gifts=['Bavaria','Bluebird','Valentine','Goldfinger'].map((model,i)=>({group:names[i],model,poster:'up-'+model.toLowerCase()+'.webp'}))
 for(const [id,g] of gifts.entries())names[id]=g.group+' · '+g.model
 const money=n=>Math.round(n*10000)/10000
+// Only the displayed balance loses the fourth decimal. Keep stakes and payouts intact.
+const balanceDigits=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:3,roundingMode:'floor'})
+const supportsBalanceFloor=balanceDigits.resolvedOptions().roundingMode==='floor'
+function formatBalance(value){
+ // Older WebViews ignore roundingMode. Use the wallet's integer ten-thousandths
+ // so amounts like 1.001 never lose a thousandth to floating-point multiplication.
+ if(!supportsBalanceFloor&&Math.abs(value)<1e11)value=Math.floor(Math.round(value*10000)/10)/1000
+ return balanceDigits.format(value)
+}
+function compactBalance(value,precision){
+ // Large balances still need to fit the header. Never round the abbreviation up.
+ if(!supportsBalanceFloor){
+  const step=10**Math.max(0,Math.floor(Math.log10(value))+1-precision)
+  value=Math.floor(value/step)*step
+ }
+ return value.toLocaleString('ru-RU',{notation:value>=1e16?'scientific':'compact',maximumSignificantDigits:precision,roundingMode:'floor'})
+}
 function registerGifts(items){
  return items.map(([group,model,value,file])=>{
   model=model.replace(/\bTON\b/g,'GRAM')
@@ -592,10 +609,11 @@ let displayedBalance=0
 function updateBalance(shownBalance=account().balance){
  displayedBalance=shownBalance
  const fund=$('#fund')
- const amount=shownBalance+' GRAM'
+ const digits=formatBalance(shownBalance).replace(/\s/g,'')
+ const amount=digits+' GRAM'
  // A compounded fishing bonus can outgrow the compact demo wallet.
- const compact=demoMode&&shownBalance>=1000&&String(shownBalance).length>8
- fund.lastChild.textContent=compact?shownBalance.toLocaleString('ru-RU',{notation:'compact',maximumSignificantDigits:3})+' GRAM':amount
+ const compact=demoMode&&shownBalance>=1000&&digits.length>8
+ fund.lastChild.textContent=compact?compactBalance(shownBalance,3)+' GRAM':amount
  if(compact)fund.title=amount
  else fund.removeAttribute('title')
  fund.classList.toggle('demo-balance',demoMode)
@@ -627,8 +645,8 @@ function updateWalletBalance(){
  const amount=main.querySelector('.wallet-amount')
  if(!amount)return
  const value=displayedBalance
- const full=value.toLocaleString('ru-RU',{maximumFractionDigits:2})
- const text=full.length>13?value.toLocaleString('ru-RU',{notation:value>=1e16?'scientific':'compact',maximumSignificantDigits:5}):full
+ const full=formatBalance(value)
+ const text=full.length>13?compactBalance(value,4):full
  amount.querySelector('b').textContent=text
  amount.style.setProperty('--digits',text.length)
  amount.title=full+' GRAM'

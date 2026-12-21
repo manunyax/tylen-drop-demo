@@ -217,7 +217,7 @@ const pilotGame=(()=>{
    const sign=!end.value?'−':end.value>=end.cost?'+':''
    ui.receipt.innerHTML=`${label}<b>${sign}${fmt(end.value||end.cost)}${resultUnit()}</b>`
   }else ui.receipt.textContent=''
-  ui.balance.textContent='Доступно '+fmt(account().balance)+' GRAM'
+  ui.balance.textContent='Доступно '+formatBalance(account().balance)+' GRAM'
   ui.fields.forEach(el=>el.disabled=locked)
   ui.max.disabled=locked||!demoMode||limit()<1
   ui.bet.classList.toggle('ice-long',ui.bet.value.length>5)

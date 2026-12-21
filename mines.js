@@ -125,7 +125,7 @@ const minesGame=(()=>{
    score.removeAttribute('aria-label')
    score.innerHTML=times(current)+'<span>→</span><em>'+times(next)+'</em>'
   }
-  $('#ice-available').textContent=demoMode?'Доступно '+fmt(demoAccount.balance)+' GRAM':'Демо'
+  $('#ice-available').textContent=demoMode?'Доступно '+formatBalance(demoAccount.balance)+' GRAM':'Демо'
   $('.ice-options').querySelectorAll('input,button').forEach(el=>el.disabled=!!r)
   const track=$('.ice-track')
   track.style.setProperty('--pos',presets.indexOf(count)*100+'%')

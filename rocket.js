@@ -293,7 +293,7 @@ const rocketGame=(()=>{
     b.setAttribute('aria-pressed',automatic&&+b.dataset.act.split(':')[1]===target)
    }
    const training=locked&&t.practice
-   $('#launch-balance').textContent=training?'Тренировка':'Доступно '+fmt(account().balance)+' GRAM'
+   $('#launch-balance').textContent=training?'Тренировка':'Доступно '+formatBalance(account().balance)+' GRAM'
    ui.status.textContent=automatic?'Автовывод включён':'Автовывод выключен'
    const labels={bet:'Запустить',take:'Забрать',fund:'Пополнить баланс',demo:'Включить демо',amount:'Ставка от 1 до 2000 GRAM',target:'Укажи от ×1,01 до ×99,99',short:'Недостаточно GRAM'}
    ui.button.disabled=guard||['amount','target','short'].includes(state)

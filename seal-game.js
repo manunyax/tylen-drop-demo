@@ -200,7 +200,7 @@ const sealGame=(()=>{
   Array.from(ui.track.children).forEach((el,i)=>el.setAttribute('aria-pressed',i===level))
   $('[data-act="hop:max"]').disabled=lock||!demoMode||demoAccount.balance<1
   ui.balance=account().balance
-  $('#seal-balance').textContent='Доступно '+fmt(ui.balance)+' GRAM'
+  $('#seal-balance').textContent='Доступно '+formatBalance(ui.balance)+' GRAM'
   $('.seal-controls .launch-status span').textContent=result?'Пройдено льдинок':'Шанс на успех'
   $('.seal-controls .launch-status strong').textContent=result?steps+' из '+total:odds+'%'
   ui.main.dataset.state=status

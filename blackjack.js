@@ -360,7 +360,7 @@ const blackjackGame=(()=>{
   ui.stakes.hidden=ui.deal.hidden=playing
   ui.wager.hidden=ui.actions.hidden=!playing
   const available=account().balance-(busy&&result?result.payout:0)
-  ui.balance.textContent='Доступно '+fmt(available)+' GRAM'
+  ui.balance.textContent='Доступно '+formatBalance(money(available))+' GRAM'
   if(playing){
    const round=s||result
    for(const b of ui.actions.children){

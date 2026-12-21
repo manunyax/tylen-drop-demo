@@ -68,7 +68,7 @@ function amountControl(){
  const fill=max>min?100*(upgradeAmount-min)/(max-min):0
  return '<div class="up-amount"><div><span>Сумма</span><output for="stake-range">'+upgradeAmount+' GRAM</output></div>'+
   '<input type="range" id="stake-range" aria-label="Сумма в GRAM" min="'+(empty?0:money(min))+'" max="'+money(max)+'" step="0.01" value="'+upgradeAmount+'" style="--fill:'+fill+'%"'+(empty?' disabled':'')+'>'+
-  '<div><span>'+(empty?'Недостаточно GRAM':money(min))+'</span><span>'+money(max)+' GRAM</span></div></div>'
+  '<div><span>'+(empty?'Недостаточно GRAM':money(min))+'</span><span>'+formatBalance(money(max))+' GRAM</span></div></div>'
 }
 function slideStake(input){
  upgradeAmount=Number(input.value)
@@ -136,7 +136,7 @@ function upgradePick(slot){
  const id=slot?selected[1]:selected[0]?.id
  let content
  if(!slot&&byBalance){
-  content=icon('wallet')+'<span class="stake-text">'+(upgradeAmount?upgradeAmount+' GRAM':'Введи сумму')+'</span><small>Баланс · '+account().balance+' GRAM</small>'
+  content=icon('wallet')+'<span class="stake-text">'+(upgradeAmount?upgradeAmount+' GRAM':'Введи сумму')+'</span><small>Баланс · '+formatBalance(account().balance)+' GRAM</small>'
  }else if(id!=null){
   content=art(id)+'<span>'+names[id]+'</span><small>'+(slot?targetPrice(id):demoValues[id]+' GRAM')+'</small>'
  }else content=slot?icon('up')+'Выбери цель':icon('gift')+'Выбери подарок'
@@ -262,7 +262,7 @@ function showStakeForm(){
  if(available<=0)return popup('Баланс',
   '<p>На балансе 0 GRAM. Продай подарок из инвентаря или открой кейс.</p>'+
   '<div class="up-empty-actions">'+btn('tab:3',icon('bag')+'Инвентарь')+toCases()+'</div>')
- popup('Сумма апгрейда','<form class="upgrade-money" method="dialog"><label>Доступно · '+available+' GRAM'+
+ popup('Сумма апгрейда','<form class="upgrade-money" method="dialog"><label>Доступно · '+formatBalance(available)+' GRAM'+
   '<input inputmode="decimal" placeholder="Сумма в GRAM" required maxlength="14" value="'+(upgradeAmount||'')+'"></label>'+
   '<small role="alert"></small><button class="primary" type="submit">Выбрать</button></form>')
  const form=dialog.querySelector('form'),input=form.querySelector('input')
@@ -271,12 +271,12 @@ function showStakeForm(){
   const raw=input.value.trim().replace(',','.')
   const amount=Number(raw)
   if(!/^\d+(\.\d{1,2})?$/.test(raw)||amount<=0||amount>available||amount>upgradeLimit()){
-   form.querySelector('small').textContent=amount>available?'Недостаточно GRAM':amount>upgradeLimit()?'Максимум для этих целей — '+upgradeLimit()+' GRAM':'Введи сумму от 0,01 GRAM с точностью до сотых'
+   form.querySelector('small').textContent=amount>available?'Недостаточно GRAM':amount>upgradeLimit()?'Максимум для этих целей — '+formatBalance(upgradeLimit())+' GRAM':'Введи сумму от 0,01 GRAM с точностью до сотых'
    return
   }
   if(selected[1]!=null&&!mult&&!withinOdds(amount,selected[1])){
    const low=money(demoValues[selected[1]]*.05),high=money(Math.min(available,demoValues[selected[1]]*.75))
-   form.querySelector('small').textContent=available<low?'Для этой цели нужно от '+low+' GRAM':'Для этой цели выбери от '+low+' до '+high+' GRAM'
+   form.querySelector('small').textContent=available<low?'Для этой цели нужно от '+low+' GRAM':'Для этой цели выбери от '+low+' до '+formatBalance(high)+' GRAM'
    return
   }
   dismissModal(dialog,()=>{

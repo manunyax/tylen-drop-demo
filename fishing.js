@@ -335,7 +335,7 @@ const fishingGame=(()=>{
   ui.stakes.hidden=ui.actions.hidden=!!s
   ui.prizes.hidden=!!(s||r)
   ui.fields.forEach(el=>el.disabled=!!s)
-  ui.balance.textContent='Доступно '+fmt(account().balance)+' GRAM'
+  ui.balance.textContent='Доступно '+formatBalance(account().balance)+' GRAM'
   if(!track.classList.contains('pressed'))track.style.setProperty('--pos',speeds.indexOf(speed)*100+'%')
   Array.from(track.children).forEach((el,i)=>el.setAttribute('aria-pressed',speeds[i]===speed))
   if(s)return progress(s,pos)

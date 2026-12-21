@@ -168,7 +168,7 @@ function upgradeSearch(target,full){
  const side=target?'target':'source'
  const title=target?'Цель апгрейда':'Мои подарки'
  const field=full?'<input type="search" aria-label="Поиск подарков" placeholder="Название или цена" autocomplete="off">':
-  '<label class="up-price"><input type="search" inputmode="decimal" autocomplete="off" placeholder="Цена" aria-label="'+title+' — цена в GRAM">'+$('#fund svg').outerHTML+'</label>'
+  '<label class="up-price"><input type="search" inputmode="decimal" autocomplete="off" placeholder="Цена" aria-label="'+title+' — цена в GRAM">'+gramIcon+'</label>'
  return '<div class="up-search">'+field+
   '<button class="up-sort" data-act="upSort:'+side+'" type="button" aria-label="Сортировка по цене">'+
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-6 6 6-6 6 6"/></svg></button></div>'
@@ -184,14 +184,26 @@ function toggleUpgradeOrder(side){
  // The compact and expanded views share their order, but the two sides are independent.
  document.querySelectorAll('main [data-list='+side+'],dialog[open] [data-list='+side+']').forEach(root=>setupUpgradeList(root,side==='target'))
 }
-function upgradeMatches(id,query){
+const searchLabels=new Map()
+function upgradeFilter(query){
  const amount=query.replace(/\s/g,'').replaceAll(',','.')
- const price=demoValues[id]
- if(/^\d+(?:\.\d*)?$/.test(amount))return price===Number(amount)
+ if(/^\d+(?:\.\d*)?$/.test(amount)){
+  const price=Number(amount)
+  return id=>demoValues[id]===price
+ }
  const range=amount.match(/^(\d+)[-–](\d*)$/)
- if(range)return price>=Number(range[1])&&(!range[2]||price<=Number(range[2]))
- const {group,model}=gifts[id]
- return (group+' '+model+' '+names[id]).toLowerCase().replaceAll('’',"'").includes(query.replaceAll('’',"'"))
+ if(range){
+  const low=Number(range[1]),high=range[2]?Number(range[2]):Infinity
+  return id=>demoValues[id]>=low&&demoValues[id]<=high
+ }
+ const term=query.replaceAll('’',"'")
+ return id=>{
+  if(!searchLabels.has(id)){
+   const {group,model}=gifts[id]
+   searchLabels.set(id,(group+' '+model+' '+names[id]).toLowerCase().replaceAll('’',"'"))
+  }
+  return searchLabels.get(id).includes(term)
+ }
 }
 function upgradeCard(target,index,full){
  const item=target?null:account().kept[index]
@@ -201,8 +213,8 @@ function upgradeCard(target,index,full){
  const active=target?selected[1]===id:selected[0]===item
  const label=names[id]+' · '+demoValues[id]+' GRAM'
  return '<button class="up-card tile" data-act="'+action+'" aria-label="'+label+'" title="'+label+'" aria-pressed="'+active+'">'+
-  cardPattern+(item?.starred?'<span class="up-star">♥</span>':'')+art(id)+
-  (target?'<span class="up-name">'+gift.group+(gift.model?'<br>'+gift.model:'')+'</span>':full?giftLabel(gift):'')+'<b>'+demoValues[id]+$('#fund svg').outerHTML+'</b></button>'
+  cardPattern+(item?.starred?'<span class="up-star">♥</span>':'')+art(id,true)+
+  (target?'<span class="up-name">'+gift.group+(gift.model?'<br>'+gift.model:'')+'</span>':full?giftLabel(gift):'')+'<b>'+demoValues[id]+gramIcon+'</b></button>'
 }
 function setupUpgradeList(root,target){
  const full=root.classList.contains('upgrade-picker')
@@ -226,12 +238,15 @@ function setupUpgradeList(root,target){
  function append(){
   const page=list.slice(cursor,cursor+24)
   grid.insertAdjacentHTML('beforeend',page.map(i=>upgradeCard(target,i,full)).join(''))
+  for(let i=cursor;i<cursor+page.length;i++)observeCovers(grid.children[i])
   cursor+=page.length
   more.hidden=cursor>=list.length
  }
  function filter(){
   const query=input.value.trim().toLowerCase()
-  list=query?ordered.filter(i=>upgradeMatches(target?i:kept[i].id,query)):ordered
+  const matches=query&&upgradeFilter(query)
+  list=matches?ordered.filter(i=>matches(target?i:kept[i].id)):ordered
+  releaseCovers(grid)
   grid.innerHTML=''
   if(!list.length){
    let message='Ничего не найдено'

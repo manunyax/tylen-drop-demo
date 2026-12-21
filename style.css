@@ -12,6 +12,9 @@
 *,*::before,*::after{box-sizing:border-box}
 :root{
  --app-width:min(100vw,393px);
+ --menu-ease:cubic-bezier(.25,.32,.3,1);
+ --menu-slide:.34s var(--menu-ease);
+ --menu-open:.29s var(--menu-ease);
  --floor:max(12px,env(safe-area-inset-bottom),var(--tg-safe-area-inset-bottom,0px),var(--tg-content-safe-area-inset-bottom,0px));
  --ice:#e2f5ff;color-scheme:dark;background:#030b20;color:#fafbff;
  --win-ink:#83e5bb;--loss-ink:#ff958a;--result-ink:#f2f8ff;
@@ -33,10 +36,13 @@ h1{font-size:24px;letter-spacing:-.7px;margin:22px 0 16px}h2{font-size:18px;marg
 dialog{margin:auto;width:calc(var(--app-width) - 36px);max-width:100%;text-align:center;padding:24px;color:inherit}
 dialog::backdrop{background:#000b}
 body:has(>dialog[open]) > :is(header,#sky,main,nav){filter:blur(5px)}
-body:has(>.inventory-popup[open]) > :is(main,#sky){transition-delay:75ms}
+/* Clear the menu behind the outgoing dialog before the new list starts moving. */
+body:has(>dialog.menu-popup[open].closing) > :is(main,#sky){
+ filter:none;transition-delay:0s;transition-duration:.16s
+}
 body:has(.reward-stage[open]) > #frost{display:none}
 #close,.heart{position:absolute;top:8px;right:8px;z-index:1}
-p,small,.muted{color:#a7afc1;line-height:1.55}.center{text-align:center}.row>*{flex:1}.row button{font-size:13px;padding:11px 4px}
+p,small{color:#a7afc1;line-height:1.55}.center{text-align:center}.row>*{flex:1}.row button{font-size:13px;padding:11px 4px}
 .primary{width:100%;margin-top:12px;border-radius:28px}
 .tile{position:relative;border-radius:18px;overflow:hidden}
 .tile>button:first-child{width:100%;background:none;font-size:14px;padding:4px 4px 14px}
@@ -96,7 +102,6 @@ html.no-motion *::before,html.no-motion *::after,html.no-motion dialog::backdrop
 }
 button{border-radius:26px;position:relative;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button:focus-visible{outline:2px solid #69dbff;outline-offset:2px}
-button:disabled{cursor:default}
 header button,.tile,.panel,nav,dialog,.primary,#close,main button:not(.case-card,.preferences button,.case-categories button),dialog button{
  background:var(--surface);box-shadow:var(--rim);
  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
@@ -247,6 +252,7 @@ nav::before,.spin-count::before,.category-list::before{
  box-shadow:inset 1px 1px 1px #ffffff88,inset -1px -1px 1px #bde1ff4f,
    inset 0 0 8px #f7ffff22,0 2px 6px #0004}
 nav.away:not(.pressed)::before{opacity:0}
+nav::before{transition:transform var(--menu-slide),opacity .18s}
 nav.pressed::before{transform:translateX(var(--pos));transition-duration:.105s;
  -webkit-backdrop-filter:blur(3px) saturate(175%);backdrop-filter:blur(3px) saturate(175%)}
 nav .shine{display:none}
@@ -294,7 +300,7 @@ main .category-page:last-child button{flex:1 1 0}
 .category-list button:focus-visible{outline-offset:-2px}
 .category-list::before{
  inset:4px auto 4px 0;width:var(--lens-width,0px);
- transition:transform .26s cubic-bezier(.2,.72,.24,1),width .21s ease-out
+ transition:transform var(--menu-slide),width .28s ease-out
 }
 .category-list button{cursor:grab}
 body main .category-list button[aria-pressed=true]:enabled{
@@ -559,8 +565,8 @@ main dialog.reward-stage .reward-info .reward-bulk button::after{content:none}
  .batch .reward-box{padding-block:10px}
 }
 @keyframes veil{from{opacity:0}to{opacity:1}}
-.inventory-popup[open]{animation:popupIn .25s .08s cubic-bezier(.2,.72,.24,1) both}
-.inventory-popup[open]:not(.closing)::backdrop{animation:veil .22s .075s ease-out both}
+body>dialog.menu-popup[open]{animation:popupIn var(--menu-open) both}
+body>dialog.menu-popup[open]:not(.closing)::backdrop{animation:veil .22s ease-out both}
 @keyframes popupIn{
  from{opacity:0;transform:translateY(9px) scale(.955);pointer-events:none}
  30%{pointer-events:auto}
@@ -835,7 +841,7 @@ dialog:has(.policy-copy) h2{font-size:18px;line-height:1.28;margin:0 36px 14px 0
 .policy-copy h3{margin:17px 0 5px;color:var(--ice);font-size:15px}
 .policy-copy small,.settings-help{font-size:12px;color:#b8cde0}
 .settings-help{margin:8px 0 0}
-body>dialog[open]:not(.inventory-popup){animation:profile-open .2s ease-out}
+body>dialog[open]:not(.menu-popup){animation:profile-open .2s ease-out}
 @keyframes profile-open{from{opacity:0;transform:translateY(8px) scale(.98)}}
 body main button.primary:disabled,body main button.primary:enabled,body main button.profile-fund:enabled,body button.browse-cases:enabled,
 body main .reward-info .row button:enabled,body main .reward-info .reward-bulk button:enabled{
@@ -1147,14 +1153,14 @@ body dialog .history-tabs button{
 .history-tabs::before{
  content:"";position:absolute;inset:4px auto 4px 4px;width:calc(50% - 4px);border-radius:24px;
  background:var(--sheen),#d9f3ff26;box-shadow:var(--rim),inset 0 0 12px #eefcff20;
- transition:transform .32s cubic-bezier(.22,.8,.24,1);pointer-events:none
+ transition:transform var(--menu-slide);pointer-events:none
 }
 .history-tabs:has(button:last-child[aria-pressed=true])::before{transform:translateX(100%)}
 body dialog .history-tabs button[aria-pressed=true]{text-shadow:0 0 9px #dcf4ff77;color:var(--ice)}
 .history-panes{display:grid;overflow:hidden;border-radius:20px}
 .history-panes>div{
  grid-area:1/1;min-width:0;display:grid;align-content:center;
- transition:transform .29s cubic-bezier(.24,.75,.22,1),opacity .2s ease-out
+ transition:transform var(--menu-slide),opacity .24s ease-out
 }
 .history-panes>div[inert]{pointer-events:none;opacity:0;transform:translateX(16%);transition-duration:.21s,.14s}
 .history-panes>div:first-child[inert]{transform:translateX(-16%)}
@@ -1480,6 +1486,10 @@ body main .home-offers button{aspect-ratio:1/1.39}
 .home-label small{color:#e0f3ff;font-size:clamp(11px,7cqw,18px);font-weight:600;letter-spacing:-.016em;line-height:1.2}
 @media (hover:hover) and (pointer:fine){
  .home-offers button:hover .home-art{transform:scale(1.025)}
+ body main .home-offers button,.case-entry .case-card{transition:transform .2s ease,filter .2s ease}
+ body main .home-offers button:hover:not(:active,.held),.case-entry:hover .case-card:not(:active,.held){
+  filter:brightness(1.09);transform:translateY(-3px)
+ }
 }
 .home-offers button:is(.held,:active) .home-art{transform:scale(1.01)}
 .home-offers .games-divider{
@@ -1588,10 +1598,6 @@ body>dialog:has(.promo-draft) h2::before{
  .home-offers .games-divider{margin:clamp(22px,3.7vh,46px) 0}
  .home-games{grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--desk-gap)}
  body main button.daily-banner{aspect-ratio:auto;min-width:0}
- body main .home-offers button{transition:transform .2s ease,filter .2s ease}
- body main .home-offers button:hover:not(:active,.held),.case-entry:hover .case-card{
-  filter:brightness(1.09);transform:translateY(-3px)
- }
  main .case-categories>button{display:none}
  .case-categories{margin-bottom:20px}
  .category-page{flex:0 0 50%}
@@ -1670,6 +1676,8 @@ body>dialog:has(.promo-draft) h2::before{
 /* Keep the glass edges, but avoid recomputing large blurs during every frame
    on WebViews that are consistently missing their frame budget. */
 html.light-paint{
+ --menu-slide:.54s var(--menu-ease);
+ --menu-open:.48s var(--menu-ease);
  --rim:inset 0 1px #ffffff38,inset 0 -1px #bde1ff29,inset 0 0 0 1px #daeeff18,0 2px 4px #0002
 }
 .light-paint #frost::before{

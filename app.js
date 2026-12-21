@@ -44,7 +44,8 @@ const startTab=0,walletPage=5,appTitle=document.title
 let walletOrigin=null
 let game=null,tab=startTab,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBalance=false,mult=0
 const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
-const resultUnit=()=>'<small class="result-unit"> GRAM'+$('#fund svg').outerHTML+'</small>'
+const gramIcon=$('#fund svg').outerHTML
+const resultUnit=()=>'<small class="result-unit"> GRAM'+gramIcon+'</small>'
 // Guard consecutive taps on the same controls independently of the result animation.
 const replayGuardMs=200
 const note=()=>demoMode?'<div class="note">Демо · без реальных операций</div>':''
@@ -157,10 +158,16 @@ function syncMotion(){
  }
 }
 function popup(title,body=''){
+ const article=dialog.querySelector('article')
+ menuReveals.get(article)?.cancel()
+ releaseCovers(article)
+ const menu=!game&&currentCase===null
+ dialog.classList.toggle('menu-popup',menu)
  dialog.classList.toggle('inventory-popup',tab===3)
  dialog.setAttribute('aria-label',title)
- dialog.querySelector('article').innerHTML='<h2>'+title+'</h2>'+body
+ article.innerHTML='<h2>'+title+'</h2>'+body
  if(!dialog.open)dialog.showModal()
+ else if(menu)revealMenu(article,'menu-panel',0,12)
  dialog.scrollTop=0
  backState()
 }
@@ -215,6 +222,7 @@ function startPress(button){
 // One clipped wallpaper blur keeps the cards consistent even in WebViews that
 // accept backdrop-filter but render it as transparent. No scroll listeners.
 const frost=$('#frost'),shapes=$('#glass-shapes')
+let lastCutouts=''
 const resizeGlass=new ResizeObserver(()=>{
  const rects=Array.from(main.querySelectorAll('.frosted'),el=>{
   // Layout offsets ignore the temporary transforms used by sorting and sales.
@@ -227,7 +235,9 @@ const resizeGlass=new ResizeObserver(()=>{
   const radius=Math.min(width/2,height/2,parseFloat(getComputedStyle(el).borderTopLeftRadius))
   return '<rect x="'+x+'" y="'+y+'" width="'+width+'" height="'+height+'" rx="'+radius+'"/>'
  })
- shapes.innerHTML=rects.join('')
+ const cutouts=rects.join('')
+ if(cutouts===lastCutouts)return
+ shapes.innerHTML=lastCutouts=cutouts
  frost.hidden=!rects.length
 })
 function trackGlass(){
@@ -240,12 +250,31 @@ function trackGlass(){
  })
 }
 let pageMotions=[]
+const menuReveals=new WeakMap()
+// Keep a visible middle frame when a busy WebView paints only a few times per second.
+function revealMenu(el,id,x=0,y=18){
+ menuReveals.get(el)?.cancel()
+ if(motionPref.off)return
+ const duration=Math.round(Math.max(360,Math.min(950,slowFrameMs*2.5)))
+ const animation=el.animate([
+  {opacity:.28,transform:'translate3d('+x+'px,'+y+'px,0)'},
+  {opacity:1,transform:'translate3d(0,0,0)'}
+ ],{id,duration,easing:'cubic-bezier(.25,.32,.3,1)'})
+ menuReveals.set(el,animation)
+ // Anchor the first pose to the next paint instead of a stale document timeline.
+ if(slowFrameMs>145)animation.currentTime=0
+ return animation
+}
 function enterScreen(){
  checkPaintBudget()
  pageMotions.forEach(a=>a.cancel())
  pageMotions=[]
  if(motionPref.off)return
  const targets=main.querySelector('.dial')?[...main.children]:[main]
+ if(!game&&currentCase===null){
+  pageMotions=targets.map(el=>revealMenu(el,'tab-enter'))
+  return
+ }
  pageMotions=targets.map(el=>el.animate([
   {opacity:.38,transform:'translate3d(0,10px,0)'},
   {opacity:1,transform:'translate3d(0,0,0)'}
@@ -254,6 +283,13 @@ function enterScreen(){
 function go(i,nextGame=null){
  if(upgrading)return
  if(dialog.open)return dismissModal(dialog,()=>go(i,nextGame))
+ // A tap on the active dock item returns to the top without rebuilding the list.
+ if(i===tab&&i<tabs.length&&!game&&!nextGame&&currentCase===null){
+  $('nav').style.setProperty('--pos',i*100+'%')
+  if(i===1)centerCategory(true)
+  scrollTo(0,0)
+  return
+ }
  if(tab===walletPage&&i!==walletPage){
   if(walletOrigin?.pushed&&history.state?.tylenWallet)history.back()
   walletOrigin=null
@@ -275,6 +311,7 @@ function render(){
  if(upgrading)return
  updateBalance()
  if(currentCase!==null)return
+ menuImages?.disconnect()
  const bar=$('nav')
  if(tab<tabs.length)bar.style.setProperty('--pos',tab*100+'%')
  bar.classList.toggle('away',tab>=tabs.length)
@@ -295,6 +332,7 @@ function render(){
  game?.mount()
  if(tab===2)main.querySelectorAll('.up-column').forEach(column=>setupUpgradeList(column,column.dataset.list==='target'))
  if(tab===1)setupCategories()
+ if(!game&&(tab===0||tab===1||tab===3))observeCovers(main)
  if(!game&&(tab===0||tab===1))refreshDaily()
  trackGlass()
  const user=tg?.initDataUnsafe?.user
@@ -302,6 +340,7 @@ function render(){
  if(tab===4)$('#user').textContent=label
  $('#account').classList.toggle('selected',tab===4)
  document.querySelectorAll('.portrait').forEach(el=>{
+   if(user?.photo_url&&el.firstElementChild?.getAttribute('src')===user.photo_url)return
    const fallback=()=>{el.textContent=Array.from(user?.first_name||user?.username||'')[0]?.toUpperCase()||''}
    fallback()
    if(user?.photo_url?.startsWith('https://')){
@@ -338,9 +377,26 @@ const caseList=[
  {title:'Бедный',image:'poor-traveler.webp',style:'poor',price:5,currency:'GRAM'},
  {title:'Соня',image:'dream-case.webp',style:'dream',price:5},
  {title:'Сластёна',image:'sweet-case.webp',style:'sweet',price:4},
- {title:'Фарм',image:'farm-v1.png',style:'farm',price:0.1}
+ {title:'Фарм',image:'farm-lossless.webp',style:'farm',price:0.1}
 ]
-const caseArt=c=>'<img class="case-art" decoding="async" loading="lazy" src="'+c.image+'" alt="">'
+// Decode the original artwork just ahead of scrolling. Native lazy loading may
+// otherwise fetch several screens of large covers during the first transition.
+const menuImages=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
+ for(const {target,isIntersecting} of entries){
+  if(!isIntersecting||!target.isConnected||!target.dataset.cover)continue
+  target.src=target.dataset.cover
+  delete target.dataset.cover
+  menuImages.unobserve(target)
+ }
+},{rootMargin:'128px 0px'})
+function observeCovers(root){
+ if(menuImages)for(const img of root.querySelectorAll('img[data-cover]'))menuImages.observe(img)
+}
+function releaseCovers(root){
+ if(menuImages)for(const img of root.querySelectorAll('img[data-cover]'))menuImages.unobserve(img)
+}
+const coverSource=src=>'decoding="async" '+(menuImages?'data-cover':'loading="lazy" src')+'="'+src+'"'
+const caseArt=c=>'<img class="case-art" '+coverSource(c.image)+' alt="">'
 let currentCase=null, rolling=null, prize=null, reelStart
 // see.tg model floors, 2026-12-12: Bavaria, Bluebird, Valentine, Goldfinger
 const demoValues=[58000,509,2650,66]
@@ -456,9 +512,12 @@ const modelIds=modelFloors.map(([id,parent,model,floor])=>{
 })
 for(const ids of [collectionIds,modelIds])ids.sort((a,b)=>demoValues[a]-demoValues[b]||names[a].localeCompare(names[b]))
 const isCash=id=>id!==emptyId&&id>=4&&!gifts[id].file&&!gifts[id].poster
-function art(id){
+function art(id,cover=false){
  const g=gifts[id]
- if(g.file||g.poster)return '<img class="art nft" src="case-gifts/'+(g.file||g.poster)+'" alt="">'
+ if(g.file||g.poster){
+  const src='case-gifts/'+(g.file||g.poster)
+  return '<img class="art nft" '+(cover?coverSource(src):'src="'+src+'"')+' alt="">'
+ }
  if(g.empty)return '<span class="art nft blank-drop" role="img" aria-label="Ничего"></span>'
  return '<span class="art nft gram-drop"><b>'+demoValues[id]+'</b></span>'
 }
@@ -568,7 +627,7 @@ function refreshDaily(){
   if(left){
    if(!badge.querySelector('time'))badge.innerHTML=icon('history')+'<time></time>'
    badge.querySelector('time').textContent=time
-  }else if(badge.querySelector('time'))badge.innerHTML='0'+$('#fund svg').outerHTML
+ }else if(badge.querySelector('time'))badge.innerHTML='0'+gramIcon
  }
  if(button){
   button.disabled=!!(left||dailyCheck)
@@ -706,7 +765,7 @@ function walletView(){
    </div>
    <div class="wallet-total">
     <h1 id="wallet-title" class="wallet-label"></h1>
-    <div class="wallet-amount" aria-live="polite" aria-atomic="true"><b></b> <span>GRAM${$('#fund svg').outerHTML}</span></div>
+   <div class="wallet-amount" aria-live="polite" aria-atomic="true"><b></b> <span>GRAM${gramIcon}</span></div>
     ${cost>0&&!demoMode?'<p class="topup-cost">Стоимость открытия <b>'+cost.toLocaleString('ru-RU')+' GRAM</b></p>':''}
    </div>
    <div class="wallet-actions">
@@ -729,6 +788,7 @@ function walletView(){
  </section>`
 }
 function enterCase(i){
+ menuImages?.disconnect()
  clearTimeout(dailyTick)
  currentCase=i
  quantity=isDaily()?1:paidQuantity
@@ -802,7 +862,7 @@ function spinReady(){
  const locked=needsTopUp(total)
  spinButton.dataset.act=locked?'fund':'spin'
  spinButton.setAttribute('aria-label',locked?'Пополнить баланс':'Открыть за '+total+' GRAM')
- spinButton.innerHTML=locked?'Пополнить баланс':'<span class="spin-total">'+$('#fund svg').outerHTML+total+' GRAM</span>'
+ spinButton.innerHTML=locked?'Пополнить баланс':'<span class="spin-total">'+gramIcon+total+' GRAM</span>'
 }
 function spin(){
  if(rolling||prize!==null||currentCase===null)return
@@ -1031,17 +1091,19 @@ function toggleCaseFavorite(key,button){
  else savedCases.add(key)
  cacheFavorites()
  caseSync.save()
- if(caseFilter==='saved')return refreshCaseGrid()
+ if(caseFilter==='saved'){
+  refreshCaseGrid()
+  return revealMenu($('.case-grid'),'category-change')
+ }
  showHeart(button,savedCases.has(key))
 }
 function caseCards(){
- const gram=$('#fund svg').outerHTML
  const matches=caseFilters.find(([id])=>id===caseFilter)[2]
  const cards=caseList.map((c,i)=>{
   if(!matches(c))return ''
   const heart='<button class="heart case-star" data-act="caseStar:'+c.style+'" aria-label="Избранное · '+c.title+
    '" aria-pressed="'+savedCases.has(c.style)+'">'+icon('heart')+'</button>'
-  const card=btn('case:'+i,cardPattern+caseArt(c)+'<span class="case-name">'+c.title+'</span><span class="case-price">'+c.price+gram+'</span>','case-card '+c.style)
+  const card=btn('case:'+i,cardPattern+caseArt(c)+'<span class="case-name">'+c.title+'</span><span class="case-price">'+c.price+gramIcon+'</span>','case-card '+c.style)
   return '<div class="case-entry'+(c.style==='free'?' wide':'')+'">'+card+heart+'</div>'
  }).join('')
  return cards||'<div class="empty-cases">'+icon('heart')+'<strong>В избранном пока пусто</strong>'+btn('caseFilter:all','Ко всем кейсам')+'</div>'
@@ -1228,7 +1290,9 @@ function bindCategoryDrag(list){
  for(const event of ['pointerup','pointercancel','lostpointercapture'])list.addEventListener(event,end)
 }
 function refreshCaseGrid(){
+ menuImages?.disconnect()
  $('.case-grid').innerHTML=caseCards()
+ observeCovers($('.case-grid'))
  refreshDaily()
  trackGlass()
 }
@@ -1238,9 +1302,7 @@ function selectCategory(id){
  main.querySelectorAll('.category-list button').forEach(el=>updateOption(el,el.dataset.act==='caseFilter:'+id))
  centerCategory(true)
  refreshCaseGrid()
- if(direction&&!motionPref.off)$('.case-grid').animate([
-  {opacity:.55,transform:'translateX('+direction*9+'px)'},{opacity:1,transform:'none'}
- ],{id:'category-change',duration:245,easing:settleEase})
+ if(direction)revealMenu($('.case-grid'),'category-change',direction*16,0)
 }
 function showHeart(button,on){
  button.setAttribute('aria-pressed',String(on))
@@ -1249,7 +1311,8 @@ function showHeart(button,on){
  ],{id:'favorite',duration:300,easing:'ease-out'})
 }
 function homeTile(key,label,src,action=key,subtitle=''){
- const art='<img class="home-art" alt="" draggable="false" src="'+src+'">'
+ const source=key==='promo'||key==='upgrade'?'src="'+src+'"':coverSource(src)
+ const art='<img class="home-art" alt="" draggable="false" '+source+'>'
  const caption='<b>'+label+'</b>'+(subtitle?'<small>'+subtitle+'</small>':'')
  return btn(action,art+'<span class="home-label">'+caption+'</span>',key+'-banner')
 }
@@ -1274,7 +1337,7 @@ function home(){
 }
 function inventoryTile(index){
  const i=account().kept[index].id
- const details='<div class="owned-details">'+art(i)+giftLabel(gifts[i])+'</div>'
+ const details='<div class="owned-details">'+art(i,true)+giftLabel(gifts[i])+'</div>'
  return '<div class="tile owned" data-copy="'+index+'">'+cardPattern+details+
   '<button aria-label="Избранное" aria-pressed="'+Boolean(account().kept[index].starred)+'" data-act="star:'+index+'" class="heart">'+icon('heart')+'</button>'+
   '<b>'+demoValues[i]+' GRAM</b>'+btn('resell:'+index,'Продать')+btn('use:'+index,'Апгрейд')+'</div>'
@@ -1302,28 +1365,38 @@ function confirmInventorySale(index){
  popup(single?'Продать подарок?':'Продать всё?',
   '<div class="bulk-summary">'+summary+'</div>'+
   '<div class="bulk-preview'+(single?' single':'')+'" aria-hidden="true">'+cards+more+'</div>'+
-  '<div class="bulk-total">На баланс <strong>'+$('#fund svg').outerHTML+total+' GRAM</strong></div>'+
+  '<div class="bulk-total">На баланс <strong>'+gramIcon+total+' GRAM</strong></div>'+
   '<div class="bulk-actions">'+btn('cancelInventory','Отмена')+
    btn(single?'confirmSale:'+index:'confirmInventory',single?'Продать':'Продать всё','sale-confirm')+'</div>')
 }
+function inventoryOrder(){
+ const {kept}=account()
+ return kept.map((_,index)=>index).filter(index=>!favorite||kept[index].starred)
+  .sort((a,b)=>(demoValues[kept[a].id]-demoValues[kept[b].id])*(reverse?-1:1))
+}
 function inventory(){
  const {kept}=account()
- const ids=kept.map((_,index)=>index).filter(index=>!favorite||kept[index].starred).sort((a,b)=>(demoValues[kept[a].id]-demoValues[kept[b].id])*(reverse?-1:1))
+ const ids=inventoryOrder()
  const label=(favorite?'Избранные':'Цена')+(reverse?' ↓':' ↑')
  const title='<h1 class="section-title">ИНВЕНТАРЬ</h1>'
  return (ids.length?title:'')+'<div class="row inventory-head" role="group" aria-label="Инвентарь, подарков: '+ids.length+'">'+
   (ids.length?'':title)+
-  (ids.length?btn('sellInventory','<span>Продать всё</span><span class="sale-price">'+$('#fund svg').outerHTML+inventoryTotal().toLocaleString('ru-RU')+' GRAM</span>','inventory-sale'):'')+
+  (ids.length?btn('sellInventory','<span>Продать всё</span><span class="sale-price">'+gramIcon+inventoryTotal().toLocaleString('ru-RU')+' GRAM</span>','inventory-sale'):'')+
   '<button data-act="sort" aria-label="Сортировка: '+label+'" aria-haspopup="dialog">'+icon('sort')+'</button></div>'+
   (ids.length?'<div class="grid">'+ids.map(inventoryTile).join('')+'</div>':'<div class="inventory-empty">'+(favorite&&kept.length?'Нажми на сердечко рядом с подарком, чтобы добавить его сюда.':toCases())+'</div>')+note()
 }
 const toCases=()=>btn('tab:1',icon('gift')+'Перейти к кейсам','browse-cases')
-function showSortedInventory(){
- render()
- if(motionPref.off)return
- const items=main.querySelector('.grid,.inventory-empty')
- items.animate([{opacity:.32,transform:'translate3d(0,10px,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],
-  {id:'inventory-filter',duration:290,easing:settleEase})
+function showSortedInventory(reorder=false){
+ const grid=reorder&&main.querySelector('.grid')
+ if(grid){
+  // Keep the decoded pictures and match copies by inventory slot, even for ties.
+  const cards=new Map(Array.from(grid.children,card=>[Number(card.dataset.copy),card]))
+  const sorted=document.createDocumentFragment()
+  for(const index of inventoryOrder())sorted.append(cards.get(index))
+  grid.replaceChildren(sorted)
+  trackGlass()
+ }else render()
+ revealMenu(main.querySelector('.grid,.inventory-empty'),'inventory-filter')
 }
 function sortOptions(){
  const option=(action,body,active)=>'<button data-act="'+action+'" class="'+(active?'on':'')+'" aria-pressed="'+active+'">'+body+'</button>'
@@ -1513,7 +1586,7 @@ function profileStats(){
  const history=readHistory()
  const volume=money(history.reduce((total,row)=>total+row.cost,0))
  const best=Math.max(0,...history.flatMap(row=>['mines','rocket','seal','pilot','blackjack','fishing'].includes(row.style)?row.payout:row.ids.map(id=>demoValues[id])))
- const amount=n=>'<strong>'+n.toLocaleString('ru-RU')+$('#fund svg').outerHTML+'</strong>'
+ const amount=n=>'<strong>'+n.toLocaleString('ru-RU')+gramIcon+'</strong>'
  return '<div class="profile-metrics"><div>'+amount(Math.round(volume))+'Общий объём</div><div>'+amount(best)+'Лучший выигрыш</div></div>'
 }
 function profile(){
@@ -1605,7 +1678,6 @@ function showPolicy(id){
  popup(doc.dataset.title,'<div class="policy-copy" tabindex="0">'+doc.innerHTML+'</div>')
  dialog.scrollTop=0
 }
-function preview(title){popup(title,'<p>Этот раздел пока доступен только для просмотра.</p>'+note())}
 let activePress
 document.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0||e.target.closest('nav,.spin-count,.category-list,.ice-track'))return
@@ -1688,7 +1760,7 @@ document.addEventListener('click',e=>{
  case 'order':
   reverse=!!i
   dialog.querySelectorAll('[data-act^="order:"]').forEach(el=>updateOption(el,el===b))
-  return dismissModal(dialog,showSortedInventory,130)
+  return dismissModal(dialog,()=>showSortedInventory(true),130)
  case 'fav':
   favorite=!favorite
   updateOption(b,favorite)
@@ -1728,7 +1800,10 @@ document.addEventListener('click',e=>{
 
 $('#close').onclick=()=>dismissModal(dialog)
 dialog.oncancel=e=>{e.preventDefault();dismissModal(dialog)}
-dialog.onclose=backState
+dialog.onclose=()=>{
+ if(!dialog.open)releaseCovers(dialog)
+ backState()
+}
 // The desktop Telegram window can start out as narrow as a phone.
 function setupFullscreen(){
  const button=$('#fullscreen')

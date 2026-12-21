@@ -567,16 +567,6 @@ function contents(c){
   return '<div class="empty-gift pool-item">'+art(id)+giftLabel(g)+'<b>'+demoValues[id]+' GRAM</b></div>'
  }).join('')+'</div>'
 }
-function showCaseOdds(){
- if(currentCase===null||rolling||prize!==null)return
- const c=caseList[currentCase]
- const percent=new Intl.NumberFormat('ru-RU',{style:'percent',maximumSignificantDigits:5})
- const rows=sortedPrizes(c).map(id=>{
-  const label=id===emptyId?'Ничего':isCash(id)?demoValues[id]+' GRAM':names[id]
-  return '<li><span>'+label+'</span><b>'+percent.format(c.odds[c.pool.indexOf(id)])+'</b></li>'
- }).join('')
- popup('Шансы · '+c.title,'<div class="policy-copy" tabindex="0"><p>Вероятности за одно открытие. Каждый розыгрыш независим.</p><ul class="case-odds">'+rows+'</ul></div>')
-}
 // Only the demo inventory is stored on the device. Never seed the regular
 // balance or inventory from demo winnings, including older casePool1 sessions.
 const regularAccount={balance:0,funded:false,kept:[],history:[]}
@@ -879,7 +869,7 @@ function enterCase(i){
  main.innerHTML='<div class="case-head"><button class="case-back" data-act="caseBack" aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><h1>'+caseList[i].title+'</h1></div>'+
  '<div id="reels"></div>'+
  '<div id="spin-actions" aria-live="polite"></div>'+
-  '<div class="pool-heading"><h2>Содержимое кейса</h2><button data-act="caseOdds" aria-haspopup="dialog">Шансы</button></div>'+contents(caseList[i])
+  '<h2>Содержимое кейса</h2>'+contents(caseList[i])
  prepareRows()
  scrollTo(0,0)
  enterScreen()
@@ -932,7 +922,6 @@ function spinReady(){
   if(!isDaily())bindLens(controls.querySelector('.spin-count'),()=>quantity-1,index=>chooseQuantity(index+1))
  }
  controls.querySelectorAll('button').forEach(b=>b.disabled=false)
- $('[data-act="caseOdds"]').disabled=false
  controls.querySelector('.spin-count')?.style.setProperty('--pos',(quantity-1)*100+'%')
  controls.querySelectorAll('.spin-options button').forEach(b=>updateOption(b,b.dataset.act==='quick'?quick:b.dataset.act==='count:'+quantity))
  trackGlass()
@@ -959,7 +948,7 @@ function spin(){
   readDaily()
   if(dailyCheck||dailyUntil>Date.now()||quantity!==1)return refreshDaily()
  }else if(needsTopUp(openingPrice()))return spinReady()
- document.querySelectorAll('#spin-actions button,[data-act="caseOdds"]').forEach(b=>b.disabled=true)
+ document.querySelectorAll('#spin-actions button').forEach(b=>b.disabled=true)
  const animations=[]
  let hold
  const batch=rolling={cancel:()=>{
@@ -1918,7 +1907,6 @@ document.addEventListener('click',e=>{
  case 'count':return chooseQuantity(i)
  case 'quick':if(!rolling&&prize===null){quick=!quick;updateOption(b,quick)}return
  case 'spin':return spin()
- case 'caseOdds':return showCaseOdds()
  case 'reward':return selectReward(i)
  case 'keep':case 'sell':return resolvePrize(a==='keep',i)
  case 'keepBatch':case 'sellBatch':return resolvePrize(a==='keepBatch',null,true)

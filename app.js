@@ -552,20 +552,30 @@ function art(id,cover=false){
  return '<span class="art nft gram-drop"><b>'+demoValues[id]+'</b></span>'
 }
 const giftLabel=g=>g.collection?'<small>Коллекция</small><strong>'+g.group+'</strong>':'<small>'+g.group+'</small><strong>'+g.model+'</strong>'
-function contents(c){
- const sorted=c.pool.slice().sort((a,b)=>{
+function sortedPrizes(c){
+ return c.pool.slice().sort((a,b)=>{
   const aGift=Boolean(gifts[a].file),bGift=Boolean(gifts[b].file)
   if(aGift!==bGift)return aGift?-1:1
   return demoValues[b]-demoValues[a]
  })
- return '<div class="gift-grid">'+sorted.map(id=>{
+}
+function contents(c){
+ return '<div class="gift-grid">'+sortedPrizes(c).map(id=>{
   const g=gifts[id]
-  const chance=100*c.odds[c.pool.indexOf(id)]
-  const odds='<small>'+(chance<.001?'&lt;0,001':Number(chance.toFixed(3)).toLocaleString("ru-RU"))+'%</small>'
-  if(g.empty)return '<div class="empty-gift pool-item special-drop">'+art(id)+'<strong>Ничего</strong>'+odds+'</div>'
-  if(isCash(id))return '<div class="empty-gift pool-item special-drop">'+art(id)+'<strong>'+demoValues[id]+' GRAM</strong><small>На баланс</small>'+odds+'</div>'
-  return '<div class="empty-gift pool-item">'+art(id)+giftLabel(g)+'<b>'+demoValues[id]+' GRAM</b>'+odds+'</div>'
+  if(g.empty)return '<div class="empty-gift pool-item special-drop">'+art(id)+'<strong>Ничего</strong></div>'
+  if(isCash(id))return '<div class="empty-gift pool-item special-drop">'+art(id)+'<strong>'+demoValues[id]+' GRAM</strong><small>На баланс</small></div>'
+  return '<div class="empty-gift pool-item">'+art(id)+giftLabel(g)+'<b>'+demoValues[id]+' GRAM</b></div>'
  }).join('')+'</div>'
+}
+function showCaseOdds(){
+ if(currentCase===null||rolling||prize!==null)return
+ const c=caseList[currentCase]
+ const percent=new Intl.NumberFormat('ru-RU',{style:'percent',maximumSignificantDigits:5})
+ const rows=sortedPrizes(c).map(id=>{
+  const label=id===emptyId?'Ничего':isCash(id)?demoValues[id]+' GRAM':names[id]
+  return '<li><span>'+label+'</span><b>'+percent.format(c.odds[c.pool.indexOf(id)])+'</b></li>'
+ }).join('')
+ popup('Шансы · '+c.title,'<div class="policy-copy" tabindex="0"><p>Вероятности за одно открытие. Каждый розыгрыш независим.</p><ul class="case-odds">'+rows+'</ul></div>')
 }
 // Only the demo inventory is stored on the device. Never seed the regular
 // balance or inventory from demo winnings, including older casePool1 sessions.
@@ -869,7 +879,7 @@ function enterCase(i){
  main.innerHTML='<div class="case-head"><button class="case-back" data-act="caseBack" aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><h1>'+caseList[i].title+'</h1></div>'+
  '<div id="reels"></div>'+
  '<div id="spin-actions" aria-live="polite"></div>'+
- '<h2>Содержимое кейса</h2>'+contents(caseList[i])
+  '<div class="pool-heading"><h2>Содержимое кейса</h2><button data-act="caseOdds" aria-haspopup="dialog">Шансы</button></div>'+contents(caseList[i])
  prepareRows()
  scrollTo(0,0)
  enterScreen()
@@ -922,6 +932,7 @@ function spinReady(){
   if(!isDaily())bindLens(controls.querySelector('.spin-count'),()=>quantity-1,index=>chooseQuantity(index+1))
  }
  controls.querySelectorAll('button').forEach(b=>b.disabled=false)
+ $('[data-act="caseOdds"]').disabled=false
  controls.querySelector('.spin-count')?.style.setProperty('--pos',(quantity-1)*100+'%')
  controls.querySelectorAll('.spin-options button').forEach(b=>updateOption(b,b.dataset.act==='quick'?quick:b.dataset.act==='count:'+quantity))
  trackGlass()
@@ -948,7 +959,7 @@ function spin(){
   readDaily()
   if(dailyCheck||dailyUntil>Date.now()||quantity!==1)return refreshDaily()
  }else if(needsTopUp(openingPrice()))return spinReady()
- document.querySelectorAll('#spin-actions button').forEach(b=>b.disabled=true)
+ document.querySelectorAll('#spin-actions button,[data-act="caseOdds"]').forEach(b=>b.disabled=true)
  const animations=[]
  let hold
  const batch=rolling={cancel:()=>{
@@ -1907,6 +1918,7 @@ document.addEventListener('click',e=>{
  case 'count':return chooseQuantity(i)
  case 'quick':if(!rolling&&prize===null){quick=!quick;updateOption(b,quick)}return
  case 'spin':return spin()
+ case 'caseOdds':return showCaseOdds()
  case 'reward':return selectReward(i)
  case 'keep':case 'sell':return resolvePrize(a==='keep',i)
  case 'keepBatch':case 'sellBatch':return resolvePrize(a==='keepBatch',null,true)

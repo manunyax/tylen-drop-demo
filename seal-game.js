@@ -6,26 +6,32 @@ function createSealGame(wallet){
   {name:'Средний',length:10,first:80,drop:2},
   {name:'Сложный',length:10,first:68,drop:3}
  ]
- const chance=(level,index)=>levels[level].first-index*levels[level].drop
+ const jumps=[
+  [90,89,88,87,86,85,83,82,81,80,74,67],
+  [80,78,77,76,74,73,71,70,65,60],
+  [70,68,66,63,50,48,46,44,42,41]
+ ]
+ const revision=r=>r?r.math??1:3
+ const chance=(level,index,version=3)=>version>=3?jumps[level][index]:levels[level].first-index*levels[level].drop
  // Build a single table in hundredths for the ice labels, cash-out and history.
- const routes=legacy=>levels.map((mode,level)=>{
+ const routes=version=>levels.map((mode,level)=>{
   const table=[100]
   let survival=1
   for(let i=0;i<mode.length;i++){
-   survival*=chance(level,i)/100
-   table.push(legacy?Math.round(100/survival):gameMath.cashout(survival))
+   survival*=chance(level,i,version)/100
+   table.push(version===1?Math.round(100/survival):gameMath.cashout(survival))
   }
   return table
  })
  // Saved rounds and history from the eight-floe route have no total field.
- const currentRoutes=routes(false),oldRoutes=routes(true),oldHard=oldRoutes[2].slice(0,9)
- const routeFor=(level,r)=>!r||r.math?currentRoutes[level]:level===2&&r.total===undefined?oldHard:oldRoutes[level]
+ const tables=[null,routes(1),routes(2),routes(3)],oldHard=tables[1][2].slice(0,9)
+ const routeFor=(level,r)=>level===2&&r&&r.total===undefined?oldHard:tables[revision(r)][level]
  const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
  const times=x=>'×'+(x/100).toFixed(2).replace('.',',')
  const cents=n=>Math.round(n*100)/100
  const payout=(bet,level,steps,r)=>Math.round(Math.round(bet*100)*routeFor(level,r)[steps]/100)/100
  const validBet=n=>Number.isFinite(n)&&n>=1&&n<=2000&&n===cents(n)
- const validStep=r=>Number.isInteger(r.level)&&!!levels[r.level]&&Number.isInteger(r.steps)&&r.steps>=0&&
+ const validStep=r=>[1,2,3].includes(revision(r))&&Number.isInteger(r.level)&&!!levels[r.level]&&Number.isInteger(r.steps)&&r.steps>=0&&
   (r.total===undefined||r.total===levels[r.level].length)&&r.steps<routeFor(r.level,r).length
  const current=()=>wallet.crossing
  const gem=()=>$('#fund svg').outerHTML
@@ -167,7 +173,7 @@ function createSealGame(wallet){
  function paint(){
   const r=current(),result=ui.result,busy=!!ui.shot&&!ui.shot.done
   const steps=r?.steps??result?.steps??0,xs=routeFor(level,r||result),total=xs.length-1
-  const lost=result&&!result.won,next=steps+1,odds=chance(level,Math.min(steps,total-1))
+  const lost=result&&!result.won,next=steps+1,odds=chance(level,Math.min(steps,total-1),revision(r||result))
   const status=state(),lock=!!r||busy
   ui.root.dataset.phase=result?'gone':r?'playing':'ready'
   ui.root.dataset.result=result?(lost?'lost':'won'):''
@@ -216,10 +222,10 @@ function createSealGame(wallet){
    if(state()!=='start')return
    clearResult()
    wallet.balance=money(wallet.balance-bet)
-   r=wallet.crossing={math:2,bet,level,total:levels[level].length,steps:0,pending:null}
+   r=wallet.crossing={math:3,bet,level,total:levels[level].length,steps:0,pending:null}
   }
   if(r.pending!==null)return
-  r.pending=gameMath.index(100)<chance(level,r.steps)
+  r.pending=gameMath.index(100)<chance(level,r.steps,revision(r))
   saveAccount(demo)
   ui.shot={at:performance.now(),from:r.steps,safe:r.pending,done:false,landed:false}
   paint()

@@ -31,7 +31,7 @@ function createPilotGame(wallet){
    !Number.isInteger(s.speed)||!speeds[s.speed]||!Number.isFinite(s.offset)||s.offset<0)return false
   if(s.route)return validRoute(s.route)&&typeof s.floats==='boolean'&&typeof s.water==='boolean'
   return Number.isInteger(s.seed)&&s.seed>0&&s.seed<2147483647&&
-   [1,2,pilotFlight.version].includes(s.version??1)&&s.offset<=flightPlan(s.seed,s.version??1).end
+   [1,2,3,pilotFlight.version].includes(s.version??1)&&s.offset<=flightPlan(s.seed,s.version??1).end
  }
  function validHistory(row){
   if(row.tickets)return oldList(row.tickets)&&row.tickets.every(t=>t.out===0||oldX(t.out))&&

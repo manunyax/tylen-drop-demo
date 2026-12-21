@@ -28,17 +28,27 @@ const gameMath=(()=>{
    const sum=weights.reduce((a,b)=>a+b,0)
    return sum?weights.map(v=>v/sum):weights
   }
-  const low=normalize(x.map(v=>v<1?(1.1-v)**1.5:0))
+  const low=normalize(x.map(v=>v<1?(1.1-v)**3:0))
   const even=normalize(x.map(v=>v===1?1:0))
   const high=normalize(x.map(v=>v>1?v**-4:0))
-  const rare=normalize(x.map(v=>v>=5?v**-2:0))
+  const five=normalize(x.map(v=>v>=5?v**-3:0))
+  const ten=normalize(x.map(v=>v>=10?v**-3:0))
   const mean=w=>w.reduce((sum,p,i)=>sum+p*x[i],0)
-  const tail=rare.some(Boolean) ? .035 : 0
   const tie=even.some(Boolean) ? .04 : 0
-  const base=mean(low),top=(1-tail)*mean(high)+tail*mean(rare)
-  const win=(rtp-tie-base*(1-tie))/(top-base)
+  const base=mean(low),budget=rtp-tie-base*(1-tie)
+  // Allocate expected value above the low group, not raw probabilities.
+  // If every profit is already >=5x, reserve less for the very top prize.
+  const share5=five.some(Boolean) ? .32 : 0
+  const share10=ten.some(Boolean) ? (x.some(v=>v>1&&v<5) ? .23 : .07) : 0
+  const prizes=x.map(()=>0)
+  for(const [group,share] of [[high,1-share5-share10],[five,share5],[ten,share10]]){
+   if(!share)continue
+   const mass=budget*share/(mean(group)-base)
+   group.forEach((p,i)=>prizes[i]+=mass*p)
+  }
+  const win=prizes.reduce((a,b)=>a+b,0)
   if(!low.some(Boolean)||!(win>0&&win<1-tie))throw new Error('Unbalanced case pool at '+price)
-  return x.map((_,i)=>low[i]*(1-win-tie)+even[i]*tie+win*((1-tail)*high[i]+tail*rare[i]))
+  return x.map((_,i)=>low[i]*(1-win-tie)+even[i]*tie+prizes[i])
  }
  function safeChance(mines,hits){
   let p=1

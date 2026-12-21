@@ -3,15 +3,15 @@ function createFishingGame(wallet){
  const funded=()=>demo||wallet.funded
  // Stable IDs keep history readable. Multipliers are tenths, weights are basis points.
  const catches=[
-  {name:'Окунь',rate:15,single:2350,bonus:1482},
-  {name:'Форель',rate:20,single:450,bonus:1030},
+  {name:'Окунь',rate:15,single:1198,bonus:1100},
+  {name:'Форель',rate:20,single:302,bonus:1300},
   {name:'Золотая рыбка',rate:30,single:100,bonus:10},
-  {name:'Банка',rate:10,single:2260,bonus:5213},
-  {name:'Сапог',rate:5,single:3910,bonus:2030},
-  {name:'Сундук',rate:50,single:100,bonus:10},
+  {name:'Банка',rate:10,single:1600,bonus:5384},
+  {name:'Сапог',rate:5,single:3630,bonus:1761},
+  {name:'Сундук',rate:50,single:350,bonus:10},
   {name:'Золотая уточка',rate:0,single:0,bonus:200},
-  {name:'Ледяная корона',rate:100,single:30,bonus:1},
-  {name:'Плюшевый хаски',rate:2,single:800,bonus:24}
+  {name:'Ледяная корона',rate:100,single:150,bonus:5},
+  {name:'Плюшевый хаски',rate:2,single:2670,bonus:230}
  ]
  const perch=0,trout=1,gold=2,can=3,boot=4,chest=5,duck=6,crown=7,husky=8
  const extra=5,pack=15,speeds=[1,2,5],version=4,scale=10000

@@ -105,6 +105,13 @@ const seal=game('seal-game','Seal','levels,chance,payout')
 seal.levels.forEach((l,id)=>pathStats(l.name,l.length,i=>seal.chance(id,i)/100,k=>seal.payout(1,id,k)))
 assert(seal.validHistory({level:0,total:12,steps:1,cost:1,payout:1.11}))
 assert(seal.validHistory({math:2,level:0,total:12,steps:1,cost:1,payout:1.10}))
+assert(seal.validHistory({math:2,level:2,total:10,steps:1,cost:1,payout:1.46}))
+assert(seal.validHistory({math:3,level:2,total:10,steps:1,cost:1,payout:1.41}))
+for(const [id,step] of [10,6,4].entries()){
+ const end=[12,8,5][id]
+ assert(seal.payout(1,id,step)>=5&&seal.payout(1,id,end)>=10)
+ for(let i=1;i<seal.levels[id].length;i++)assert(seal.chance(id,i)<seal.chance(id,i-1))
+}
 
 function stats(label,dist){
  const prob=fn=>sum([...dist].filter(([x])=>fn(x)).map(([,p])=>p))
@@ -219,4 +226,38 @@ function session(goal,rounds){
  return pct(funds[top])
 }
 for(const goal of [5,10])console.log('Balance x'+goal,'100/500 rounds (%)',session(goal,100),session(goal,500))
+
+// First passage from 20 GRAM in at most 50 independent rounds, fixed stake 5.
+// Stop below the next stake. Continue after the first goal to measure the second.
+function goals(label,dist){
+ const trials=200000,roll=stream(98213)
+ let edge=0,five=0,ten=0,short=0
+ const bins=[...dist].map(([ratio,p])=>[edge+=p,Math.round(500*ratio)-500])
+ close(edge,1,1e-8)
+ for(let i=0;i<trials;i++){
+  let amount=2000,peak=amount
+  for(let turn=0;turn<50&&amount>=500&&amount<20000;turn++){
+   const u=roll(2**32)/2**32
+   let lo=0,hi=bins.length-1
+   while(lo<hi){
+    const mid=(lo+hi)>>1
+    if(u<bins[mid][0])hi=mid
+    else lo=mid+1
+   }
+   amount+=bins[lo][1]
+   if(amount>peak)peak=amount
+  }
+  five+=peak>=10000
+  ten+=peak>=20000
+  short+=amount<500
+ }
+ console.log('20 GRAM / 50 rounds',label,'>=100, >=200, below stake (%)',...[five,ten,short].map(x=>pct(x/trials)))
+}
+goals('Fishing',single)
+goals('Pilot',flights)
+for(const c of caseList.filter(c=>c.price===5)){
+ const dist=new Map()
+ c.pool.forEach((id,i)=>add(dist,demoValues[id]/c.price,c.odds[i]))
+ goals(c.title,dist)
+}
 console.log('All math checks passed')

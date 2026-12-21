@@ -3,19 +3,20 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path')
 const read=file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8').replace(/\r/g,'')
 const math=Function(read('game-math.js')+'\nreturn gameMath')()
+const bonusesApi=Function(read('bonus-rules.js')+'\nreturn bonusRules')()
 const close=(a,b,tol=1e-10)=>assert(Math.abs(a-b)<tol,a+' vs '+b)
 const pct=n=>Number((n*100).toFixed(5))
 const sum=a=>a.reduce((x,y)=>x+y,0)
 assert.equal(math.demoStart,0)
 assert.equal(math.rtp,.99)
 for(const name of ['TYLEN','DROP']){
- const attempts=Array.from({length:5},(_,i)=>math.promo(name,false,i))
- assert.deepEqual(attempts.map(r=>r.amount),[12.5,0,0,0,0])
- for(const r of attempts)for(const next of ['TYLEN','DROP'])assert.equal(math.promo(next,r.used,0),null)
- for(const i of [-1,5,1.4,undefined])assert.equal(math.promo(name,false,i),null)
+ const attempts=Array.from({length:10},(_,i)=>bonusesApi.promo(name,false,i))
+ assert.deepEqual(attempts.map(r=>r.amount),[12.5,12.5,12.5,12.5,25,0,0,0,0,0])
+ for(const r of attempts)for(const next of ['TYLEN','DROP'])assert.equal(bonusesApi.promo(next,r.used,0),null)
+ for(const i of [-1,10,1.4,undefined])assert.equal(bonusesApi.promo(name,false,i),null)
 }
-assert.equal(math.promo('INVALID',false,0),null)
-console.log('Promo: 1/5 pays 12.5; shared attempt consumed on both outcomes')
+assert.equal(bonusesApi.promo('INVALID',false,0),null)
+console.log('Promo: 5/10 large prizes, shared attempt consumed on all outcomes')
 
 // Read the same pool registration code as the client, including catalog replacements.
 const app=read('app.js')
@@ -24,14 +25,84 @@ function part(a,b){
  assert(start>=0&&end>start,'missing '+a)
  return app.slice(start,end)
 }
-const {caseList,demoValues,targets}=Function('gameMath',[
+const caseMath={...math}
+const {caseList,demoValues,targets,dailyCase,firstCase,drawPrize}=Function('gameMath','bonusRules',[
  read('catalog.js'),read('collection-floors.js'),read('model-floors.js'),
  app.match(/^const names=.*$/m)[0],
  part('const caseList=','// Decode the original'),
  part('const demoValues=','const compareTargets='),
- 'return {caseList,demoValues,targets:collectionIds.concat(modelIds)}'
-].join('\n;\n'))(math)
+ 'return {caseList,demoValues,targets:collectionIds.concat(modelIds),dailyCase,firstCase,drawPrize}'
+].join('\n;\n'))(caseMath,bonusesApi)
 assert.equal(caseList.length,23)
+const welcomeTickets=Array.from({length:10},(_,i)=>bonusesApi.welcome(i))
+assert.deepEqual(welcomeTickets,[12.5,12.5,12.5,12.5,25,0,0,0,0,0])
+assert.deepEqual(firstCase.pool.map(id=>demoValues[id]),[0,1,2,3,7,7,8,8,12.5,25])
+const expectedWelcome=sum(welcomeTickets)/10+.5*sum(dailyCase.pool.map(id=>demoValues[id]))/dailyCase.pool.length
+close(expectedWelcome,9.75)
+for(const [ticket,award] of welcomeTickets.entries()){
+ caseMath.index=n=>{assert.equal(n,10);return ticket}
+ caseMath.pick=weights=>{assert.equal(weights,dailyCase.odds);return 1}
+ assert.equal(demoValues[drawPrize(firstCase)],award||1)
+ assert.equal(demoValues[drawPrize(dailyCase)],1)
+}
+Object.assign(caseMath,math)
+for(const bad of [10,-1,1.5,NaN])assert.throws(()=>bonusesApi.welcome(bad))
+const {deposit,settle,restore,remaining,collect}=bonusesApi
+const unexpected=()=>assert.fail('Unexpected cashback draw')
+const now=Date.now()
+let totalCredits=0
+for(let ticket=0;ticket<5;ticket++){
+ const pending=deposit(null,20)
+ assert.equal(settle(pending,18.99,0,unexpected,now),0)
+ assert.equal(settle(pending,5,10,unexpected,now),0)
+ assert.equal(settle(pending,5,0,unexpected,now),0)
+ const state=restore(JSON.parse(JSON.stringify(pending)))
+ const credit=settle(state,.01,0,n=>{assert.equal(n,5);return ticket},now)
+ assert.equal(credit,ticket<4?19:0)
+ totalCredits+=credit
+ assert.equal(state.last.credit,credit*10000)
+ assert.equal(settle(restore(JSON.parse(JSON.stringify(state))),20,0,unexpected,now),0)
+ assert.equal(remaining(state.series[0]),credit)
+ const first=collect(state,2)
+ assert.equal(first,credit?1.9:0)
+ assert.equal(collect(state,2),0)
+ assert.equal(collect(state,-1),0)
+ const resumed=restore(JSON.parse(JSON.stringify(state)))
+ assert.equal(collect(resumed,2),0)
+ assert.equal(collect(resumed,'all'),credit?17.1:0)
+ assert.equal(collect(resumed,'all'),0)
+}
+assert.equal(totalCredits,76)
+const fifo=deposit(deposit(null,10),20)
+assert.equal(settle(fifo,28,0,()=>4,now),0)
+assert.deepEqual(fifo.pending,[200000])
+assert.equal(settle(fifo,1,0,()=>0,now),19)
+const two=deposit(deposit(null,10),10)
+assert.equal(settle(two,19.5,0,()=>2,now),19.5)
+assert.equal(two.last.count,2)
+assert.equal(collect(two,'all'),10)
+assert.equal(collect(two,'all'),9.5)
+assert.equal(collect(two,'all'),0)
+for(const [principal,lost,expected] of [[20,19,19],[20,20,20],[30,29,20],[1000,950,500],[1000,1000,500],[100.75,100,50.375],[.001,.001,.001]]){
+ const wallet=deposit(null,principal)
+ assert.equal(settle(wallet,lost,0,()=>3,now),expected)
+ const gains=[3,0,1,2].map(n=>collect(wallet,n))
+ assert(gains.every(g=>g>0))
+ if(principal===1000)assert.deepEqual(gains,[50,100,150,200])
+ close(sum(gains),expected)
+ assert.equal(collect(wallet,'all'),0)
+ assert.equal(wallet.series.length,0)
+ assert.equal(settle(wallet,principal,0,unexpected,now),0)
+}
+assert(!restore({pending:[],net:0,last:null,series:[{credit:190000,opened:[0,0]}]}))
+assert.equal(settle(deposit(null,2.5),2.375,0,()=>0,now),2.375)
+assert.equal(settle(deposit(null,20),19.85,0,()=>0,now),19.85)
+assert.equal(settle(deposit(null,20),20,0,()=>0,now),20)
+assert.equal(settle(deposit(null,20),75,0,()=>0,now),20)
+assert.equal(settle(deposit(null,.001),.001,0,()=>0,now),.001)
+assert.equal(settle(undefined,100,0,unexpected,now),0)
+assert(!restore({pending:[0],net:0,last:null}))
+console.log('Welcome: 5/10 large prizes, EV',expectedWelcome,'Cashback: 4/5 once, FIFO and reload passed')
 console.log('Case | cost | profit % | >=5 % | >=10 %')
 for(const c of caseList){
  const values=c.pool.map(id=>demoValues[id])

@@ -99,8 +99,8 @@ function createSealGame(wallet){
   const value=won?payout(r.bet,r.level,r.steps,r):0
   delete wallet.crossing
   wallet.balance=money(wallet.balance+value)
+  recordRound({style:'seal',at:Date.now(),cost:r.bet,level:r.level,math:r.math,total:r.total,steps:r.steps,payout:value,ids:[]},demo)
   saveAccount(demo)
-  saveHistory({style:'seal',at:Date.now(),cost:r.bet,level:r.level,math:r.math,total:r.total,steps:r.steps,payout:value,ids:[]},demo)
   if(ui){
    ui.result={won,value,bet:r.bet,math:r.math,total:r.total,steps:r.steps,at:performance.now()}
    if(!ui.shot)ui.retryAfter=ui.result.at+replayGuardMs

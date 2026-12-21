@@ -522,6 +522,19 @@ registerCases(priorCatalog.slice(preRefreshCount))
 applyReplacements(giftCatalog.slice(0,legacyCount),'refresh')
 registerCases(giftCatalog.slice(legacyCount))
 for(const c of caseList)c.odds=gameMath.caseOdds(c.price,c.pool.map(id=>demoValues[id]))
+// Append cash slots after all historical gift IDs. Keep the daily pool intact.
+const welcomeIds=registerGifts(bonusRules.welcomeAmounts.map(value=>['GRAM','На баланс',value,null]))
+for(const id of welcomeIds)names[id]=demoValues[id].toLocaleString('ru-RU')+' GRAM'
+const dailyCase=caseList.find(c=>c.style==='free')
+const firstCase={...dailyCase,pool:dailyCase.pool.concat(welcomeIds),odds:null}
+function openingPool(){
+ return isDaily()&&!dailyUntil?firstCase:caseList[currentCase]
+}
+function drawPrize(c){
+ if(c!==firstCase)return c.pool[gameMath.pick(c.odds)]
+ const amount=bonusRules.welcome(gameMath.index(10))
+ return amount?welcomeIds[bonusRules.welcomeAmounts.indexOf(amount)]:drawPrize(dailyCase)
+}
 // Stable IDs are separate from case slots and from the four legacy demo gifts.
 const collectionIds=collectionFloors.map(([id,group,floor,poster])=>{
  gifts[id]={group,model:'',collection:true,poster:poster+'?v=original81',upgradeTarget:true}
@@ -653,7 +666,8 @@ function syncDaily(){
   clearTimeout(dailyCheck)
   dailyCheck=null
   const remote=Number(value)
-  if(!error&&Number.isSafeInteger(remote)&&remote!==dailyUntil&&Math.max(remote,dailyUntil)>Date.now()){
+  // Even an expired cooldown records that the welcome draw has been used.
+  if(!error&&Number.isSafeInteger(remote)&&remote>=0&&remote!==dailyUntil){
    dailyUntil=Math.max(remote,dailyUntil)
    saveDaily()
   }
@@ -683,6 +697,15 @@ function refreshDaily(){
  }else if(badge.querySelector('time'))badge.innerHTML='0'+gramIcon
  }
  if(button){
+  const first=openingPool()===firstCase
+  const heading=main.querySelector('.pool-title')
+  if(heading&&first!==heading.hasAttribute('data-first')){
+   heading.toggleAttribute('data-first',first)
+   heading.textContent=first?'Первое открытие':'Содержимое кейса'
+   main.querySelector('.gift-grid').outerHTML=contents(openingPool())
+   prepareRows()
+   return
+  }
   button.disabled=!!(left||dailyCheck)
   button.textContent=left?'Открыть через '+time:dailyCheck?'Проверяем доступность…':'Открыть бесплатно'
  }
@@ -702,6 +725,8 @@ try{
   // partially migrated inventory. Legacy saves used numeric gift IDs.
   const balance=typeof saved.balance==='string'?Number(saved.balance.trim().replace(',','.')):saved.balance
   if(Number.isFinite(balance)&&balance>=0&&Number.isFinite(balance*10000))demoAccount.balance=money(balance)
+  const cashback=bonusRules.restore(saved.cashback)
+  if(cashback)demoAccount.cashback=cashback
   if(Array.isArray(saved.kept))for(const item of saved.kept){
    const id=typeof item==='number'?item:item?.id
    if(!Number.isInteger(id)||!(gifts[id]?.file||gifts[id]?.poster))continue
@@ -723,6 +748,14 @@ function saveAccount(saveDemo=demoMode,shownBalance){
  }
  if(saveDemo===demoMode)updateBalance(shownBalance)
 }
+// Only demo funding is wired up. Confirmed deposits will be handled server-side.
+function creditDemo(amount){
+ if(amount>0){
+  demoAccount.cashback=bonusRules.deposit(demoAccount.cashback,amount)
+  demoAccount.balance=money(demoAccount.balance+amount)
+  saveAccount(true)
+ }
+}
 // Blackjack reveals a payout only after the deal. The wallet follows the header.
 let displayedBalance=0
 function updateBalance(shownBalance=account().balance){
@@ -742,6 +775,10 @@ function updateBalance(shownBalance=account().balance){
  fund.classList.toggle('demo-balance',demoMode)
  fund.classList.toggle('long-balance',fund.lastChild.textContent.length>9)
  fund.setAttribute('aria-label',(demoMode?'Демобаланс ':'Баланс ')+amount+', пополнить')
+ const bonus=$('#comeback')
+ const series=account().cashback?.series[0]
+ bonus.hidden=!series||tab===walletPage||rolling?.wallet===account()||shownBalance!==account().balance
+ if(!bonus.hidden)bonus.querySelector('b').textContent='+'+bonusAmount(bonusRules.remaining(series))
  if(tab===walletPage)updateWalletBalance()
  if(changed){
   game?.balanceChanged?.()
@@ -779,6 +816,80 @@ function updateWalletBalance(){
  amount.style.setProperty('--digits',text.length)
  amount.title=full+' GRAM'
  main.querySelector('.wallet-label').textContent=demoMode?'Демобаланс':'Баланс Тюлень Drop'
+ const status=main.querySelector('.cashback-status')
+ if(status)status.textContent=cashbackStatus(account())
+}
+function bonusAmount(value){
+ return value.toLocaleString('ru-RU',{maximumFractionDigits:4})+' GRAM'
+}
+function cashbackStatus(wallet){
+ const available=bonusRules.remaining(wallet.cashback?.series[0])
+ if(available)return 'Забрать +'+bonusAmount(available)
+ const last=wallet.cashback?.last
+ if(!last)return wallet.cashback?.pending.length?'Условия возврата':'Как работает возврат'
+ return last.wins?'Получено +'+bonusAmount(last.credit/10000):'Без начисления'
+}
+function showCashback(){
+ const {last,series}=account().cashback??{}
+ if(series?.length)return playComeback(series[0])
+ const date=last&&new Date(last.at).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})
+ const receipt=last?'<p><b>'+cashbackStatus(account())+'</b><br>'+date+' · Возвратов '+last.wins+' из '+last.count+'</p>':''
+ popup('Камбэк',`<div class="policy-copy" tabindex="0">
+  ${receipt}
+  <p>Когда чистые потери достигают 95% пополнения, с вероятностью 80% открывается бесплатная серия из четырёх побед. В остальных 20% случаев возврата нет. На каждое пополнение даётся одна попытка.</p>
+  <p>Вернём сумму потерь в пределах 20 GRAM или половины пополнения, если она больше. Если от 20 GRAM остался 1, серия вернёт 19 GRAM. При пополнении на 1 000 GRAM серия вернёт 500 GRAM.</p>
+  <p>Открывай льдинки или забери всю сумму сразу. Ставить или пополнять баланс для этого не нужно.</p>
+  <p>Считаем ставки за вычетом выплат и стоимости подарков по завершённым раундам. Пополнения учитываем по очереди. Повторно один и тот же убыток не засчитываем.</p>
+  <small>${demoMode?'Только для новых зачислений на демобаланс.':'Пополнения и вывод пока отключены.'} Шансы в играх не меняются.</small>
+ </div>`)
+}
+function playComeback(series){
+ const wallet=account(),total=series.credit/10000
+ const tiles=Array.from({length:4},(_,i)=>'<button type="button" aria-label="Льдинка '+(i+1)+'"></button>').join('')
+ popup('Камбэк',`<section class="bonus-game">
+  <div class="bonus-scene"><img src="free-smile.webp" alt="">
+   <div><small>Бесплатная серия</small><strong>+${bonusAmount(total)}</strong></div>
+  </div>
+  <div class="bonus-tiles">${tiles}</div>
+  <div class="bonus-readout" role="status"><strong></strong><span></span></div>
+  <button type="button" class="primary"></button>
+  <small>Все четыре льдинки выигрышные. Ставка не нужна.</small>
+ </section>`)
+ const box=dialog.querySelector('.bonus-game'),buttons=[...box.querySelectorAll('.bonus-tiles button')]
+ const action=box.querySelector('.primary'),status=box.querySelector('.bonus-readout strong')
+ function paint(gain=0){
+  const left=wallet.cashback.series[0]===series?bonusRules.remaining(series):0
+  for(const [i,tile] of buttons.entries()){
+   tile.disabled=!left||series.opened.includes(i)
+   if(tile.disabled)tile.setAttribute('aria-label','Победа')
+  }
+  status.textContent=gain?'Победа! +'+bonusAmount(gain):'Выбери льдинку'
+  box.querySelector('.bonus-readout span').textContent=
+   (left?'Ходов '+series.opened.length+' из 4':'Серия завершена')+' · Баланс '+formatBalance(wallet.balance)+' GRAM'
+  action.textContent=left?'Забрать '+bonusAmount(left):wallet.cashback.series.length?'Следующая серия':'Готово'
+  if(!left)box.querySelector('img').src='free-heart.webp'
+ }
+ function take(choice){
+  if(!dialog.open||dialog.classList.contains('closing')||!box.isConnected||account()!==wallet||
+    wallet.cashback.series[0]!==series)return
+  const gain=bonusRules.collect(wallet.cashback,choice)
+  if(!gain)return
+  wallet.balance=money(wallet.balance+gain)
+  saveAccount()
+  paint(gain)
+  if(!motionPref.off){
+   status.animate([{opacity:.25,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:280})
+   for(const tile of choice==='all'?buttons:[buttons[choice]])tile.animate(
+    [{transform:'scale(.86)'},{transform:'scale(1.09)'},{transform:'none'}],{duration:360})
+  }
+ }
+ buttons.forEach((b,i)=>b.onclick=()=>take(i))
+ action.onclick=()=>{
+  if(wallet.cashback.series[0]===series)take('all')
+  else if(wallet.cashback.series.length)showCashback()
+  else dismissModal(dialog)
+ }
+ paint()
 }
 // This page has no dock button or public entry route. Preserve the Telegram URL.
 function openTopUp(){
@@ -852,6 +963,11 @@ function walletView(){
     <strong>Ввести промокод</strong>
     ${arrow}
    </button>
+   <button type="button" class="wallet-promo wallet-cashback" data-act="cashback" aria-haspopup="dialog">
+    ${icon('history')}
+    <span><strong>Камбэк</strong><span class="cashback-status" role="status"></span></span>
+    ${arrow}
+   </button>
   </div>
  </section>`
 }
@@ -869,7 +985,7 @@ function enterCase(i){
  main.innerHTML='<div class="case-head"><button class="case-back" data-act="caseBack" aria-label="Назад"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><h1>'+caseList[i].title+'</h1></div>'+
  '<div id="reels"></div>'+
  '<div id="spin-actions" aria-live="polite"></div>'+
-  '<h2>Содержимое кейса</h2>'+contents(caseList[i])
+  (openingPool()===firstCase?'<h2 class="pool-title" data-first>Первое открытие</h2>':'<h2 class="pool-title">Содержимое кейса</h2>')+contents(openingPool())
  prepareRows()
  scrollTo(0,0)
  enterScreen()
@@ -887,7 +1003,7 @@ function prepareRows(){
  area.style.setProperty('--rows',quantity)
  area.innerHTML='<section class="reel panel" aria-hidden="true"><div class="strip"></div></section>'.repeat(quantity)
  // Alternate balance drops and gifts in the idle preview only.
- const pool=caseList[currentCase].pool
+ const pool=openingPool().pool
  const cash=pool.filter(isCash),items=pool.filter(id=>!isCash(id))
  const preview=cash.length?items.flatMap((id,i)=>i<cash.length?[id,cash[i]]:[id]):pool
  reelStart=Array.from(area.children,(el,n)=>{
@@ -955,12 +1071,12 @@ function spin(){
   clearTimeout(hold)
   animations.forEach(a=>a.cancel())
  }}
- const pool=caseList[currentCase].pool
+ const c=openingPool(),pool=c.pool
  const winners=[]
  let remaining=quantity
  document.querySelectorAll('#reels .strip').forEach((strip,n)=>{
   const last=quick?10:28
-  const winner=pool[gameMath.pick(caseList[currentCase].odds)]
+  const winner=drawPrize(c)
   const ids=Array.from({length:last+middleSlot+1},(_,i)=>i===last?winner:reelStart[n][i]??pool[Math.floor(Math.random()*pool.length)])
   for(let j=reelSlots;j<ids.length;j++){
    if(j===last)continue
@@ -1062,9 +1178,9 @@ function commitOpening(batch,ids){
  })
  caseAward={wallet,copies}
  batch.wallet=wallet
+ recordOpening(ids)
  batch.delta=money(wallet.balance-before)
  saveAccount()
- recordOpening(ids)
 }
 function revealRewards(ids){
  rolling=null
@@ -1084,7 +1200,7 @@ function revealRewards(ids){
  stage.oncancel=e=>e.preventDefault()
  prize=many?ids:ids[0]
  if(many)selectReward(Math.max(0,ids.findIndex(id=>id!==emptyId)))
- else stage.querySelector('.reward-info').innerHTML='<small>'+(prize===emptyId?'Результат':'Ваш подарок')+'</small><h2>'+names[prize]+'</h2><div class="row">'+rewardActions(prize)+'</div>'
+ else stage.querySelector('.reward-info').innerHTML='<small>'+(prize===emptyId?'Результат':welcomeIds.includes(prize)?'Приветственный бонус':'Ваш подарок')+'</small><h2>'+names[prize]+'</h2><div class="row">'+rewardActions(prize)+'</div>'
  // The whole line shares one timeline. No viewport-dependent flight paths or layout reads.
  const duration=quick?420:700
  stage.style.setProperty('--reveal',duration+'ms')
@@ -1614,12 +1730,19 @@ function readHistory(demo=demoMode){
 function recordOpening(ids){
  const c=caseList[currentCase]
  const entry={style:c.style,at:Date.now(),cost:money(c.price*ids.length),ids:ids.slice()}
- saveHistory(entry)
+ recordRound(entry)
 }
 function recordUpgrade(cost,target,won){
- saveHistory({style:'upgrade',at:Date.now(),cost,target,won,ids:won?[target]:[]})
+ recordRound({style:'upgrade',at:Date.now(),cost,target,won,ids:won?[target]:[]})
 }
-function saveHistory(entry,demo=demoMode){
+// Called only on settlement, before the owning wallet is saved. Selling an
+// already-valued gift and reloading history never constitute new rounds.
+function recordRound(entry,demo=demoMode){
+ const wallet=demo?demoAccount:regularAccount
+ if(wallet.cashback?.pending.length){
+  const value=entry.payout??entry.ids.reduce((sum,id)=>sum+demoValues[id],0)
+  bonusRules.settle(wallet.cashback,entry.cost,value,gameMath.index,Date.now())
+ }
  const entries=[entry,...readHistory(demo)].slice(0,50)
  if(!demo){regularAccount.history=entries;return}
  try{localStorage.setItem(historyKey(),JSON.stringify(entries))}catch{}
@@ -1742,7 +1865,7 @@ function showDemoFunding(){
   </div>
   <small id="demo-preview" role="status"></small>
   <button type="submit" class="primary" disabled>Зачислить и включить</button>
-  ${demoAccount.balance||demoAccount.kept.length?'<button type="button" class="demo-resume">Включить без пополнения</button>':''}
+  ${demoAccount.balance||demoAccount.kept.length||demoAccount.cashback?.series.length?'<button type="button" class="demo-resume">Включить без пополнения</button>':''}
   <button type="button" data-act="settings" class="demo-cancel">Отмена</button>
  </form>`)
  const form=dialog.querySelector('.demo-funding'),input=form.querySelector('input')
@@ -1757,23 +1880,22 @@ function showDemoFunding(){
   submit.disabled=!raw||!!error
   input.setAttribute('aria-invalid',String(!!error))
   preview.textContent=error||(raw?'После зачисления — '+formatBalance(total)+' GRAM':'Виртуальные средства без вывода')
-  return submit.disabled?null:total
+  return submit.disabled?null:amount
  }
- function enable(total){
+ function enable(amount){
   if(demoMode||!dialog.open||dialog.classList.contains('closing')||!form.isConnected)return
-  demoAccount.balance=total
-  saveAccount(true)
+  creditDemo(amount)
   setMode(true)
   dismissModal(dialog)
  }
  input.oninput=validate
  form.onsubmit=e=>{
   e.preventDefault()
-  const total=validate()
-  if(total!==null)enable(total)
+  const amount=validate()
+  if(amount!==null)enable(amount)
  }
  const resume=form.querySelector('.demo-resume')
- if(resume)resume.onclick=()=>enable(demoAccount.balance)
+ if(resume)resume.onclick=()=>enable(0)
  validate()
  input.focus({preventScroll:true})
 }
@@ -1888,6 +2010,7 @@ document.addEventListener('click',e=>{
  case 'fishing':return go(0,fishingGame)
  case 'cast':return fishingGame.action(v)
  case 'settings':return showSettings()
+ case 'cashback':case 'playComeback':return showCashback()
  case 'support':return showSupport()
  case 'terms':case 'privacy':return showPolicy(a)
  case 'demo':return demoMode?setMode(false):showDemoFunding()

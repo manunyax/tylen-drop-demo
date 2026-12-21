@@ -203,8 +203,8 @@ function createMinesGame(wallet){
   }
   delete wallet.mines
   wallet.balance=money(wallet.balance+value)
+  recordRound({style:'mines',at:Date.now(),cost:r.bet,count:r.mines.length,fish:r.hits.length,payout:value,ids:[]},demo)
   saveAccount(demo)
-  saveHistory({style:'mines',at:Date.now(),cost:r.bet,count:r.mines.length,fish:r.hits.length,payout:value,ids:[]},demo)
   paint(last)
   haptic(true)
   // Two quick taps on "Забрать" must not place another bet.

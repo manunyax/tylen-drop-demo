@@ -164,8 +164,8 @@ function createFishingGame(wallet){
    ui.result=row
    if(!document.hidden)haptic(true)
   }
+  recordRound(row,demo)
   saveAccount(demo)
-  saveHistory(row,demo)
   if(demoMode===demo)$('[data-act="fishing"] .home-label small')?.remove()
   if(tab===4&&demoMode===demo&&$('#profile-stats'))$('#profile-stats').innerHTML=profileStats()
  }

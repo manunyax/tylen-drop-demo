@@ -63,7 +63,7 @@ function createPilotGame(wallet){
    wallet.balance=money(wallet.balance+payout(t.bet,t.out))
   }
   delete wallet.pilot
-  saveHistory({style:'pilot',tickets:s.tickets,at:now,ids:[],cost:oldCost(s.tickets),payout:oldTotal(s.tickets)},demo)
+  recordRound({style:'pilot',tickets:s.tickets,at:now,ids:[],cost:oldCost(s.tickets),payout:oldTotal(s.tickets)},demo)
   saveAccount(demo)
  }
  // Honor an already purchased flight under the previous demo's rules once.
@@ -72,7 +72,7 @@ function createPilotGame(wallet){
   const value=water&&!floats?0:payout(bet,x)
   delete wallet.pilot
   wallet.balance=money(wallet.balance+value)
-  saveHistory({style:'pilot',at:now,cost,bet,floats,water,x,payout:value,ids:[]},demo)
+  recordRound({style:'pilot',at:now,cost,bet,floats,water,x,payout:value,ids:[]},demo)
   saveAccount(demo)
  }
  function advance(now){
@@ -85,7 +85,7 @@ function createPilotGame(wallet){
   delete wallet.pilot
   wallet.balance=money(wallet.balance+value)
   result=now<at+pause?{...s,x,water,at,cost:bet,value}:null
-  saveHistory({style:'pilot',at,cost:bet,bet,water,x,payout:value,ids:[]},demo)
+  recordRound({style:'pilot',at,cost:bet,bet,water,x,payout:value,ids:[]},demo)
   saveAccount(demo)
   if(demoMode===demo)$('[data-act="pilot"] .home-label small')?.remove()
   if(tab===4&&demoMode===demo&&$('#profile-stats'))$('#profile-stats').innerHTML=profileStats()

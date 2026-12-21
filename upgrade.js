@@ -442,8 +442,8 @@ function runUpgrade(){
  if(byBalance)wallet.balance=money(wallet.balance-stake)
  else wallet.kept.splice(index,1)
  if(won)wallet.kept.unshift({id:target,starred:false,upgraded:true})
- saveAccount()
  recordUpgrade(stake,target,won)
+ saveAccount()
  const pointer=main.querySelector('.upgrade-pointer')
  const containers=[main,$('header'),$('nav')]
  containers.forEach(el=>el.inert=true)

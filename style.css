@@ -1095,6 +1095,86 @@ main .wallet-panorama button{
 .wallet-tools strong{display:block;color:#f1f8ff;font-size:clamp(14px,4.3cqi,19px);font-weight:760}
 .wallet-link span{display:block;margin-top:3px;color:#b2c8e1;font:530 clamp(11px,3.5cqi,15px)/1.2 Inter,sans-serif}
 .wallet-tools svg{margin-left:auto;width:20px;height:20px;opacity:.79}
+.wallet-cashback>.symbol{
+ flex:none;width:clamp(38px,12.5cqi,62px);height:clamp(36px,12cqi,56px);margin:0;
+ padding:6px;color:#93e5ff;opacity:1;filter:drop-shadow(0 1px 5px #189fff94)
+}
+.cashback-status{display:block;color:#b8d5ef;font-size:clamp(11px,3.5cqi,15px);font-weight:550;margin-top:3px}
+.wallet-cashback>span{text-align:left;overflow-wrap:anywhere}
+#comeback:not([hidden]){
+ display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 8px;
+ width:min(100%,410px);margin:14px auto 0;padding:10px 12px;min-height:44px;
+ color:var(--ice);background:var(--sheen),linear-gradient(115deg,#154d90d9,#07255ee6);
+ box-shadow:var(--rim);font-size:clamp(12px,3.55vw,15px)
+}
+#comeback b,.bonus-game .bonus-readout strong{color:var(--win-ink)}
+#comeback span:last-child{font-weight:550;margin-left:auto}
+body:has(dialog[open]) #comeback{visibility:hidden}
+/* Compact game windows position the header over the title row. Keep the two
+   together when a bonus is available, including in Telegram landscape. */
+body:has(.ice-game) #comeback:not([hidden]){
+ flex:none;order:-1;z-index:5;height:44px;margin:4px auto 0;padding:6px 10px;
+ flex-wrap:nowrap;gap:6px;font-size:clamp(12px,3.55cqw,14px)
+}
+body:has(.ice-game) #comeback b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:has(.ice-game) #comeback span{flex:none}
+@container ice-mobile (max-height:663px), ice-window (max-height:563px){
+ body:has(#comeback:not([hidden])) > header{top:calc(var(--roof) + 48px)}
+}
+@container ice-window (max-width:509px) and (max-height:610px){
+ #comeback:not([hidden]) ~ main .ice-field{width:min(100%,max(196px,100cqh - 264px));margin-inline:auto}
+}
+@container ice-desktop (min-height:564px) and (max-height:663px){
+ #comeback:not([hidden]) ~ main .ice-field{width:min(100%,100cqh - 339px);margin-inline:auto}
+}
+@container ice-window (min-height:664px) and (max-height:800px){
+ #comeback:not([hidden]) ~ main .ice-field{max-width:calc(100cqh - 396px);margin-inline:auto}
+}
+@media(min-width:800px) and (min-height:580px){
+ body:has(#fullscreen[aria-pressed=true]) #comeback:not([hidden]) ~ main:has(>.polar-game){z-index:5}
+}
+@container ice-window (min-width:510px) and (max-height:563px){
+ #comeback:not([hidden]) ~ main .ice-game:has(.ice-water){
+  grid-template-columns:min(365px,100cqh - 132px,100% - 278px) minmax(0,1fr)
+ }
+}
+body>dialog:has(.bonus-game){
+ max-width:min(94vw,420px);padding:20px;border-radius:26px;
+ background:var(--sheen),linear-gradient(158deg,#10356af7,#051635fa);
+ box-shadow:var(--rim),0 16px 54px #020e2e94
+}
+dialog:has(.bonus-game) h2{margin:0 32px 12px;font-size:21px}
+.bonus-game{container-type:inline-size}
+.bonus-scene{
+ display:flex;justify-content:center;align-items:center;gap:2%;border-radius:18px;
+ background:radial-gradient(ellipse at 22% 95%,#208afa6b,transparent 60%),#02143659;
+ overflow:hidden;box-shadow:inset 0 0 0 1px #acd9ff24
+}
+.bonus-scene img{width:37%;align-self:end;margin:6px 0 -3%}
+.bonus-scene div{width:57%;text-align:left}
+.bonus-scene small,.bonus-game>small,.bonus-readout span{
+ display:block;font-size:clamp(12px,4cqi,14px);line-height:1.35;color:#bfdafa
+}
+.bonus-scene strong{
+ display:block;font-size:clamp(18px,7cqi,25px);letter-spacing:-.03em;overflow-wrap:anywhere
+}
+.bonus-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5%;margin:16px 0 12px}
+body dialog .bonus-tiles button{
+ aspect-ratio:1;min-width:0;padding:0;border-radius:22%;opacity:1;
+ background:transparent url(mines-ice.webp) 0 0 / 200% 200% no-repeat;
+ box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none
+}
+body dialog .bonus-tiles button::after{content:none}
+body dialog .bonus-tiles button:disabled{background-position:100% 0}
+.bonus-readout{font-variant-numeric:tabular-nums}
+.bonus-readout strong{display:block;font-size:clamp(17px,6cqi,21px);margin-bottom:3px}
+.bonus-game .primary{min-height:46px;font-size:15px;margin:16px 0 10px}
+body .bonus-game .primary:enabled{
+ background:var(--sheen),#a1dcff29;box-shadow:var(--rim),inset 0 0 0 1px #effaff88,0 0 14px #b1dbff24
+}
+@media(hover:hover){
+ body dialog .bonus-tiles button:enabled:hover{filter:brightness(1.15);transform:translateY(-2px)}
+}
 main .topup .wallet-promo{
  min-height:clamp(58px,18.5cqi,84px);border-radius:0;background:none;box-shadow:none;
  -webkit-backdrop-filter:none;backdrop-filter:none

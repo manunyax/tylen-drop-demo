@@ -97,7 +97,7 @@ function createBlackjackGame(wallet){
    result={style:'blackjack',at:Date.now(),ids:[],bet:s.bet,hands:s.hands,dealer:s.dealer,cost:cost(s),payout:payment(s)}
    wallet.balance=money(wallet.balance+result.payout)
    delete wallet.blackjack
-   saveHistory(result,demo)
+   recordRound(result,demo)
   }
   // An immediate result must not turn a double tap into a second bet.
   if(result){

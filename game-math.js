@@ -63,11 +63,5 @@ const gameMath=(()=>{
   const cents=Math.round(price*100)
   return [Math.ceil(cents*5/returnPercent)/100,Math.floor(cents*75/returnPercent)/100]
  }
- // Calculation only. Both codes consume the same attempt, even on a miss.
- // The server must issue the ticket and atomically persist usage before activation.
- function promo(code,used,ticket){
-  if(used||!['TYLEN','DROP'].includes(code)||!Number.isInteger(ticket)||ticket<0||ticket>=5)return null
-  return {used:true,amount:ticket===0?2.5*5:0}
- }
- return Object.freeze({demoStart,rtp,index,uniform,pick,caseOdds,safeChance,cashout,crash,upgrade,stakeRange,promo})
+ return Object.freeze({demoStart,rtp,index,uniform,pick,caseOdds,safeChance,cashout,crash,upgrade,stakeRange})
 })()

@@ -80,7 +80,7 @@ function createRocketGame(wallet){
   // A training flight saved before the update must never credit the demo wallet.
   if(!t.practice){
    wallet.balance=money(wallet.balance+payout)
-   saveHistory({style:'rocket',at,cost:t.bet,out,payout,ids:[]},demo)
+   recordRound({style:'rocket',at,cost:t.bet,out,payout,ids:[]},demo)
   }
   result={...s,at}
   delete wallet.flight

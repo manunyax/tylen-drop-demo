@@ -193,9 +193,8 @@ function createFishingGame(wallet){
   const now=Date.now()
   if(round()||state()!=='ready'||!ui.loaded||cost(bet,n)>wallet.balance)return
   ui.result=null
-  const boosted=useComeback(wallet)
-  const items=bonusRules.best(()=>catchList(n),list=>payout({version,bet,count:n},list),boosted)
-  wallet.fishing={version,bet,count:n,start:now,offset:0,speed,items,boosted}
+  const items=catchList(n)
+  wallet.fishing={version,bet,count:n,start:now,offset:0,speed,items}
   wallet.balance=money(wallet.balance-cost(bet,n))
   saveAccount(demo)
   resume()
@@ -258,8 +257,7 @@ function createFishingGame(wallet){
    ${order.map(i=>`<div><span>${sprite(i,version)}${catches[i].name}</span><span>${i===duck?'—':fmt(catches[i].single/100)+'%'}</span><span>${fmt(catches[i].bonus/100)}%</span><b>${times(i,version)}</b></div>`).join('')}
   </div>`
  }
- const packRules=`<p>В обычном раунде средний возврат за серию составляет около 100% её цены. В редких случаях можно потерять почти всю цену бонуса.</p>
-   <p>Таблица описывает один вариант улова. При камбэке в демо игра выбирает более дорогой из двух вариантов за одну ставку.</p>
+ const packRules=`<p>Средний возврат за серию составляет около 100% её цены. В редких случаях можно потерять почти всю цену бонуса.</p>
    <p>Улов перемешивается перед стартом. За первые 15 забросов сапог выпадает до четырёх раз, хаски и уточка — максимум по одному разу.</p>
    <p>В таблице указаны шансы на один заброс до начала серии. По мере вылова предметов шансы меняются.</p>`
  const duckRules=`<p>В ${fmt(pack*catches[duck].bonus/100)}% серий попадается уточка. Она сохраняет сумму и даёт ещё ${extra} забросов. В них вместо уточки выпадает окунь. Его шанс растёт до ${fmt((catches[perch].bonus+catches[duck].bonus)/100)}%, остальные шансы — как в колонке «Бонус».</p>`

@@ -55,11 +55,10 @@ function createRocketGame(wallet){
  // A flight only exists once the player has pressed Launch.
  function launch(now){
   const ticket={bet,auto:automatic?target:0,practice:false,out:null}
-  const boosted=useComeback(wallet)
-  const stop=bonusRules.best(gameMath.crash,x=>x,boosted)
+  const stop=gameMath.crash()
   wallet.balance=money(wallet.balance-bet)
   result=null
-  wallet.flight={start:now,stop,ticket,boosted}
+  wallet.flight={start:now,stop,ticket}
   persist()
   schedule()
  }
@@ -319,7 +318,7 @@ function createRocketGame(wallet){
    <p>Внизу поля видно, сколько GRAM можно забрать с учётом ставки. Нажми «Забрать» до того, как ракета улетит. Например, при ставке 5 GRAM и ×2,00 получишь 10 GRAM.</p>
    <p>Для автовывода выбери ×2, ×5, ×10 или введи свой множитель. Если ракета улетит раньше или точно на выбранном множителе, ставка сгорит.</p>
    <p>При выходе начатый полёт продолжится. Новый полёт начнётся только по нажатию «Запустить».</p>
-   <small>Базовый шанс автовывода при ×2 составляет 50%, при ×5 — 20%, при ×10 — 10%, при ×20 — 5%. При камбэке в демо игра выбирает более длинный из двух полётов. Для тех же целей шансы составляют 75%, 36%, 19% и 9,75%.</small>
+   <small>Базовый шанс автовывода при ×2 составляет 50%, при ×5 — 20%, при ×10 — 10%, при ×20 — 5%.</small>
    ${btn('flight:close','Понятно','primary')}</div>`)
  }
  function action(v){

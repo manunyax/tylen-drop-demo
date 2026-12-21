@@ -540,8 +540,8 @@ const firstCase={...dailyCase,pool:dailyCase.pool.concat(welcomeIds),odds:null}
 function openingPool(){
  return isDaily()&&!dailyUntil?firstCase:caseList[currentCase]
 }
-function drawPrize(c,boosted=false){
- if(c!==firstCase)return bonusRules.best(()=>c.pool[gameMath.pick(c.odds)],id=>demoValues[id],boosted&&c.price>0)
+function drawPrize(c){
+ if(c!==firstCase)return c.pool[gameMath.pick(c.odds)]
  const amount=bonusRules.welcome(gameMath.index(10))
  return amount?welcomeIds[bonusRules.welcomeAmounts.indexOf(amount)]:drawPrize(dailyCase)
 }
@@ -594,8 +594,6 @@ function contents(c){
 // balance or inventory from demo winnings, including older casePool1 sessions.
 const regularAccount={balance:0,funded:false,kept:[],history:[]}
 const demoAccount={balance:gameMath.demoStart,kept:[]}
-const hasComeback=wallet=>wallet===demoAccount&&!!wallet.cashback?.left
-const useComeback=wallet=>hasComeback(wallet)&&bonusRules.use(wallet.cashback)
 const demoKey=()=> 'tylen.demo.v1.'+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'guest')
 let demoMode=false
 // Each wallet owns its timers and unfinished rounds, including while hidden.
@@ -737,10 +735,15 @@ try{
   // partially migrated inventory. Legacy saves used numeric gift IDs.
   const balance=typeof saved.balance==='string'?Number(saved.balance.trim().replace(',','.')):saved.balance
   if(Number.isFinite(balance)&&balance>=0&&Number.isFinite(balance*10000))demoAccount.balance=money(balance)
-  const restored=bonusRules.restore(saved.cashback)
-  if(restored){
-   if(restored.state)demoAccount.cashback=restored.state
-   demoAccount.balance=money(demoAccount.balance+restored.credit)
+  // Settle unclaimed credits from the old tile game once before retiring its save.
+  if(saved.cashback?.version===undefined&&Array.isArray(saved.cashback?.series)){
+   for(const s of saved.cashback.series){
+    if(!Number.isSafeInteger(s?.credit)||s.credit<=0||!Array.isArray(s.opened)||s.opened.length>3||
+     s.opened.some(n=>!Number.isInteger(n)||n<0||n>3)||new Set(s.opened).size!==s.opened.length)continue
+    const paid=[0,1,3,6][s.opened.length]
+    const remaining=s.credit-Math.floor(s.credit/10)*paid-Math.floor(s.credit%10*paid/10)
+    demoAccount.balance=money(demoAccount.balance+remaining/10000)
+   }
   }
   if(Array.isArray(saved.kept))for(const item of saved.kept){
    const id=typeof item==='number'?item:item?.id
@@ -755,7 +758,7 @@ try{
   if(practiceGames.pilotGame.validRound(saved.pilot))demoAccount.pilot=saved.pilot
   if(practiceGames.blackjackGame.validRound(saved.blackjack))demoAccount.blackjack=saved.blackjack
   if(practiceGames.fishingGame.validRound(saved.fishing))demoAccount.fishing=saved.fishing
-  if(restored&&saved.cashback.version!==2)sessionStorage.casePool1=JSON.stringify(demoAccount)
+  if(saved.cashback)sessionStorage.casePool1=JSON.stringify(demoAccount)
  }
 }catch{}
 
@@ -766,12 +769,9 @@ function saveAccount(saveDemo=demoMode,shownBalance){
  if(saveDemo===demoMode)updateBalance(shownBalance)
 }
 // Only demo funding is wired up. Confirmed deposits will be handled server-side.
-function creditDemo(amount,training){
- if(!training)delete demoAccount.cashback
- if(amount>0){
-  if(training)demoAccount.cashback=bonusRules.deposit(demoAccount.cashback,amount)
-  demoAccount.balance=money(demoAccount.balance+amount)
- }
+function creditDemo(amount){
+ if(amount<=0)return
+ demoAccount.balance=money(demoAccount.balance+amount)
  saveAccount(true)
 }
 // Blackjack reveals a payout only after the deal. The wallet follows the header.
@@ -793,16 +793,6 @@ function updateBalance(shownBalance=account().balance){
  fund.classList.toggle('demo-balance',demoMode)
  fund.classList.toggle('long-balance',fund.lastChild.textContent.length>9)
  fund.setAttribute('aria-label',(demoMode?'Демобаланс ':'Баланс ')+amount+', пополнить')
- const bonus=$('#comeback'),left=demoMode?demoAccount.cashback?.left||0:0
- const boosted=demoMode&&game&&currentBoostedRound()
- const changedBonus=bonus.dataset.left!==String(left)
- bonus.dataset.left=left
- bonus.hidden=(!left&&!boosted)||tab===walletPage||rolling?.wallet===account()||shownBalance!==account().balance
- if(!bonus.hidden)bonus.querySelector('b').textContent=boosted?'Этот раунд':'Осталось '+left+' из 5'
- if(changedBonus&&tab===2&&!upgrading){
-  const dial=main.querySelector('.dial')
-  if(dial)dial.outerHTML=upgradeDial()
- }
  if(tab===walletPage)updateWalletBalance()
  if(changed){
   game?.balanceChanged?.()
@@ -840,33 +830,6 @@ function updateWalletBalance(){
  amount.style.setProperty('--digits',text.length)
  amount.title=full+' GRAM'
  main.querySelector('.wallet-label').textContent=demoMode?'Демобаланс':'Баланс Тюлень Drop'
- const status=main.querySelector('.cashback-status')
- if(status)status.textContent=cashbackStatus(account())
-}
-function currentBoostedRound(){
- const w=demoAccount
- const round=game===minesGame?w.mines:game===rocketGame?w.flight:game===sealGame?w.crossing:
-  game===blackjackGame?w.blackjack:game===pilotGame?w.pilot:game===fishingGame?w.fishing:null
- return !!round?.boosted
-}
-function cashbackStatus(wallet){
- const s=wallet.cashback
- if(s?.left)return 'Двойной шанс · Осталось '+s.left+' из 5'
- return ({active:'Последняя попытка в игре',recovered:'Цель достигнута',finished:'Попытки закончились',
-  empty:'Средства израсходованы',miss:'Камбэк не выпал'})[s?.last]||'Условия двойного шанса'
-}
-function showCashback(){
- if(!demoMode)return
- const s=demoAccount.cashback
- const target=bonusRules.goal(s)
- const text=target?' Цель — '+formatBalance(target)+' GRAM с учётом подарков.':''
- popup('Камбэк в демо',`<div class="policy-copy" tabindex="0">
-  <p><b>${cashbackStatus(demoAccount)}</b>${text}</p>
-  <p>Если от зачисления осталось не больше четверти и ещё есть средства, с вероятностью 80% включается двойной шанс на пять попыток. Проверка одна на зачисление.</p>
-  <p>В апгрейде кольцо показывает повышенный шанс. В кейсе, «Ракете», «Пилоте» и «Рыбалке» выбирается лучший из двух результатов. В «Минах» и «Тюлене» достаточно пройти по одному из двух маршрутов. В блэкджеке выбирается большая стартовая сумма очков игрока из двух раздач.</p>
-  <p>За попытку списывается одна обычная ставка. Каждый платный кейс считается отдельно. Бесплатное открытие попытку не тратит. Проигрыш по-прежнему возможен.</p>
-  <p>Считаем чистые потери после выплат и стоимости подарков. Камбэк заканчивается при достижении цели, исчерпании попыток или потере остатка. Для 20 GRAM цель — 20, для 1 000 — 500 GRAM.</p>
- </div>`)
 }
 // This page has no dock button or public entry route. Preserve the Telegram URL.
 function openTopUp(){
@@ -940,11 +903,6 @@ function walletView(){
     <strong>Ввести промокод</strong>
     ${arrow}
    </button>
-   ${demoMode&&demoAccount.cashback?`<button type="button" class="wallet-promo wallet-cashback" data-act="cashback" aria-haspopup="dialog">
-    ${icon('history')}
-    <span><strong>Камбэк</strong><span class="cashback-status" role="status"></span></span>
-    ${arrow}
-   </button>`:''}
   </div>
  </section>`
 }
@@ -1053,7 +1011,7 @@ function spin(){
  let remaining=quantity
  document.querySelectorAll('#reels .strip').forEach((strip,n)=>{
   const last=quick?10:28
-  const winner=drawPrize(c,c.price>0&&useComeback(account()))
+  const winner=drawPrize(c)
   const ids=Array.from({length:last+middleSlot+1},(_,i)=>i===last?winner:reelStart[n][i]??pool[Math.floor(Math.random()*pool.length)])
   for(let j=reelSlots;j<ids.length;j++){
    if(j===last)continue
@@ -1715,11 +1673,6 @@ function recordUpgrade(cost,target,won){
 // Called only on settlement, before the owning wallet is saved. Selling an
 // already-valued gift and reloading history never constitute new rounds.
 function recordRound(entry,demo=demoMode){
- const wallet=demo?demoAccount:regularAccount
- if(demo&&wallet.cashback?.pending.length){
-  const value=entry.payout??entry.ids.reduce((sum,id)=>sum+demoValues[id],0)
-  bonusRules.settle(wallet.cashback,entry.cost,value,gameMath.index)
- }
  const entries=[entry,...readHistory(demo)].slice(0,50)
  if(!demo){regularAccount.history=entries;return}
  try{localStorage.setItem(historyKey(),JSON.stringify(entries))}catch{}
@@ -1841,22 +1794,12 @@ function showDemoFunding(){
    <span>GRAM ${gramIcon}</span>
   </div>
   <small id="demo-preview" role="status"></small>
-  <label class="demo-training">
-   <input type="checkbox" id="demo-training" ${demoAccount.cashback?'checked':''}>
-   <span>Тренировка с камбэком<small>При потере 75% зачисления с вероятностью 80% включатся повышенные шансы на срок до пяти раундов.</small></span>
-  </label>
   <button type="submit" class="primary" disabled>Зачислить и включить</button>
   ${demoAccount.balance||demoAccount.kept.length?'<button type="button" class="demo-resume">Включить без пополнения</button>':''}
   <button type="button" data-act="settings" class="demo-cancel">Отмена</button>
  </form>`)
  const form=dialog.querySelector('.demo-funding'),input=form.querySelector('input')
  const preview=form.querySelector('small'),submit=form.querySelector('[type=submit]')
- const training=form.querySelector('#demo-training')
- const help=form.querySelector('.demo-training small'),description=help.textContent
- training.onchange=()=>{
-  help.textContent=!training.checked&&demoAccount.cashback?.pending.length?
-   'После подтверждения оставшиеся попытки камбэка будут отменены. Баланс сохранится.':description
- }
  function validate(){
   const raw=input.value.trim().replace(',','.')
   const amount=Number(raw)
@@ -1871,7 +1814,7 @@ function showDemoFunding(){
  }
  function enable(amount){
   if(demoMode||!dialog.open||dialog.classList.contains('closing')||!form.isConnected)return
-  creditDemo(amount,training.checked)
+  creditDemo(amount)
   setMode(true)
   dismissModal(dialog)
  }
@@ -1997,7 +1940,6 @@ document.addEventListener('click',e=>{
  case 'fishing':return go(0,fishingGame)
  case 'cast':return fishingGame.action(v)
  case 'settings':return showSettings()
- case 'cashback':case 'boostInfo':return showCashback()
  case 'support':return showSupport()
  case 'terms':case 'privacy':return showPolicy(a)
  case 'demo':return demoMode?setMode(false):showDemoFunding()

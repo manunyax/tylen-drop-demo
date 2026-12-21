@@ -1,4 +1,4 @@
-// Shared base distributions. An optional demo exercise is handled separately.
+// Shared base distributions for both wallets.
 const gameMath=(()=>{
  const demoStart=0,returnPercent=100,rtp=returnPercent/100
  const range=2**32,word=new Uint32Array(2)

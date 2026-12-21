@@ -47,79 +47,7 @@ for(const [ticket,award] of welcomeTickets.entries()){
 }
 Object.assign(caseMath,math)
 for(const bad of [10,-1,1.5,NaN])assert.throws(()=>bonusesApi.welcome(bad))
-const {deposit,settle,restore,use,goal,best,doubleChance}=bonusesApi
-const unexpected=()=>assert.fail('Unexpected comeback draw')
-const resume=s=>restore(JSON.parse(JSON.stringify(s))).state
-for(let ticket=0;ticket<5;ticket++){
- const s=deposit(null,20)
- settle(s,14.99,0,unexpected)
- settle(s,5,10,unexpected)
- settle(s,5,0,unexpected)
- settle(s,.01,0,n=>{assert.equal(n,5);return ticket})
- assert.equal(s.left,ticket<4?5:0)
- const saved=resume(s)
- if(ticket===4){
-  assert(!use(saved))
-  settle(saved,4,0,unexpected)
-  assert.equal(saved.last,'miss')
-  continue
- }
- assert.equal(goal(saved),20)
- assert(use(saved))
- settle(saved,5,10,unexpected)
- assert.equal(saved.left,4)
- assert(use(saved))
- settle(saved,10,20,unexpected)
- assert.equal(saved.last,'recovered')
- assert(!use(saved))
- settle(saved,19,0,unexpected)
-}
-const once=deposit(null,20)
-settle(once,19,0,()=>2)
-for(let i=0;i<5;i++){
- assert(use(once))
- assert.equal(resume(once).left,4-i)
- settle(once,1,1,unexpected)
-}
-assert(!use(once))
-assert.equal(once.last,'finished')
-const fifo=deposit(deposit(null,10),1000)
-settle(fifo,960,0,()=>0)
-assert.deepEqual(fifo.pending,[10000000])
-assert.equal(fifo.net,9500000)
-assert.equal(goal(fifo),500)
-assert(use(fifo))
-settle(fifo,50,500,unexpected)
-assert.equal(fifo.last,'recovered')
-assert(!use(fifo))
-const wiped=deposit(null,20)
-settle(wiped,20,0,unexpected)
-assert(!use(wiped))
-assert.equal(wiped.last,'empty')
-const old=restore({pending:[200000],net:190000,series:[{credit:190000,opened:[0,1]}]})
-assert.equal(old.credit,13.3)
-assert.equal(old.state,null)
-assert(!restore(old.state))
-assert(!restore({version:2,pending:[200000],net:149999,left:6,last:'active'}))
-assert(!restore({pending:[0],net:0,series:[]}))
-assert.equal(best(()=>1,x=>x,false),1)
-for(const c of caseList){
- const values=c.pool.map(id=>demoValues[id])
- const samples=[values.indexOf(Math.min(...values)),values.indexOf(Math.max(...values))]
- caseMath.pick=()=>samples.shift()
- const gift=drawPrize(c,true)
- assert.equal(demoValues[gift],c.price?Math.max(...values):Math.min(...values))
- assert.equal(samples.length,c.price?0:1)
-}
-Object.assign(caseMath,math)
-for(const p of [0,.05,.099,.495,.75,.9,1])close(doubleChance(p),1-(1-p)**2)
-const p2=math.rtp/2,q2=doubleChance(p2)
-for(const [start,n,expected] of [[5,2,.5],[1,5,.19609375]]){
- const total=.8*q2**n+.2*p2**n
- close(total,expected)
- console.log('Rocket demo to >=20 from',start,'base, active, with activation (%)',pct(p2**n),pct(q2**n),pct(total))
-}
-console.log('Welcome: 5/10 large prizes, EV',expectedWelcome,'Comeback: 4/5 once, goal, queue, expiry, migration and reload passed')
+console.log('Welcome: 5/10 large prizes, EV',expectedWelcome)
 console.log('Case | cost | profit % | >=5 % | >=10 % | >=20 %')
 for(const c of caseList){
  const values=c.pool.map(id=>demoValues[id])
@@ -318,7 +246,7 @@ for(const goal of [5,10,20])console.log('Balance x'+goal,'100/500 rounds (%)',se
 
 // First passage from 20 GRAM in at most 50 independent rounds, fixed stake 5.
 // Stop below the next stake. Continue after the first goal to measure all three thresholds.
-function goals(label,dist,training=false){
+function goals(label,dist){
  const trials=200000,roll=stream(98213)
  let edge=0,five=0,ten=0,twenty=0,short=0
  const bins=[...dist].map(([ratio,p])=>[edge+=p,Math.round(500*ratio)-500])
@@ -335,11 +263,8 @@ function goals(label,dist,training=false){
  }
  for(let i=0;i<trials;i++){
   let amount=2000,peak=amount
-  const state=training?deposit(null,20):null
   for(let turn=0;turn<50&&amount>=500&&amount<40000;turn++){
-   const delta=best(draw,x=>x,use(state))
-   amount+=delta
-   settle(state,5,(delta+500)/100,roll)
+   amount+=draw()
    if(amount>peak)peak=amount
   }
   five+=peak>=10000
@@ -347,16 +272,13 @@ function goals(label,dist,training=false){
   twenty+=peak>=40000
   short+=amount<500
  }
- console.log(training?'Training':'20 GRAM / 50 rounds',label,'>=100, >=200, >=400, below stake (%)',...[five,ten,twenty,short].map(x=>pct(x/trials)))
+ console.log('20 GRAM / 50 rounds',label,'>=100, >=200, >=400, below stake (%)',...[five,ten,twenty,short].map(x=>pct(x/trials)))
 }
 goals('Fishing',single)
 goals('Pilot',flights)
-goals('Fishing',single,true)
-goals('Pilot',flights,true)
 for(const c of caseList.filter(c=>c.price===5)){
  const dist=new Map()
  c.pool.forEach((id,i)=>add(dist,demoValues[id]/c.price,c.odds[i]))
  goals(c.title,dist)
- goals(c.title,dist,true)
 }
 console.log('All math checks passed')

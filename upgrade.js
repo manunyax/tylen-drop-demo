@@ -58,8 +58,7 @@ function formatChance(chance){return (100*chance).toFixed(2)+'%'}
 function upgradeChance(){
  const amount=upgradeStake(),id=selected[1]
  if(!withinOdds(amount,id))return 0
- const base=gameMath.upgrade(amount,demoValues[id])
- return hasComeback(account())?bonusRules.doubleChance(base):base
+ return gameMath.upgrade(amount,demoValues[id])
 }
 function oddsLabel(chance){
  return selected[1]!=null&&upgradeStake()&&!chance?'—':formatChance(chance)
@@ -436,7 +435,6 @@ function runUpgrade(){
  const wallet=account(),index=wallet.kept.indexOf(selected[0])
  if(!chance||!gifts[target]?.upgradeTarget||(byBalance?stake>wallet.balance:index<0))return
  upgrading=true
- useComeback(wallet)
  const roll=gameMath.uniform()
  // Turns start at twelve o'clock. The lit interval is centered at six.
  const start=(1-chance)/2

@@ -111,13 +111,9 @@ function createPilotGame(wallet){
   if(state()!=='bet'||round())return
   result=null
   ui.retryAfter=performance.now()+replayGuardMs
-  const boosted=useComeback(wallet)
-  const seed=bonusRules.best(newSeed,id=>{
-   const route=flightPlan(id)
-   return route.water?0:route.x
-  },boosted)
+  const seed=newSeed()
   wallet.balance=money(wallet.balance-bet)
-  wallet.pilot={anchor:now,offset:0,speed,bet,seed,version:pilotFlight.version,boosted}
+  wallet.pilot={anchor:now,offset:0,speed,bet,seed,version:pilotFlight.version}
   saveAccount(demo)
   resume()
  }
@@ -178,7 +174,7 @@ function createPilotGame(wallet){
    <p>Самолёт летит по инерции и постепенно снижается. Бонусы при контакте подбрасывают его вверх. Ракета сбивает высоту и делит текущий множитель пополам.</p>
    <p>На старте множитель равен ×1. Золотые монеты прибавляют 1, 2, 5 или 10. Кристаллы умножают на 2, 3, 4 или 5. Предел нового полёта — ×50. Предметы, пролетевшие мимо, не учитываются.</p>
    <p>Если колёса коснутся полосы, получишь ставку, умноженную на итоговый коэффициент. Если самолёт упадёт в море, ставка сгорит.</p>
-   <small>Без усиления средний возврат за полёт составляет около 100%. При камбэке в демо из двух маршрутов выбирается маршрут с большей выплатой. Полёт продолжается при переходе в другой раздел.</small>
+   <small>Средний возврат за полёт составляет около 100%. Полёт продолжается при переходе в другой раздел.</small>
    ${btn('air:close','Понятно','primary')}</div>`)
  }
  function limit(){

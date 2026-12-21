@@ -66,9 +66,7 @@ function createBlackjackGame(wallet){
   return s
  }
  function deal(){
-  const boosted=useComeback(wallet)
-  const s=bonusRules.best(openingHand,hand=>total(hand.hands[0].cards),boosted)
-  s.boosted=boosted
+  const s=openingHand()
   result=null
   wallet.balance=money(wallet.balance-bet)
   wallet.blackjack=s
@@ -331,7 +329,6 @@ function createBlackjackGame(wallet){
  function rules(){
   popup('Как играть в «Блэкджек»',`<div class="flight-rules">
    <p>Поставь от 1 до 2 000 GRAM. Ты и дилер получаете по две карты. Одна карта дилера закрыта.</p>
-   <p>При камбэке в демо из двух независимых раздач выбирается та, где у тебя больше стартовых очков. Дальше игра продолжается с колодой выбранной раздачи.</p>
    <p>Нужно набрать больше очков, чем дилер, и не превысить 21.</p>
    <p>В колоде 52 карты. Валет, дама и король дают 10 очков, туз — 1 или 11. Остальные карты считаются по номиналу.</p>
    <p>«Ещё» даёт одну карту. «Хватит» завершает ход.</p>

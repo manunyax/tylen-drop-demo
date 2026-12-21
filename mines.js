@@ -190,10 +190,8 @@ function createMinesGame(wallet){
  }
  function start(){
   if(!funded()||round()||!presets.includes(count)||!validBet(amount)||!enough())return
-  const boosted=useComeback(wallet)
   result=null
-  wallet.mines={math:3,bet:amount,mines:board(),hits:[],boosted}
-  if(boosted)wallet.mines.backup=board()
+  wallet.mines={math:3,bet:amount,mines:board(),hits:[]}
   wallet.balance=money(wallet.balance-amount)
   saveAccount(demo)
   paint()
@@ -234,6 +232,7 @@ function createMinesGame(wallet){
   const r=round()
   if(!r||!Number.isInteger(i)||i<0||i>=size||r.hits.includes(i))return
   // Both boards are fixed at launch. Discard a board on its first mine.
+  // Honor the second board only for an unfinished game from an older save.
   if(r.backup){
    if(r.backup.includes(i))delete r.backup
    else if(r.mines.includes(i)){
@@ -252,7 +251,7 @@ function createMinesGame(wallet){
    <p>${sprite('floe')}<span>Выбери ставку от ${minBet} до ${fmt(maxBet)} GRAM и количество мин на поле 5 × 5. Нажми «Начать игру» и открой льдинку.</span></p>
    <p>${sprite('seal')}<span>Каждый найденный тюлень увеличивает выигрыш. Можешь забрать его сразу или открыть ещё одну льдинку.</span></p>
    <p>${sprite('bomb')}<span>Подорвался на мине — ставка сгорает. Если найдёшь всех тюленей, выигрыш зачислится автоматически.</span></p>
-   <small>В обычном раунде шанс следующего шага равен доле безопасных клеток среди закрытых. Множитель равен единице, делённой на вероятность пройти выбранное число шагов на одном поле. В камбэке действуют два поля. Игра продолжается, пока хотя бы на одном поле все открытые клетки безопасны.</small>
+   <small>Шанс следующего шага равен доле безопасных клеток среди закрытых. Множитель равен единице, делённой на вероятность пройти выбранное число шагов на одном поле.</small>
    ${btn('ice:close','Понятно','primary')}</div>`)
  }
  function action(v){

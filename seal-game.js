@@ -175,7 +175,8 @@ function createSealGame(wallet){
   const r=current(),result=ui.result,busy=!!ui.shot&&!ui.shot.done
   const steps=r?.steps??result?.steps??0,xs=routeFor(level,r||result),total=xs.length-1
   const lost=result&&!result.won,next=steps+1,base=chance(level,Math.min(steps,total-1),revision(r||result))
-  const odds=(r?r.paths===2:hasComeback(wallet))?fmt(100*bonusRules.doubleChance(base/100)):base
+  // Only unfinished rounds from older saves can have two paths.
+  const odds=r?.paths===2?fmt(base*(2-base/100)):base
   const status=state(),lock=!!r||busy
   ui.root.dataset.phase=result?'gone':r?'playing':'ready'
   ui.root.dataset.result=result?(lost?'lost':'won'):''
@@ -224,14 +225,13 @@ function createSealGame(wallet){
    if(state()!=='start')return
    clearResult()
    wallet.balance=money(wallet.balance-bet)
-   r=wallet.crossing={math:4,bet,level,total:levels[level].length,steps:0,pending:null,boosted:useComeback(wallet)}
-   if(r.boosted)r.paths=2
+   r=wallet.crossing={math:4,bet,level,total:levels[level].length,steps:0,pending:null}
   }
   if(r.pending!==null)return
   const odds=chance(level,r.steps,revision(r))
   let survived=0
   for(let i=0;i<(r.paths??1);i++)if(gameMath.index(100)<odds)survived++
-  if(r.boosted)r.paths=survived
+  if(r.paths!==undefined)r.paths=survived
   r.pending=survived>0
   saveAccount(demo)
   ui.shot={at:performance.now(),from:r.steps,safe:r.pending,done:false,landed:false}
@@ -274,7 +274,7 @@ function createSealGame(wallet){
    <p>Число рядом со щитом показывает шанс, что следующая льдинка выдержит. С каждым прыжком растут риск и множитель.</p>
    <p>Нажми «Прыгнуть» или коснись следующей льдинки. Если лёд треснет, ставка и незабранный выигрыш сгорят.</p>
    <p>После удачного прыжка «Забрать» зачисляет сумму с учётом ставки. На последней льдинке она зачислится автоматически.</p>
-   <small>Шанс на щите относится к следующему прыжку. Без усиления средний возврат при фиксированной точке остановки составляет около 100%. Камбэк в демо даёт два независимых пути. После обрыва одного пути второй действует до конца партии или первого неудачного прыжка.</small>
+   <small>Шанс на щите относится к следующему прыжку. Средний возврат при фиксированной точке остановки составляет около 100%.</small>
    ${btn('hop:close','Понятно','primary')}</div>`)
  }
  function action(v){

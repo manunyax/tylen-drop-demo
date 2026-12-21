@@ -395,8 +395,9 @@ function observeCovers(root){
 function releaseCovers(root){
  if(menuImages)for(const img of root.querySelectorAll('img[data-cover]'))menuImages.unobserve(img)
 }
-const coverSource=src=>'decoding="async" '+(menuImages?'data-cover':'loading="lazy" src')+'="'+src+'"'
-const caseArt=c=>'<img class="case-art" '+coverSource(c.image)+' alt="">'
+// Start the first rows with the HTML, before the first intersection callback.
+const menuColumns=()=>innerWidth<800?2:innerWidth<1120?4:6
+const coverSource=(src,eager=false)=>'decoding="async" '+(eager?'src':menuImages?'data-cover':'loading="lazy" src')+'="'+src+'"'
 let currentCase=null, rolling=null, prize=null, reelStart
 // see.tg model floors, 2026-12-12: Bavaria, Bluebird, Valentine, Goldfinger
 const demoValues=[58000,509,2650,66]
@@ -1099,11 +1100,14 @@ function toggleCaseFavorite(key,button){
 }
 function caseCards(){
  const matches=caseFilters.find(([id])=>id===caseFilter)[2]
+ let firstRows=menuColumns()*2
  const cards=caseList.map((c,i)=>{
   if(!matches(c))return ''
+  const art='<img class="case-art" '+coverSource(c.image,firstRows>0)+' alt="">'
+  firstRows-=c.style==='free'?2:1
   const heart='<button class="heart case-star" data-act="caseStar:'+c.style+'" aria-label="Избранное · '+c.title+
    '" aria-pressed="'+savedCases.has(c.style)+'">'+icon('heart')+'</button>'
-  const card=btn('case:'+i,cardPattern+caseArt(c)+'<span class="case-name">'+c.title+'</span><span class="case-price">'+c.price+gramIcon+'</span>','case-card '+c.style)
+  const card=btn('case:'+i,cardPattern+art+'<span class="case-name">'+c.title+'</span><span class="case-price">'+c.price+gramIcon+'</span>','case-card '+c.style)
   return '<div class="case-entry'+(c.style==='free'?' wide':'')+'">'+card+heart+'</div>'
  }).join('')
  return cards||'<div class="empty-cases">'+icon('heart')+'<strong>В избранном пока пусто</strong>'+btn('caseFilter:all','Ко всем кейсам')+'</div>'
@@ -1311,7 +1315,7 @@ function showHeart(button,on){
  ],{id:'favorite',duration:300,easing:'ease-out'})
 }
 function homeTile(key,label,src,action=key,subtitle=''){
- const source=key==='promo'||key==='upgrade'?'src="'+src+'"':coverSource(src)
+ const source=coverSource(src,innerWidth>=800||!['pilot','blackjack'].includes(key))
  const art='<img class="home-art" alt="" draggable="false" '+source+'>'
  const caption='<b>'+label+'</b>'+(subtitle?'<small>'+subtitle+'</small>':'')
  return btn(action,art+'<span class="home-label">'+caption+'</span>',key+'-banner')
@@ -1335,9 +1339,9 @@ function home(){
    '</div>'+
   '</div>'
 }
-function inventoryTile(index){
+function inventoryTile(index,lazy){
  const i=account().kept[index].id
- const details='<div class="owned-details">'+art(i,true)+giftLabel(gifts[i])+'</div>'
+ const details='<div class="owned-details">'+art(i,lazy)+giftLabel(gifts[i])+'</div>'
  return '<div class="tile owned" data-copy="'+index+'">'+cardPattern+details+
   '<button aria-label="Избранное" aria-pressed="'+Boolean(account().kept[index].starred)+'" data-act="star:'+index+'" class="heart">'+icon('heart')+'</button>'+
   '<b>'+demoValues[i]+' GRAM</b>'+btn('resell:'+index,'Продать')+btn('use:'+index,'Апгрейд')+'</div>'
@@ -1377,13 +1381,14 @@ function inventoryOrder(){
 function inventory(){
  const {kept}=account()
  const ids=inventoryOrder()
+ const firstRows=menuColumns()*2
  const label=(favorite?'Избранные':'Цена')+(reverse?' ↓':' ↑')
  const title='<h1 class="section-title">ИНВЕНТАРЬ</h1>'
  return (ids.length?title:'')+'<div class="row inventory-head" role="group" aria-label="Инвентарь, подарков: '+ids.length+'">'+
   (ids.length?'':title)+
   (ids.length?btn('sellInventory','<span>Продать всё</span><span class="sale-price">'+gramIcon+inventoryTotal().toLocaleString('ru-RU')+' GRAM</span>','inventory-sale'):'')+
   '<button data-act="sort" aria-label="Сортировка: '+label+'" aria-haspopup="dialog">'+icon('sort')+'</button></div>'+
-  (ids.length?'<div class="grid">'+ids.map(inventoryTile).join('')+'</div>':'<div class="inventory-empty">'+(favorite&&kept.length?'Нажми на сердечко рядом с подарком, чтобы добавить его сюда.':toCases())+'</div>')+note()
+  (ids.length?'<div class="grid">'+ids.map((id,i)=>inventoryTile(id,i>=firstRows)).join('')+'</div>':'<div class="inventory-empty">'+(favorite&&kept.length?'Нажми на сердечко рядом с подарком, чтобы добавить его сюда.':toCases())+'</div>')+note()
 }
 const toCases=()=>btn('tab:1',icon('gift')+'Перейти к кейсам','browse-cases')
 function showSortedInventory(reorder=false){

@@ -1089,14 +1089,13 @@ function setupCategories(){
 }
 function pagedCategories(list){return list.firstElementChild.offsetWidth>list.clientWidth*.75}
 function moveCategoryLens(list,button,x){
- const width=button.offsetWidth,page=pagedCategories(list)?button.parentElement.offsetLeft:0
- const left=x===undefined||motionPref.off?button.offsetLeft:page+Math.max(4,Math.min(list.clientWidth-width-4,x-width/2))
+ const width=button.offsetWidth
+ const left=x===undefined?button.offsetLeft:list.scrollLeft+Math.max(4,Math.min(list.clientWidth-width-4,x-width/2))
  list.style.setProperty('--pos',left+'px')
  list.style.setProperty('--lens-width',width+'px')
 }
-// Drive the strip on the same timeline on WebKit and Chromium. Suspend snapping
-// while the strip is moving so the browser cannot jump straight to the next page.
-function slideCategories(list,end,animate=true){
+// Keep the lens under the finger while the labels move to the next page.
+function slideCategories(list,end,animate=true,onSlide){
  cancelAnimationFrame(list.slideFrame)
  const start=list.scrollLeft
  const distance=end-start
@@ -1110,6 +1109,7 @@ function slideCategories(list,end,animate=true){
   const t=motionPref.off||!animate||Math.abs(distance)<1?1:Math.min(1,elapsed/duration)
   const eased=t*t*(3-2*t)
   list.scrollLeft=start+distance*eased
+  onSlide?.()
   if(t===1){
    list.style.removeProperty('opacity')
    list.classList.remove('sliding')
@@ -1126,18 +1126,15 @@ function centerCategory(animate){
  moveCategoryLens(list,active)
  if(pagedCategories(list))slideCategories(list,active.parentElement.offsetLeft,animate)
 }
-// On touch, swipe from any label towards the other page, even after a hold.
-// Dragging the lens along the row still lets the user pick a filter.
+// Like the dock, dragging moves the glass first and commits a choice on release.
+// The two rows have unequal button widths, so hit-test their actual positions.
 function bindCategoryDrag(list){
  const buttons=[...list.querySelectorAll('button')]
  const selected=()=>list.querySelector('[aria-pressed=true]')
  let drag,edgeTimer,ignoreClick=false
  const observer=new ResizeObserver(()=>{
   if(!list.isConnected)return observer.disconnect()
-  if(!drag){
-   moveCategoryLens(list,selected())
-   if(pagedCategories(list))list.scrollLeft=selected().parentElement.offsetLeft
-  }
+  if(!drag)centerCategory(false)
  })
  buttons.forEach(el=>observer.observe(el))
  list.addEventListener('click',e=>{
@@ -1148,73 +1145,80 @@ function bindCategoryDrag(list){
   const item=e.target.closest('button')
   if(!item||!e.isPrimary||e.button!==0||drag)return
   ignoreClick=false
-  drag={id:e.pointerId,item,touch:e.pointerType==='touch',x:e.clientX,y:e.clientY,time:e.timeStamp,left:list.getBoundingClientRect().left,
-   start:list.scrollLeft,page:item.parentElement.offsetLeft}
+  const page=pagedCategories(list)?item.parentElement.offsetLeft:0
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:list.getBoundingClientRect().left,
+   page,origin:page,item,target:item,release:startPress(item)}
   item.setPointerCapture(e.pointerId)
  })
- function preview(clientX){
-  const local=clientX-drag.left
-  const whole=!pagedCategories(list)
-  const x=whole?local:local+drag.page
+ function preview(local){
   const row=drag.page?list.lastElementChild:list.firstElementChild
-  const choices=whole?buttons:[...row.children]
+  const choices=pagedCategories(list)?[...row.children]:buttons
+  const x=local+drag.page
   const button=choices.find(el=>x<el.offsetLeft+el.offsetWidth)||choices.at(-1)
-  if(button!==drag.preview){
-   drag.preview?.classList.remove('held')
-   drag.preview=button
-   button.classList.add('held')
+  if(button!==drag.target){
+   drag.release?.(true)
+   drag.target=button
+   drag.release=startPress(button)
   }
+  drag.local=local
   moveCategoryLens(list,button,local)
-  const atEdge=drag.page?local<12:local>list.clientWidth-12
-  if(whole||!atEdge){
+  const fraction=Math.max(0,Math.min(1,(x-button.offsetLeft)/button.offsetWidth))
+  list.style.setProperty('--light',18+fraction*64+'%')
+ }
+ function edge(){
+  const atEdge=drag.page?drag.local<12:drag.local>list.clientWidth-12
+  if(!pagedCategories(list)||!atEdge){
    clearTimeout(edgeTimer)
    edgeTimer=null
   }else if(!edgeTimer){
+   const held=drag
    edgeTimer=setTimeout(()=>{
-    if(!list.isConnected)return
+    edgeTimer=null
+    if(drag!==held||!list.isConnected)return
     drag.page=drag.page?0:list.lastElementChild.offsetLeft
-    slideCategories(list,drag.page)
-    preview(clientX)
+    preview(drag.local)
+    slideCategories(list,drag.page,true,()=>{
+     if(drag===held)moveCategoryLens(list,drag.target,drag.local)
+    })
    },260)
   }
  }
  list.addEventListener('pointermove',e=>{
   if(drag?.id!==e.pointerId)return
-  const dx=e.clientX-drag.x
-  if(!drag.mode){
-   if(Math.abs(dx)<=Math.max(6,Math.abs(e.clientY-drag.y)))return
-   const pageSwipe=drag.page?dx>0:dx<0
-   const canPan=drag.touch||(drag.item!==selected()&&e.timeStamp-drag.time<160)
-   drag.mode=pagedCategories(list)&&pageSwipe&&canPan?'panning':'picking'
-   if(drag.mode==='panning'){
-    cancelAnimationFrame(list.slideFrame)
-    list.style.removeProperty('opacity')
-    list.classList.remove('sliding')
-   }
-   list.classList.add(drag.mode)
+  if(!drag.moved){
+   if(Math.abs(e.clientX-drag.x)<=Math.max(6,Math.abs(e.clientY-drag.y)))return
+   drag.moved=true
+   list.classList.add('picking')
+   slideCategories(list,drag.page,false)
   }
-  if(drag.mode==='panning')list.scrollLeft=drag.start-dx
-  else preview(e.clientX)
+  preview(e.clientX-drag.left)
+  edge()
  })
+ list.addEventListener('touchmove',e=>{
+  if(drag?.moved&&e.cancelable)e.preventDefault()
+ },{passive:false})
  function end(e){
   if(drag?.id!==e.pointerId)return
-  const {mode,preview:target,x,page,touch}=drag
+  const accept=e.type==='pointerup'
+  if(accept&&drag.moved)preview(e.clientX-drag.left)
+  const {moved,target,item,page,origin,x,local,release}=drag
   drag=null
-  if(!mode)return
-  ignoreClick=true
   clearTimeout(edgeTimer)
   edgeTimer=null
-  target?.classList.remove('held')
-  const accept=e.type==='pointerup'
-  if(mode==='panning'){
-   const distance=page?e.clientX-x:x-e.clientX
-   const flip=accept&&distance>list.clientWidth*(touch ? .12 : .17)
-   slideCategories(list,flip?(page?0:list.lastElementChild.offsetLeft):page)
-  }else if(accept){
-   haptic()
-   selectCategory(target.dataset.act.split(':')[1])
-  }else centerCategory(true)
-  list.classList.remove(mode)
+  release?.(!accept)
+  if(!moved)return
+  ignoreClick=true
+  list.classList.remove('picking')
+  list.style.removeProperty('--light')
+  if(!accept)return centerCategory(true)
+  // Pulling the outermost label out of the strip can still turn the page.
+  const outward=page?local>list.clientWidth:local<0
+  if(pagedCategories(list)&&page===origin&&target===item&&outward&&Math.abs(e.clientX-x)>list.clientWidth*.12){
+   moveCategoryLens(list,selected())
+   return slideCategories(list,page?0:list.lastElementChild.offsetLeft)
+  }
+  haptic()
+  selectCategory(target.dataset.act.split(':')[1])
  }
  for(const event of ['pointerup','pointercancel','lostpointercapture'])list.addEventListener(event,end)
 }

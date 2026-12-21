@@ -99,7 +99,8 @@ const pilotGame=(()=>{
  }
  function state(){
   if(active())return 'flying'
-  if(!demoMode||account().balance<1)return 'fund'
+  if(!demoMode)return 'fund'
+  if(account().balance<1)return 'cases'
   if(!validBet(bet))return 'amount'
   if(bet>account().balance)return 'short'
   return 'bet'
@@ -218,12 +219,12 @@ const pilotGame=(()=>{
   ui.bet.setAttribute('aria-invalid',!validBet(bet)||status==='short')
   if(!ui.track.classList.contains('pressed'))ui.track.style.setProperty('--pos',speed*100+'%')
   Array.from(ui.track.children).forEach((el,i)=>el.setAttribute('aria-pressed',i===speed))
-  const labels={bet:'Взлететь',fund:'Пополнить баланс',amount:'Ставка от 1 до 2 000 GRAM',short:'Недостаточно GRAM',flying:stage}
+  const labels={bet:'Взлететь',fund:'Пополнить баланс',cases:'Перейти к кейсам',amount:'Ставка от 1 до 2 000 GRAM',short:'Недостаточно GRAM',flying:stage}
   ui.launch.dataset.state=status
-  ui.launch.disabled=guard||!['bet','fund'].includes(status)
+  ui.launch.disabled=guard||!['bet','fund','cases'].includes(status)
   ui.launch.textContent=labels[status]
   if(status==='bet')ui.launch.insertAdjacentHTML('beforeend','<span>'+fmt(bet)+' GRAM'+iconGram()+'</span>')
-  ui.note.textContent=demoMode?'Демо · Тестовые коэффициенты':''
+  ui.note.textContent=status==='cases'?'Демо · Продай подарок из кейса для ставки':demoMode?'Демо · Тестовые коэффициенты':''
  }
  function paint(now){
   const s=active(),end=demoMode&&result,source=s||end
@@ -270,6 +271,7 @@ const pilotGame=(()=>{
   if(v==='launch'){
    if(ui.launch.disabled)return
    if(state()==='fund')return openTopUp()
+   if(state()==='cases')return go(1)
    launch(now)
   }else{
    if(v==='max'&&demoMode&&limit()>=1)bet=limit()

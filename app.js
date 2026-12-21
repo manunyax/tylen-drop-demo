@@ -675,10 +675,16 @@ try{
   // Old favorites were model-wide. Preserve one mark per previously starred model.
   const legacy=new Set()
   try{for(const id of JSON.parse(localStorage.tylenStars||'[]'))legacy.add(id)}catch{}
-  demoAccount.kept=saved.kept.map(item=>
-   typeof item==='number'?{id:item,starred:legacy.delete(item)}:item
-  ).filter(item=>gifts[item.id]?.file||(item.upgraded&&gifts[item.id]?.poster))
-  demoAccount.balance=saved.balance
+  // Recover the wallet and valid entries independently of a missing or
+  // partially migrated inventory. Legacy saves used numeric gift IDs.
+  const balance=typeof saved.balance==='string'?Number(saved.balance.trim().replace(',','.')):saved.balance
+  if(Number.isFinite(balance)&&balance>=0&&Number.isFinite(balance*10000))demoAccount.balance=money(balance)
+  if(Array.isArray(saved.kept))for(const item of saved.kept){
+   const id=typeof item==='number'?item:item?.id
+   if(!Number.isInteger(id)||!(gifts[id]?.file||gifts[id]?.poster))continue
+   const starred=typeof item==='number'?legacy.delete(id):!!item.starred
+   demoAccount.kept.push({id,starred,...(gifts[id].poster?{upgraded:true}:{})})
+  }
   if(minesGame.validRound(saved.mines))demoAccount.mines=saved.mines
   if(rocketGame.validState(saved.flight))demoAccount.flight=saved.flight
   if(sealGame.validRound(saved.crossing))demoAccount.crossing=saved.crossing
@@ -697,6 +703,7 @@ function saveAccount(saveDemo=demoMode,shownBalance){
 // Blackjack reveals a payout only after the deal. The wallet follows the header.
 let displayedBalance=0
 function updateBalance(shownBalance=account().balance){
+ const changed=displayedBalance!==shownBalance
  displayedBalance=shownBalance
  const fund=$('#fund')
  const digits=formatBalance(shownBalance).replace(/\s/g,'')
@@ -710,6 +717,10 @@ function updateBalance(shownBalance=account().balance){
  fund.classList.toggle('long-balance',fund.lastChild.textContent.length>9)
  fund.setAttribute('aria-label',(demoMode?'Демобаланс ':'Баланс ')+amount+', пополнить')
  if(tab===walletPage)updateWalletBalance()
+ if(changed){
+  game?.balanceChanged?.()
+  if(tab===2&&byBalance&&!upgrading)refreshUpgradeBalance()
+ }
  blackjackGame.refresh()
  fishingGame.refresh()
 }

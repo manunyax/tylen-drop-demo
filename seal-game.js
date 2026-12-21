@@ -158,7 +158,7 @@ const sealGame=(()=>{
  }
  function state(){
   if(current())return 'jump'
-  if(account().balance<1)return 'fund'
+  if(account().balance<1)return demoMode?'cases':'fund'
   if(!demoMode)return demoAccount.crossing||demoAccount.balance>=1?'demo':'fund'
   if(!validBet(bet))return 'invalid'
   if(bet>demoAccount.balance)return 'short'
@@ -202,13 +202,13 @@ const sealGame=(()=>{
   ui.collect.disabled=busy||!steps
   ui.next.hidden=!r||busy
   if(r)ui.next.setAttribute('aria-label','Прыгнуть на льдинку '+times(xs[next])+'. Шанс на успех '+odds+'%')
-  const labels={start:'Начать игру',jump:'Прыгнуть',invalid:'Ставка от 1 до 2000 GRAM',short:'Недостаточно GRAM',fund:'Пополнить баланс',demo:'Включить демо'}
+  const labels={start:'Начать игру',jump:'Прыгнуть',invalid:'Ставка от 1 до 2000 GRAM',short:'Недостаточно GRAM',fund:'Пополнить баланс',cases:'Перейти к кейсам',demo:'Включить демо'}
   ui.main.textContent=labels[status]
   if(status==='start')ui.main.insertAdjacentHTML('beforeend','<span>'+fmt(bet)+' GRAM'+gem()+'</span>')
   $('.seal-controls .launch-note').textContent=result?
    (lost?'Льдинка не выдержала':steps===total?'Финиш! Выигрыш зачислен автоматически':'Выигрыш зачислен на демобаланс'):
    r?'Следующая льдина · '+fmt(payout(bet,level,next))+' GRAM':
-   status==='fund'?'':'Демо · Первый прыжок при старте'
+   status==='fund'?'':status==='cases'?'Демо · Продай подарок из кейса для ставки':'Демо · Первый прыжок при старте'
  }
  function jump(){
   let r=current()
@@ -282,6 +282,7 @@ const sealGame=(()=>{
    if(v!=='main'||ui.main.disabled)return
    const status=state()
    if(status==='fund')return openTopUp()
+   if(status==='cases')return go(1)
    if(status==='demo'){setMode(true);return render()}
    if(status==='start')jump()
    return

@@ -141,6 +141,7 @@ dialog{background:var(--sheen),#070f1c99;border:none}
 @media(max-width:799px){
  .wordmark{flex:1 1 0;max-width:85px}
  #fund{flex-shrink:1;min-width:0;white-space:normal;overflow-wrap:anywhere}
+ #fund.demo-balance.long-balance{padding-block:7px 1px;line-height:1.04}
  #fund svg{flex:none}
 }
 @media(max-width:359px){
@@ -149,9 +150,9 @@ dialog{background:var(--sheen),#070f1c99;border:none}
  #fund{font-size:12px;padding:0 9px;gap:4px}
 }
 /* Leave room for long amounts beside the fullscreen button in a narrow window. */
-@media(max-width:390px) and (pointer:fine){
+@media(max-width:390px){
  :where(#fullscreen:not([hidden])) ~ #fund:where(.long-balance){
-  font-size:12px;padding:2px 8px 0;gap:4px;line-height:1
+  font-size:12px;padding-inline:8px;gap:4px;line-height:1
  }
 }
 #fund:active svg{color:var(--ice);filter:drop-shadow(0 0 4px #e2f5ff60)}

@@ -45,7 +45,9 @@ const rocketGame=(()=>{
  }
  const current=()=>demoAccount.flight
  const open=t=>t?.out===null
- const pending=()=>open(current()?.ticket)
+ // Settle demo flights in the background even when the regular wallet is shown.
+ const running=()=>open(current()?.ticket)
+ const pending=()=>demoMode&&running()
  let scene,ui,stopLoop,wake,result=null
  let bet=5,target=200,automatic=false
  // A flight only exists once the player has pressed Launch.
@@ -68,7 +70,7 @@ const rocketGame=(()=>{
  }
  function settle(out,at){
   const s=current()
-  if(!pending())return
+  if(!running())return
   clearTimeout(wake)
   const t=s.ticket
   t.out=out
@@ -80,7 +82,7 @@ const rocketGame=(()=>{
   }
   result={...s,at}
   delete demoAccount.flight
-  if(ui&&!document.hidden)haptic(true)
+  if(ui&&demoMode&&!document.hidden)haptic(true)
   persist()
  }
  function advance(now){
@@ -91,7 +93,7 @@ const rocketGame=(()=>{
  // A backgrounded WebView can suspend animation frames for the whole round.
  function schedule(){
   clearTimeout(wake)
-  if(!pending())return
+  if(!running())return
   wake=setTimeout(()=>{advance(Date.now());schedule()},Math.max(1,endTime(current())-Date.now()+1))
  }
  function resume(){
@@ -99,11 +101,11 @@ const rocketGame=(()=>{
   if(!s)return
   const now=Date.now()
   // Retire old spectator sessions and return unlaunched, prepaid tickets once.
-  if('next' in s||'log' in s||!pending()){
+  if('next' in s||'log' in s||!running()){
    const refund=t=>{if(open(t)&&!t.practice)demoAccount.balance=money(demoAccount.balance+t.bet)}
    refund(s.next)
    if(s.start>now)refund(s.ticket)
-   if(!pending()||s.start>now)delete demoAccount.flight
+   if(!running()||s.start>now)delete demoAccount.flight
    else demoAccount.flight={start:s.start,stop:s.stop,ticket:s.ticket}
    persist()
   }
@@ -198,7 +200,7 @@ const rocketGame=(()=>{
    sky:$('.orbit-sky'),payout:$('.orbit-payout'),value:$('#flight-amount'),note:$('.launch-note span'),mode:$('.launch-mode'),status:$('.launch-status'),
    fields:[...root.querySelectorAll('.ice-stakes :is(input,button),.launch-auto :is(input,button)')]}
   advance(Date.now())
-  const ticket=current()?.ticket
+  const ticket=demoMode&&current()?.ticket
   if(ticket){
    bet=limit(ticket.bet);automatic=!!ticket.auto;target=ticket.auto||200
    ui.bet.value=bet;ui.target.value=times(target).slice(1)
@@ -225,14 +227,14 @@ const rocketGame=(()=>{
   bindToggle(ui.toggle)
   scene=createRocketScene(root.querySelector('canvas'))
   refresh()
-  stopLoop=startSceneLoop(draw,()=>pending()||result)
+  stopLoop=startSceneLoop(draw,()=>demoMode&&(running()||result))
  }
  function draw(stamp){
   const now=Date.now()
   advance(now)
   paint(now)
-  const s=current()||result
-  scene.draw(stamp,ui.root.dataset.phase,s?now-s.start:0,result?now-result.at:0,reduced.matches)
+  const s=demoMode&&(current()||result)
+  scene.draw(stamp,ui.root.dataset.phase,s?now-s.start:0,demoMode&&result?now-result.at:0,reduced.matches)
  }
  function refresh(){
   const now=Date.now()
@@ -241,7 +243,7 @@ const rocketGame=(()=>{
  }
  function actionState(){
   if(pending())return 'take'
-  if(account().balance<minBet)return 'fund'
+  if(account().balance<minBet)return demoMode?'cases':'fund'
   if(!demoMode)return demoAccount.balance>=minBet?'demo':'fund'
   if(!validBet(bet))return 'amount'
   if(bet>demoAccount.balance)return 'short'
@@ -249,23 +251,23 @@ const rocketGame=(()=>{
   return 'bet'
  }
  function paint(now){
-  const s=current(),t=s?.ticket||result?.ticket
+  const s=demoMode&&current(),end=demoMode&&result,t=s?.ticket||end?.ticket
   const state=actionState(),locked=state==='take'
-  const p=locked?'flying':result?'gone':'ready'
-  const x=s?Math.min(s.stop-1,nowX(s,now)):result?t.out||result.stop:100
-  const guard=!!result&&performance.now()<ui.retryAfter
-  const key=[s?.start,result?.at,p,state,bet,automatic,target,guard].join('/')
+  const p=locked?'flying':end?'gone':'ready'
+  const x=s?Math.min(s.stop-1,nowX(s,now)):end?t.out||end.stop:100
+  const guard=!!end&&performance.now()<ui.retryAfter
+  const key=[s?.start,end?.at,p,state,bet,automatic,target,guard,account().balance].join('/')
   if(ui.key!==key){
    ui.key=key
    ui.root.dataset.phase=p
    ui.button.dataset.state=state
-   ui.root.dataset.result=result?(t.out?'won':'lost'):''
-   ui.verdict.textContent=result?(t.out?'Победа!':'Поражение!'):''
+   ui.root.dataset.result=end?(t.out?'won':'lost'):''
+   ui.verdict.textContent=end?(t.out?'Победа!':'Поражение!'):''
    if(t)ui.sky.style.setProperty('--places',String(Math.floor(t.bet)).length+2)
    ui.lastX=null
    ui.payout.hidden=!locked
-   ui.receipt.hidden=!result
-   if(result){
+   ui.receipt.hidden=!end
+   if(end){
     ui.receipt.className='orbit-receipt '+(t.out?'won':'lost')
     ui.receipt.querySelector('span').textContent=t.out?'+'+fmt(amount(t.bet,t.out)):'−'+fmt(t.bet)
    }
@@ -282,11 +284,11 @@ const rocketGame=(()=>{
    const training=locked&&t.practice
    $('#launch-balance').textContent=training?'Тренировка':'Доступно '+formatBalance(account().balance)+' GRAM'
    ui.status.textContent=automatic?'Автовывод включён':'Автовывод выключен'
-   const labels={bet:'Запустить',take:'Забрать',fund:'Пополнить баланс',demo:'Включить демо',amount:'Ставка от 1 до 2000 GRAM',target:'Укажи от ×1,01 до ×99,99',short:'Недостаточно GRAM'}
+   const labels={bet:'Запустить',take:'Забрать',fund:'Пополнить баланс',cases:'Перейти к кейсам',demo:'Включить демо',amount:'Ставка от 1 до 2000 GRAM',target:'Укажи от ×1,01 до ×99,99',short:'Недостаточно GRAM'}
    ui.button.disabled=guard||['amount','target','short'].includes(state)
    ui.button.textContent=labels[state]
    if(state==='bet')ui.button.insertAdjacentHTML('beforeend','<span>'+fmt(bet)+' GRAM'+$('#fund svg').outerHTML+'</span>')
-   const mode=training?'Тренировка · Без списаний':state==='fund'?'':'Демо · Тестовые коэффициенты'
+   const mode=training?'Тренировка · Без списаний':state==='fund'?'':state==='cases'?'Демо · Продай подарок из кейса для ставки':'Демо · Тестовые коэффициенты'
    ui.mode.textContent=locked&&t.auto?mode:''
    ui.note.textContent=locked?(t.practice?'Тренировка · ':'')+(t.auto?'Автовывод при '+times(t.auto):'Забери до конца полёта'):mode
   }
@@ -303,6 +305,7 @@ const rocketGame=(()=>{
   const s=current(),state=actionState()
   if(pressed!==s||before!==state||ui.button.disabled)return refresh()
   if(state==='fund')return openTopUp()
+  if(state==='cases')return go(1)
   if(state==='demo'){setMode(true);return refresh()}
   ui.retryAfter=performance.now()+replayGuardMs
   if(state==='take')settle(Math.min(s.stop-1,nowX(s,now)),now)
@@ -337,5 +340,6 @@ const rocketGame=(()=>{
   }
   refresh()
  }
- return {view,mount,unmount,resume,action,pending,validState,history,validHistory}
+ function balanceChanged(){if(ui)paint(Date.now())}
+ return {view,mount,unmount,resume,action,pending,validState,history,validHistory,balanceChanged}
 })()

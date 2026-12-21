@@ -140,13 +140,13 @@ const minesGame=(()=>{
   const stake=$('#ice-bet')
   stake.classList.toggle('ice-long',stake.value.length>5)
   stake.setAttribute('aria-invalid',!r&&(!validBet(amount)||(demoMode&&demoAccount.balance>=minBet&&!enough())))
-  action.disabled=false
+  action.disabled=!!result?.guarded
   hint.classList.toggle('next-catch',!!r)
   hint.textContent='Демо · Тестовые коэффициенты'
   const value=n=>`<span>${fmt(n)} GRAM${diamond()}</span>`
   if(!r&&account().balance<minBet){
-   action.textContent='Пополнить баланс'
-   if(!demoMode)hint.textContent='Игра доступна в демо-режиме'
+   action.textContent=demoMode?'Перейти к кейсам':'Пополнить баланс'
+   hint.textContent=demoMode?'Демо · Продай подарок из кейса для ставки':'Игра доступна в демо-режиме'
   }else if(!demoMode){
    action.textContent='Включить демо'
    hint.textContent=demoAccount.mines?'Раунд сохранён в демо-режиме':'Игра доступна в демо-режиме'
@@ -191,7 +191,7 @@ const minesGame=(()=>{
   const value=lostAt===null?payout(r.bet,r.mines.length,r.hits.length):0
   // A saved game from the previous 1–24 picker can still be finished.
   if(!presets.includes(count))count=3
-  result={...r,lostAt,payout:value}
+  result={...r,lostAt,payout:value,guarded:true}
   if(!validBet(amount)){
    amount=Math.min(maxBet,Math.max(minBet,amount))
    $('#ice-bet').value=amount
@@ -205,10 +205,11 @@ const minesGame=(()=>{
   // Two quick taps on "Забрать" must not place another bet.
   const button=$('.ice-action')
   const shown=result
-  if(!button.disabled){
-   button.disabled=true
-   setTimeout(()=>{if(button.isConnected&&result===shown)button.disabled=false},440)
-  }
+  setTimeout(()=>{
+   if(!button.isConnected||result!==shown)return
+   shown.guarded=false
+   controls()
+  },440)
   // A new bet, a changed option or leaving this screen invalidates the reveal.
   setTimeout(()=>{
    if(!button.isConnected||result!==shown||round())return
@@ -238,7 +239,7 @@ const minesGame=(()=>{
   if(v==='rules')return rules()
   if(v==='action'){
    if(round())return finish(null)
-   if(account().balance<minBet)return openTopUp()
+   if(account().balance<minBet)return demoMode?go(1):openTopUp()
    if(!demoMode){
     setMode(true)
     return render()
@@ -254,5 +255,8 @@ const minesGame=(()=>{
    changeBet(Math.floor(available*100+.00001)/100)
   }
  }
- return {view,mount,action,choose,history,validRound,validHistory}
+ function balanceChanged(){
+  if($('#ice-available'))controls()
+ }
+ return {view,mount,action,choose,history,validRound,validHistory,balanceChanged}
 })()

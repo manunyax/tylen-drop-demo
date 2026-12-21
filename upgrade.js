@@ -43,9 +43,14 @@ function setUpgradeSource(item){
  mult=mult||2
  selected[1]=nearestTarget()
 }
+// The wallet has four decimal places, but the input and slider step in cents.
+// The suggested stake and the value submitted must match the slider exactly.
+function availableStake(){
+ return Math.floor(Math.round(account().balance*10000)/100)/100
+}
 function defaultStake(){
  const price=demoValues[selected[1]]
- const amount=Math.min(price/2,account().balance)
+ const amount=Math.min(price/2,availableStake())
  upgradeAmount=withinOdds(amount,selected[1])?amount:0
 }
 function formatChance(chance){return (100*chance).toFixed(2)+'%'}
@@ -63,17 +68,27 @@ function upgradeDial(){
   '<div class="upgrade-pointer"></div><strong role="status">'+oddsLabel(chance)+'</strong></div></div>'
 }
 function upgradeLimit(){
- return Math.min(account().balance,Math.max(maxModelPrice,demoValues[collectionIds.at(-1)])*.75)
+ return Math.min(availableStake(),Math.max(maxModelPrice,demoValues[collectionIds.at(-1)])*.75)
 }
 function amountControl(){
  const target=selected[1]!=null?demoValues[selected[1]]:0
- const max=target?Math.min(account().balance,target*.75):upgradeLimit()
+ const max=target?Math.min(availableStake(),target*.75):upgradeLimit()
  const min=target?money(target*.05):0
  const empty=max<min||!max
  const fill=max>min?100*(upgradeAmount-min)/(max-min):0
  return '<div class="up-amount"><div><span>Сумма</span><output for="stake-range">'+upgradeAmount+' GRAM</output></div>'+
   '<input type="range" id="stake-range" aria-label="Сумма в GRAM" min="'+(empty?0:money(min))+'" max="'+money(max)+'" step="0.01" value="'+upgradeAmount+'" style="--fill:'+fill+'%"'+(empty?' disabled':'')+'>'+
   '<div><span>'+(empty?'Недостаточно GRAM':money(min))+'</span><span>'+formatBalance(money(max))+' GRAM</span></div></div>'
+}
+function refreshUpgradeBalance(){
+ const range=main.querySelector('.up-amount')
+ if(!range)return
+ const available=formatBalance(account().balance)+' GRAM'
+ main.querySelector('.upgrade-picks .pick small').textContent='Баланс · '+available
+ range.outerHTML=amountControl()
+ main.querySelector('.up-hint').innerHTML=upgradeHint()
+ const label=dialog.querySelector('.upgrade-money label')
+ if(label)label.firstChild.textContent='Доступно · '+available
 }
 function slideStake(input){
  upgradeAmount=Number(input.value)
@@ -355,6 +370,7 @@ function showStakeForm(){
  const form=dialog.querySelector('form'),input=form.querySelector('input')
  form.onsubmit=e=>{
   e.preventDefault()
+  const available=availableStake()
   const raw=input.value.trim().replace(',','.')
   const amount=Number(raw)
   if(!/^\d+(\.\d{1,2})?$/.test(raw)||amount<=0||amount>available||amount>upgradeLimit()){

@@ -1,9 +1,9 @@
 const $=q=>document.querySelector(q), main=$('main'), dialog=$('dialog')
 const tabs=['Игры','Кейсы','Апгрейд','Инвентарь']
-const supportUsername='' // Telegram username without @. Leave empty until configured.
 const channelUrl='https://t.me/TylenDrop'
 // Shared two-tone glass fills. Keep paths in a 28×28 grid.
 const icons = {
+  support:'<path class="wire" d="M4 15v-2a10 10 0 0 1 20 0v5c0 4-3 6-7 6M4 13h3a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3v-3a2 2 0 0 1 1-2Zm20 0h-3a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2"/><rect x="11" y="22" width="6" height="4" rx="2" fill="currentColor"/>',
   settings:'<path d="M4.5 7h19M4.5 14h19M4.5 21h19" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>',
   telegram:'<path fill="currentColor" d="M2.6 12.7 23.8 4c1.8-.7 2.7.2 2.3 2.1l-3.6 17c-.3 1.7-1.6 2-3 1l-7.8-5.8c-1.1-.8-.8-1.7.1-2.5l8.4-7c.5-.5.1-.9-.5-.5L9 15.1c-1 .6-1.5.7-2.7.3l-3.7-1.1q-2.1-.7 0-1.6Z"/>',
   history:'<path class="wire" d="M4 13a10 10 0 1 1 2.6 8M3 7l.5 6 6-1M14 8v6l4 2.5"/>',
@@ -1476,7 +1476,7 @@ function profile(){
   '<div><dt>Бонус с пополнений</dt><dd>5%</dd></div></dl>'+
   btn('invite','Пригласить друзей','primary')+'</section>'+
   '<section class="panel support-card">'+cardPattern+'<img src="support-seal.webp" alt=""><h2>Поддержка</h2>'+
-   '<button data-act="support" class="primary"'+(supportUsername?'':' disabled title="Чат пока не подключён"')+'>Задать вопрос</button>' +'</section>'+
+   '<button data-act="support" class="primary" aria-haspopup="dialog">Задать вопрос</button></section>'+
   '<footer class="policies">'+btn('terms','Соглашение')+'<span aria-hidden="true">·</span>'+btn('privacy','Конфиденциальность')+'</footer>'
 }
 function showSettings(){
@@ -1484,7 +1484,69 @@ function showSettings(){
   '<button data-act="demo" class="demo-toggle'+(demoMode?' on':'')+'" role="switch" aria-describedby="demo-help" aria-checked="'+demoMode+'">'+
   icon('games')+'<span>Демо</span><span class="switch" aria-hidden="true"></span></button>'+
   '<p id="demo-help" class="settings-help">Кейсы без пополнения. Баланс и подарки в демо хранятся отдельно.</p></div>'+
-  '<div class="effects">'+motionPref.render()+(mobileHaptics()?vibration.render():'')+'</div></section>')
+  '<div class="effects">'+motionPref.render()+(mobileHaptics()?vibration.render():'')+
+  btn('support',icon('support')+'Задать вопрос','with-arrow')+'</div></section>')
+}
+// Frontend preview only. Keep drafts in memory for the current page.
+let supportDraft=null
+function showSupport(){
+ const fromSettings=dialog.open&&!!dialog.querySelector('.settings-list')
+ const user=tg?.initDataUnsafe?.user
+ const draft=supportDraft??={name:user?.username?'@'+user.username:'',question:''}
+ const preview='<small class="support-preview">Предпросмотр · Без отправки</small>'
+ popup('Задать вопрос',`<form class="support-form" novalidate>
+  <label for="support-name">Имя в Telegram</label>
+  <input id="support-name" placeholder="@username" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required enterkeyhint="next" aria-describedby="support-error">
+  <small id="support-error" role="status"></small>
+  <label for="support-question">Твой вопрос <span class="support-count" aria-hidden="true"></span></label>
+  <textarea id="support-question" rows="4" required maxlength="1000" placeholder="Чем мы можем помочь?"></textarea>
+  <button type="submit" disabled>${icon('telegram')}Отправить</button>
+  ${preview}
+ </form>`)
+ const form=dialog.querySelector('.support-form')
+ const name=form.querySelector('input'),question=form.querySelector('textarea')
+ const error=form.querySelector('#support-error'),submit=form.querySelector('button')
+ const count=form.querySelector('.support-count')
+ name.value=draft.name
+ question.value=draft.question
+ function update(){
+  draft.name=name.value
+  draft.question=question.value
+  const nick=name.value.trim().replace(/^@/,'')
+  const valid=/^[a-zA-Z0-9_]{1,32}$/.test(nick)&&/[a-zA-Z0-9]/.test(nick)
+  const warn=!!name.value.trim()&&!valid&&document.activeElement!==name
+  name.setAttribute('aria-invalid',warn)
+  error.textContent=!warn?'':nick.length>32?'Ник слишком длинный. Максимум 32 символа.':'Проверь ник в Telegram. Например, @arctic_seal'
+  count.textContent=question.value.length+' / '+question.maxLength
+  submit.disabled=!valid||!question.value.trim()
+ }
+ name.onfocus=update
+ name.onblur=()=>{
+  name.value=name.value.trim()
+  if(name.value&&!name.value.startsWith('@'))name.value='@'+name.value
+  update()
+ }
+ name.onkeydown=e=>{
+  if(e.key==='Enter'&&!e.isComposing){e.preventDefault();question.focus()}
+ }
+ form.oninput=update
+ form.onsubmit=e=>{
+  e.preventDefault()
+  update()
+  if(submit.disabled)return
+  supportDraft=null
+  popup('Вопрос отправлен',`<section class="support-receipt">
+   <p>Администратор скоро напишет тебе в Telegram.</p>
+   <strong></strong>
+   <button type="button">Готово</button>${preview}
+  </section>`)
+  dialog.querySelector('.support-receipt strong').textContent='@'+name.value.trim().replace(/^@/,'')
+  const done=dialog.querySelector('.support-receipt button')
+  done.onclick=()=>fromSettings?showSettings():dismissModal(dialog)
+  done.focus({preventScroll:true})
+ }
+ update()
+ if(fromSettings)$('#close').focus({preventScroll:true})
 }
 function showPolicy(id){
  const doc=$('#'+id)
@@ -1539,7 +1601,7 @@ document.addEventListener('click',e=>{
  case 'fishing':return go(0,fishingGame)
  case 'cast':return fishingGame.action(v)
  case 'settings':return showSettings()
- case 'support':return supportUsername&&openChannel('https://t.me/'+supportUsername)
+ case 'support':return showSupport()
  case 'terms':case 'privacy':return showPolicy(a)
  case 'demo':return setMode(!demoMode)
  case 'channel':return openChannel()

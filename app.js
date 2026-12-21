@@ -702,7 +702,7 @@ function walletView(){
     ${arrow}
    </div>
    <button type="button" class="wallet-promo" data-act="fund:promo" aria-haspopup="dialog">
-    <img src="ice-ticket.webp" alt="">
+    <img src="blue-ticket.webp" alt="">
     <strong>Ввести промокод</strong>
     ${arrow}
    </button>

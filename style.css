@@ -991,8 +991,9 @@ main .wallet-panorama button{
  width:clamp(38px,12.5cqi,62px);height:clamp(36px,12cqi,56px);object-fit:contain;
  filter:drop-shadow(0 3px 7px #007bff4a)
 }
-/* Match the visible edges despite different transparent margins and ticket tilt. */
+/* Account for the transparent margins around each icon. */
 .wallet-link img{transform:scale(1.18,1.08)}
+.wallet-promo img{transform:scale(1.14)}
 .wallet-tools strong{display:block;color:#f1f8ff;font-size:clamp(14px,4.3cqi,19px);font-weight:760}
 .wallet-link span{display:block;margin-top:3px;color:#b2c8e1;font:530 clamp(11px,3.5cqi,15px)/1.2 Inter,sans-serif}
 .wallet-tools svg{margin-left:auto;width:20px;height:20px;opacity:.79}
@@ -1004,10 +1005,6 @@ main .topup .wallet-promo::after{content:none}
 .wallet-promo::before{
  content:"";position:absolute;inset:0 5% auto;height:1px;
  background:linear-gradient(90deg,#c1dbff12,#c1dbff4a 30%,#c1dbff30)
-}
-.wallet-promo img{
- transform:scale(1.1,1.265) rotate(-6deg);
- filter:hue-rotate(32deg) drop-shadow(0 2px 6px #835fff57)
 }
 .wallet-glass,.wallet-panorama button,.wallet-promo svg{
  transition:transform .24s cubic-bezier(.2,.8,.25,1),filter .2s ease
@@ -1442,8 +1439,8 @@ body>dialog:has(.promo-draft) h2{
  url(angler-lake.webp) center 14%/cover
 }
 body>dialog:has(.promo-draft) h2::before{
- content:"";width:clamp(102px,17dvh,138px);aspect-ratio:1.94;
- background:url(ice-ticket.webp) center/contain no-repeat;
+ content:"";width:clamp(90px,15dvh,120px);aspect-ratio:1.5;
+ background:url(blue-ticket.webp) center/contain no-repeat;
  filter:drop-shadow(0 6px 6px #01143699) drop-shadow(0 0 12px #63dfff66)
 }
 .promo-draft{padding:0 clamp(16px,5vw,22px) 19px;background:linear-gradient(#0b2145,transparent 58%)}

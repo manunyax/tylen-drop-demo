@@ -1475,7 +1475,7 @@ function profile(){
   '<dl><div><dt>Рефералы</dt><dd>'+referralCount()+'</dd></div><div><dt>Заработано</dt><dd>0 GRAM</dd></div>'+
   '<div><dt>Бонус с пополнений</dt><dd>5%</dd></div></dl>'+
   btn('invite','Пригласить друзей','primary')+'</section>'+
-  '<section class="panel support-card">'+cardPattern+'<img src="support-seal.webp" alt=""><h2>Поддержка</h2>'+
+  '<section class="panel support-card">'+cardPattern+'<img src="support-seal.webp" alt=""><h2>Под<span>д</span>ержка</h2>'+
    '<button data-act="support" class="primary" aria-haspopup="dialog">Задать вопрос</button></section>'+
   '<footer class="policies">'+btn('terms','Соглашение')+'<span aria-hidden="true">·</span>'+btn('privacy','Конфиденциальность')+'</footer>'
 }

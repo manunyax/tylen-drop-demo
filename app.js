@@ -590,8 +590,6 @@ function saveAccount(saveDemo=demoMode,shownBalance){
 // Blackjack reveals a payout only after the deal. The wallet follows the header.
 let displayedBalance=0
 function updateBalance(shownBalance=account().balance){
- // Never let a browser-only preview spend, overwrite or unlock the server bonus.
- if(!demoMode)shownBalance=money(regularAccount.balance+promoWallet.balance)
  displayedBalance=shownBalance
  const fund=$('#fund')
  const amount=shownBalance+' GRAM'
@@ -608,6 +606,22 @@ function updateBalance(shownBalance=account().balance){
  fishingGame.refresh()
 }
 const openingPrice=()=>money(caseList[currentCase].price*quantity)
+// The home tile and the balance page share a draft for this session only.
+let promoDraft=''
+function showPromoDraft(){
+ popup('Промокод','<form class="promo-draft">'+
+  '<input type="text" aria-label="Промокод" placeholder="Введите код" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">'+
+  '<button class="wallet-glass" type="button" disabled>Получить</button></form>')
+ const form=dialog.querySelector('.promo-draft')
+ const input=form.querySelector('input')
+ input.value=promoDraft
+ input.oninput=()=>{promoDraft=input.value}
+ form.onsubmit=e=>{
+  e.preventDefault()
+  input.blur()
+ }
+ input.focus()
+}
 // A round can settle while the wallet is open. Keep the two balances separate.
 function updateWalletBalance(){
  const amount=main.querySelector('.wallet-amount')
@@ -619,7 +633,6 @@ function updateWalletBalance(){
  amount.style.setProperty('--digits',text.length)
  amount.title=full+' GRAM'
  main.querySelector('.wallet-label').textContent=demoMode?'Демобаланс':'Баланс Тюлень Drop'
- promoWallet.paint()
 }
 // This page has no dock button or public entry route. Preserve the Telegram URL.
 function openTopUp(){
@@ -637,7 +650,6 @@ function openTopUp(){
   walletOrigin.pushed=true
  }catch{} // Embedded clients can disallow changes to browser history.
  go(walletPage)
- promoWallet.sync()
  main.querySelector('.wallet-back').focus({preventScroll:true})
 }
 function returnFromWallet(){
@@ -665,7 +677,7 @@ document.addEventListener('keydown',e=>{
 function walletView(){
  const {cost}=walletOrigin
  const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path class="wire" d="m9 5 7 7-7 7"/></svg>'
- // Payment controls remain disabled. Promo credit is handled separately.
+ // Payment controls are previews. Only navigation and the promo draft are live.
  return `<section class="topup" aria-labelledby="wallet-title">
   <div class="wallet-card">
    <div class="wallet-panorama">
@@ -676,7 +688,6 @@ function walletView(){
    <div class="wallet-total">
     <h1 id="wallet-title" class="wallet-label"></h1>
     <div class="wallet-amount" aria-live="polite" aria-atomic="true"><b></b> <span>GRAM${$('#fund svg').outerHTML}</span></div>
-    <p class="wallet-bonus" role="status" hidden></p>
     ${cost>0&&!demoMode?'<p class="topup-cost">Стоимость открытия <b>'+cost.toLocaleString('ru-RU')+' GRAM</b></p>':''}
    </div>
    <div class="wallet-actions">
@@ -1596,7 +1607,7 @@ document.addEventListener('click',e=>{
  case 'launchBot':return openChannel('https://t.me/gudvweyurwetest_bot')
  case 'copyInvite':return copyInvite(b)
  case 'shareInvite':return openChannel('https://t.me/share/url?url='+encodeURIComponent(dialog.querySelector('.invite-panel input').value)+'&text='+encodeURIComponent('Загляни в ТЮЛЕНЬ DROP!'))
- case 'fund':return v==='promo'?promoWallet.show():openTopUp()
+ case 'fund':return v==='promo'?showPromoDraft():openTopUp()
  }
  render()
 })
@@ -1660,9 +1671,7 @@ function connect(){
  }
  syncDaily()
  render()
- promoWallet.sync()
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)promoWallet.sync()})
 demoMode=loadMode()
 rocketGame.resume()
 sealGame.resume()

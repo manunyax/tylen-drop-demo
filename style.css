@@ -947,7 +947,6 @@ main .wallet-panorama button{
  font-size:clamp(14px,4.25cqi,21px);font-weight:750;letter-spacing:.045em
 }
 .wallet-amount svg{width:1.08em;height:1.08em}
-.wallet-bonus{margin:8px 12px 0;color:#c5e7ff;font-size:clamp(12px,3.35cqi,15px)}
 .topup-cost{margin:5px 0 0;color:#b8d5ef;font-size:clamp(12px,3.5cqi,16px)}
 .topup-cost b{color:var(--ice);margin-left:.3em}
 .wallet-actions{
@@ -1453,21 +1452,7 @@ body>dialog:has(.promo-draft) h2::before{
 }
 .promo-draft input::placeholder{color:#b4cbe0;font-size:16px;font-weight:500;letter-spacing:0}
 .promo-draft input:focus{background:#03102bcc}
-.promo-draft .wallet-glass{width:100%;min-height:48px;margin-top:14px;font-size:16px}
-.promo-draft .wallet-glass:enabled{
- color:white;background:var(--sheen),linear-gradient(145deg,#67c4f951,#3377ee5c);
- box-shadow:var(--rim),inset 0 0 0 1px #e8faff85,inset 0 0 14px #eefaff36,0 0 12px #c5ebff35
-}
-.promo-rules{margin-top:13px;font-size:13px;line-height:1.4;color:#c6def2;text-wrap:pretty}
-.promo-rules strong,.promo-rules span{display:block}
-.promo-rules strong{margin-bottom:5px;font-size:15px;color:var(--ice)}
-.promo-rules span{margin-top:6px;color:#acc3d9}
-.promo-result:not(:empty){margin-top:12px;font-weight:650;font-size:14px;color:var(--loss-ink)}
-.promo-draft.complete .promo-rules{margin-top:0}
-.promo-draft.complete{display:flex;flex-direction:column}
-.promo-draft.complete .promo-rules strong{display:none}
-.promo-draft.complete .promo-result{order:-1;color:var(--ice);font-size:16px;margin:0 0 10px}
-.promo-draft.complete .promo-result.success{color:var(--win-ink)}
+.promo-draft .wallet-glass{width:100%;min-height:48px;margin-top:12px;font-size:16px}
 @media(max-height:460px){
  body>dialog:has(.promo-draft) h2{padding:15px 0;gap:0}
  body>dialog:has(.promo-draft) h2::before{display:none}

@@ -303,6 +303,7 @@ function go(i,nextGame=null){
  rolling?.cancel()
  rolling=null
  prize=null
+ caseAward=null
  currentCase=null
  tab=i
  render(true)
@@ -422,7 +423,7 @@ function releaseCovers(root){
 // Start the first rows with the HTML, before the first intersection callback.
 const menuColumns=()=>innerWidth<800?2:innerWidth<1120?4:6
 const coverSource=(src,eager=false)=>'decoding="async" '+(eager?'src':menuImages?'data-cover':'loading="lazy" src')+'="'+src+'"'
-let currentCase=null, rolling=null, prize=null, reelStart
+let currentCase=null, rolling=null, prize=null, reelStart, caseAward=null
 // see.tg model floors, 2026-12-12: Bavaria, Bluebird, Valentine, Goldfinger
 const demoValues=[58000,509,2650,66]
 const gifts=['Bavaria','Bluebird','Valentine','Goldfinger'].map((model,i)=>({group:names[i],model,poster:'up-'+model.toLowerCase()+'.webp'}))
@@ -596,7 +597,7 @@ function needsTopUp(total=0){
  const {balance,funded}=regularAccount
  return !funded||balance<total
 }
-// One completed free opening per rolling 24 hours, shared across modes.
+// One accepted free opening per rolling 24 hours, shared across modes.
 // The server must enforce this when rewards are no longer local previews.
 const dailyPeriod=24*60*60*1000
 const isDaily=()=>caseList[currentCase]?.style==='free'
@@ -703,6 +704,9 @@ function saveAccount(saveDemo=demoMode,shownBalance){
 // Blackjack reveals a payout only after the deal. The wallet follows the header.
 let displayedBalance=0
 function updateBalance(shownBalance=account().balance){
+ // Don't reveal a cash drop in the header before the reels land. Background
+ // game payouts may refresh the balance while the case is still spinning.
+ if(rolling?.wallet===account())shownBalance=money(shownBalance-rolling.delta)
  const changed=displayedBalance!==shownBalance
  displayedBalance=shownBalance
  const fund=$('#fund')
@@ -965,6 +969,7 @@ function spin(){
    })
   }
  })
+ commitOpening(batch,winners)
  if(!motionPref.off)rewardMotion=giftMotion(winners.map(id=>gifts[id].file))
 }
 function rewardActions(id,index){
@@ -1002,30 +1007,39 @@ function selectReward(index){
   '</h2><div class="row">'+rewardActions(id,index)+'</div>'+batchActions()
  if(!motionPref.off&&stage.classList.contains('settled'))rewardMotion?.play(index,preview.firstElementChild)
 }
-function revealRewards(ids){
- // Only settle a completed roll. This prototype has no payment provider.
- // Replace local settlement and random selection with one server operation before accepting payments.
+// Grant the selected drops in the same event as the accepted opening.
+// Navigation can cancel the reel animation, never the inventory change.
+// This local prototype must use one server transaction before real payments.
+function commitOpening(batch,ids){
+ const wallet=account(),before=wallet.balance
  if(isDaily()){
-  readDaily()
-  if(ids.length!==1||dailyUntil>Date.now()){
-   rolling=null
-   clearGiftMotion()
-   return spinReady()
-  }
   dailyUntil=Date.now()+dailyPeriod
   saveDaily()
  }else if(!demoMode){
-  if(needsTopUp(openingPrice())){
-   rolling=null
-   clearGiftMotion()
-   return spinReady()
-  }
-  regularAccount.funded=true
-  regularAccount.balance=money(regularAccount.balance-openingPrice())
-  updateBalance()
+  wallet.balance=money(wallet.balance-openingPrice())
  }
- haptic(true)
+ // Retain exact object references, including when several slots have the
+ // same model or the user already owns a starred copy of that model.
+ const copies=ids.map(id=>{
+  if(id===emptyId)return null
+  if(isCash(id)){
+   wallet.balance=money(wallet.balance+demoValues[id])
+   return null
+  }
+  const copy={id,starred:false}
+  wallet.kept.unshift(copy)
+  return copy
+ })
+ caseAward={wallet,copies}
+ batch.wallet=wallet
+ batch.delta=money(wallet.balance-before)
+ saveAccount()
  recordOpening(ids)
+}
+function revealRewards(ids){
+ rolling=null
+ updateBalance()
+ haptic(true)
  const many=ids.length>1
  const stage=document.createElement('dialog')
  stage.className='reward-stage'+(many?' batch':'')
@@ -1071,26 +1085,32 @@ function revealRewards(ids){
 }
 function resolvePrize(keep,index,all=false){
  const stage=$('.reward-stage')
- if(prize===null||rolling||!stage||stage.classList.contains('closing'))return
+ if(!caseAward||prize===null||rolling||!stage||stage.classList.contains('closing'))return
  const multiple=Array.isArray(prize)
  if(all&&!multiple)return
- const pending=multiple?(all?prize.slice():[prize[index]]):[prize]
- if(!pending.some(id=>id!=null))return
- for(const id of pending){
-  if(id==null||id===emptyId)continue
-  if(keep&&!isCash(id)){
-   account().kept.unshift({id,starred:false})
-  }else{
-   account().balance=money(account().balance+demoValues[id])
-  }
+ if(multiple&&!all&&prize[index]==null)return
+ const {wallet,copies}=caseAward
+ const slots=all?copies.keys():[multiple?index:0]
+ let sold=false
+ for(const slot of slots){
+  const copy=copies[slot]
+  copies[slot]=null
+  if(keep||!copy)continue
+  const position=wallet.kept.indexOf(copy)
+  if(position<0)continue
+  wallet.kept.splice(position,1)
+  wallet.balance=money(wallet.balance+demoValues[copy.id])
+  sold=true
  }
- saveAccount()
+ if(sold)saveAccount(wallet===demoAccount)
  if(multiple&&!all){
   prize[index]=null
   const next=prize.findIndex(v=>v!==null&&v!==emptyId)
   if(next>=0)return selectReward(next)
  }
+ caseAward=null
  dismissModal(stage,()=>{
+  if(!stage.isConnected)return
   clearGiftMotion()
   stage.remove()
   snowPlayback?.()

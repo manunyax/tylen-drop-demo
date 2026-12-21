@@ -42,8 +42,11 @@ p,small,.muted{color:#a7afc1;line-height:1.55}.center{text-align:center}.row>*{f
 .tile>button:first-child{width:100%;background:none;font-size:14px;padding:4px 4px 14px}
 .art{display:block;width:90%;max-width:210px;aspect-ratio:1.08;margin:auto;background:url(items.webp) var(--x) var(--y)/259.94% auto;mask-image:radial-gradient(ellipse closest-side,#000 76%,transparent 103%)}
 .filters{margin:12px 0}.filters button{border-radius:24px}
-.dial{--dial-width:min(90%,340px);--dial-offset:8%;--ring-center:38.65%}
-.dial{width:var(--dial-width);aspect-ratio:656/407;margin:12px auto;position:relative;left:var(--dial-offset);container-type:inline-size}
+/* Center the ring above its controls, allowing for the seal on the right. */
+.dial{
+ --ring-center:38.65%;width:min(90%,340px);aspect-ratio:656/407;margin:12px auto;
+ position:relative;translate:calc(50% - var(--ring-center)) 0;container-type:inline-size
+}
 .pick .art{width:65px}.note{font-size:12px;text-align:center;margin:15px 0;color:#8f99ab}
 html.no-motion,html.no-motion :not([data-game-motion], [data-game-motion] *),
 html.no-motion *::before,html.no-motion *::after,html.no-motion dialog::backdrop{
@@ -1351,12 +1354,9 @@ dialog:has(.up-empty-actions) p{
 main .up-head button[data-act="fast"]{position:absolute;left:0;width:44px}
 .up-head+.dial{margin-top:0}
 @media(max-width:799px){
- /* Center the ring inside the asymmetric artwork. Clip only the outer canvas margin. */
- body:not(:has(#fullscreen[aria-pressed="true"])) main:has(>.up-head){
+ /* Clip the transparent right edge of the artwork on narrow screens. */
+ main:has(>.up-head){
   margin-inline:-14px;padding-inline:14px;overflow-x:clip
- }
- body:not(:has(#fullscreen[aria-pressed="true"])) .dial{
-  --dial-offset:0px;translate:calc(50% - var(--ring-center)) 0
  }
 }
 main .up-amount{
@@ -1643,7 +1643,7 @@ body>dialog:has(.promo-draft) h2::before{
  }
  main:has(>.up-head)>:not(.up-columns,.up-head){grid-column:1;min-width:0}
  .up-head{grid-column:1/-1;margin:0 0 12px}
- .dial{--dial-width:min(91%,460px);--dial-offset:9%}
+ .dial{width:min(91%,460px)}
  .up-columns{grid-column:2;grid-row:2/span 8;margin-top:0;gap:var(--desk-gap);align-self:start}
  .up-column{padding:14px;--list-height:clamp(385px,58vh,680px)}
  .up-column h2{font-size:16px;margin-bottom:14px}

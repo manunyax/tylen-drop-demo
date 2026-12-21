@@ -41,6 +41,7 @@ $('#close').innerHTML=icon('close')
 $('#channel').innerHTML=icon('telegram')
 const names=['Plush Pepe','Durov’s Cap','Heart Locket','Diamond Ring']
 const startTab=0,walletPage=5,appTitle=document.title
+const launchParams=new URLSearchParams(location.search)
 let walletOrigin=null
 let game=null,tab=startTab,tg,selected=[null,null],favorite=false,reverse=false,fast=false,byBalance=false,mult=0
 const btn=(a,t,c='')=>'<button data-act="'+a+'" class="'+c+'">'+t+'</button>'
@@ -1724,7 +1725,7 @@ function showHistory(){
   '<div id="history-1" inert>'+withdrawals+'</div></div>')
 }
 const referralCount=()=>{
- const count=new URLSearchParams(location.search).get('refs')
+ const count=launchParams.get('refs')
  return /^\d{1,9}$/.test(count)?Number(count):'—'
 }
 function showInvite(){
@@ -2059,6 +2060,7 @@ function setupFullscreen(){
 function connect(){
  tg=window.Telegram?.WebApp
  setupFullscreen()
+ if(launchParams.get('open')==='support'&&!dialog.open)showSupport()
  if(!tg)return
  if(tg.initDataUnsafe?.user?.id){
   savedCases=readCaseFavorites()
@@ -2093,7 +2095,7 @@ readDaily()
 syncMotion()
 render()
 checkPaintBudget()
-const requestedPolicy=new URLSearchParams(location.search).get('document')
+const requestedPolicy=launchParams.get('document')
 if(requestedPolicy==='privacy'||requestedPolicy==='terms')showPolicy(requestedPolicy)
 if(document.readyState==='complete')connect();else window.addEventListener('load',connect,{once:true})
 // The dock, case count and mine count preview a drag and commit on release.

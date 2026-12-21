@@ -1493,7 +1493,6 @@ function showSupport(){
  const fromSettings=dialog.open&&!!dialog.querySelector('.settings-list')
  const user=tg?.initDataUnsafe?.user
  const draft=supportDraft??={name:user?.username?'@'+user.username:'',question:''}
- const preview='<small class="support-preview">Предпросмотр · Без отправки</small>'
  popup('Задать вопрос',`<form class="support-form" novalidate>
   <label for="support-name">Имя в Telegram</label>
   <input id="support-name" placeholder="@username" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required enterkeyhint="next" aria-describedby="support-error">
@@ -1501,7 +1500,6 @@ function showSupport(){
   <label for="support-question">Твой вопрос <span class="support-count" aria-hidden="true"></span></label>
   <textarea id="support-question" rows="4" required maxlength="1000" placeholder="Чем мы можем помочь?"></textarea>
   <button type="submit" disabled>${icon('telegram')}Отправить</button>
-  ${preview}
  </form>`)
  const form=dialog.querySelector('.support-form')
  const name=form.querySelector('input'),question=form.querySelector('textarea')
@@ -1535,10 +1533,10 @@ function showSupport(){
   update()
   if(submit.disabled)return
   supportDraft=null
-  popup('Вопрос отправлен',`<section class="support-receipt">
-   <p>Администратор скоро напишет тебе в Telegram.</p>
+  popup('Вопрос готов',`<section class="support-receipt">
+   <p>После отправки администратор напишет тебе в Telegram.</p>
    <strong></strong>
-   <button type="button">Готово</button>${preview}
+   <button type="button">Готово</button>
   </section>`)
   dialog.querySelector('.support-receipt strong').textContent='@'+name.value.trim().replace(/^@/,'')
   const done=dialog.querySelector('.support-receipt button')

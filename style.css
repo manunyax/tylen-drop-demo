@@ -905,8 +905,7 @@ body>dialog:has(.support-form,.support-receipt) h2::before{
  display:flex;align-items:center;justify-content:space-between;margin:0 4px 7px;
  font-size:14px;font-weight:650;letter-spacing:-.01em
 }
-.support-count,.support-preview{font-size:12px;font-weight:500;color:#afc7e3}
-.support-count{font-variant-numeric:tabular-nums}
+.support-count{font-size:12px;font-weight:500;color:#afc7e3;font-variant-numeric:tabular-nums}
 .support-form :is(input,textarea){
  display:block;appearance:none;-webkit-appearance:none;width:100%;margin:0;
  border:0;border-radius:20px;padding:13px 16px;outline:none;
@@ -931,7 +930,6 @@ body dialog :is(.support-form,.support-receipt) button:enabled{
  background:var(--sheen),linear-gradient(150deg,#75cdff50,#3677ff61);
  box-shadow:var(--rim),inset 0 0 0 1px #e8faffaf,inset 0 0 16px #eefaff36,0 0 14px #c5ebff4a
 }
-.support-preview{display:block;text-align:center;margin-top:12px}
 body>dialog:has(.support-receipt) h2{
  flex-direction:column;gap:12px;padding:20px 12px 0;
  background-position:center,center 10%
@@ -946,7 +944,6 @@ body>dialog:has(.support-receipt) h2::before{width:clamp(94px,17dvh,132px)}
  body>dialog:has(.support-form,.support-receipt) h2::before{display:none}
  .support-form textarea{height:74px}
  .support-form label[for="support-question"],body dialog .support-form button{margin-top:10px}
- .support-form .support-preview{margin-top:8px}
  .support-form{padding-block:0 12px}
 }
 /* Wallet page */

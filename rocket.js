@@ -46,7 +46,7 @@ const rocketGame=(()=>{
  const current=()=>demoAccount.flight
  const open=t=>t?.out===null
  const pending=()=>open(current()?.ticket)
- let scene,ui,frame,wake,watchdog,lastFrame=0,result=null
+ let scene,ui,stopLoop,wake,result=null
  let bet=5,target=200,automatic=false
  // A flight only exists once the player has pressed Launch.
  function launch(now){
@@ -112,8 +112,7 @@ const rocketGame=(()=>{
  }
  function unmount(){
   if(!ui)return
-  cancelAnimationFrame(frame)
-  clearInterval(watchdog)
+  stopLoop()
   scene.destroy()
   scene=ui=null
  }
@@ -226,21 +225,9 @@ const rocketGame=(()=>{
   bindToggle(ui.toggle)
   scene=createRocketScene(root.querySelector('canvas'))
   refresh()
-  lastFrame=-Infinity
-  tick(performance.now())
-  // Some windowed desktop WebViews throttle rAF even while visible.
-  watchdog=setInterval(()=>{
-   const now=performance.now()
-   if(!document.hidden&&now-lastFrame>120)draw(now)
-  },100)
- }
- function tick(stamp){
-  if(!ui)return
-  frame=requestAnimationFrame(tick)
-  if(stamp-lastFrame>=(pending()?15:30))draw(stamp)
+  stopLoop=startSceneLoop(draw,()=>pending()||result)
  }
  function draw(stamp){
-  lastFrame=stamp
   const now=Date.now()
   advance(now)
   paint(now)

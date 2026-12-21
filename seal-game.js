@@ -29,7 +29,7 @@ const sealGame=(()=>{
  const current=()=>demoMode?demoAccount.crossing:null
  const gem=()=>$('#fund svg').outerHTML
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
- let level=0,bet=5,ui,scene,frame,timer,lastFrame=0
+ let level=0,bet=5,ui,scene,stopLoop
  function validRound(r){
   return !!r&&validBet(r.bet)&&validStep(r)&&r.steps<routeFor(r.level,r).length-1&&
    (typeof r.pending==='boolean'||r.pending===null&&r.steps>0)
@@ -110,8 +110,7 @@ const sealGame=(()=>{
  }
  function unmount(){
   if(!ui)return
-  clearInterval(timer)
-  cancelAnimationFrame(frame)
+  stopLoop()
   scene.destroy()
   scene=ui=null
   resume()
@@ -155,13 +154,7 @@ const sealGame=(()=>{
   }
   scene=createSealScene(root.querySelector('canvas'),ui.next,drawScene)
   paint()
-  lastFrame=-Infinity
-  tick(performance.now())
-  // Keep the jump visible in desktop WebViews that throttle animation frames.
-  timer=setInterval(()=>{
-   const now=performance.now()
-   if(!document.hidden&&now-lastFrame>(animating()?48:120))update(now)
-  },50)
+  stopLoop=startSceneLoop(update,animating)
  }
  function state(){
   if(current())return 'jump'
@@ -232,7 +225,6 @@ const sealGame=(()=>{
   paint()
  }
  function update(stamp){
-  lastFrame=stamp
   const shot=ui.shot
   if(shot&&!shot.done){
    const elapsed=stamp-shot.at
@@ -262,10 +254,6 @@ const sealGame=(()=>{
  function drawScene(stamp){
   const round=current()||ui.result
   scene.draw(stamp,level,round?.steps??0,routeFor(level,round),ui.shot,ui.result,reduced.matches)
- }
- function tick(stamp){
-  frame=requestAnimationFrame(tick)
-  if(stamp-lastFrame>=(animating()?15:32))update(stamp)
  }
  function rules(){
   popup('Как играть в «Тюленя»',`<div class="flight-rules">

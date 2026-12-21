@@ -180,6 +180,7 @@ const blackjackGame=(()=>{
  const positions=hand=>Array.from(hand.querySelectorAll('.bj-card'),box)
  function animate(el,id,frames,duration,delay=0,easing='ease-out',fill='backwards'){
   const animation=el.animate(frames,{id:'bj-'+id,duration,delay,easing,fill})
+  if(ui.cardRate<1)animation.playbackRate=ui.cardRate
   return animation.finished.catch(()=>{}) // A closed table cancels its animations.
  }
  function spread(hand,before){
@@ -202,8 +203,10 @@ const blackjackGame=(()=>{
  }
  // One timeline for phone, windowed desktop and fullscreen.
  function flip(el,delay,flight=0){
-  const start=delay+flight*.32
-  const duration=flight?flight*.62:300
+  // On a very slow display, start turning sooner within the same flight.
+  const turnAt=ui.cardRate<1 ? .04 : .32
+  const start=delay+flight*turnAt
+  const duration=flight?flight*(.94-turnAt):300
   const face=el.querySelector('.bj-front')
   face.insertAdjacentHTML('beforebegin',back)
   const cover=el.querySelector('.bj-back')
@@ -268,6 +271,9 @@ const blackjackGame=(()=>{
   if(!s)ui.table.innerHTML=idle()
   else if(!busy)table(s,'',played)
   else{
+   // A software renderer can skip an entire half-turn between paints.
+   // Keep the deal, both sides and all four delays on one rate per move.
+   owner.cardRate=slowFrameMs>110?Math.max(.5,110/slowFrameMs):1
    const before=move==='hit'||move==='double'?positions(ui.table.querySelectorAll('.bj-player .bj-hand')[played]):null
    table(s,move,played)
    refresh()

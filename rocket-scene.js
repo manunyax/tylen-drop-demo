@@ -10,14 +10,18 @@ function createRocketScene(canvas){
   x:(i*.61803399)%1,y:(i*.34713+i*i*.103)%1,z:.18+.82*(i*11%31)/30
  }))
  const sparks=stars.slice(0,34)
- let w=0,h=0
+ let w=0,h=0,last
  function resize(){
   const ratio=Math.min(2,window.devicePixelRatio||1)
   w=canvas.clientWidth;h=canvas.clientHeight
   if(!w||!h)return
-  canvas.width=Math.round(w*ratio)
-  canvas.height=Math.round(h*ratio)
+  const width=Math.round(w*ratio),height=Math.round(h*ratio)
+  if(canvas.width===width&&canvas.height===height&&last)return
+  canvas.width=width
+  canvas.height=height
   ctx.setTransform(ratio,0,0,ratio,0,0)
+  // Resizing clears the backing store. Repaint before the browser presents it.
+  if(last)draw(...last)
  }
  const observer=new ResizeObserver(resize)
  observer.observe(canvas)
@@ -146,6 +150,7 @@ function createRocketScene(canvas){
  }
  function draw(stamp,phase,elapsed,after,quiet){
   if(!w||!h)return
+  last=[stamp,phase,elapsed,after,quiet]
   // Reduced motion softens the idle effects and holds the planet steady.
   // The flight, exit and moving stars use the same timeline on every screen.
   const t=stamp/(quiet?1450:1000)

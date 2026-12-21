@@ -185,6 +185,7 @@ main .heart[aria-pressed=true]{background:var(--sheen),#e2f5ff30}
  transform:translate(-50%,-50%);display:grid;place-items:center
 }
 .chance-ring svg,.upgrade-pointer{position:absolute;inset:0;width:100%;height:100%}
+main[inert] .upgrade-pointer,.bj-card.in-flight,.bj-card.in-flight>*{will-change:transform}
 .chance-ring svg{filter:drop-shadow(0 0 4px #35ceff)}
 .chance-ring strong{font-size:clamp(22px,9vw,34px);font-size:9.25cqw;letter-spacing:-.04em;font-weight:900;color:#fff;text-shadow:0 0 12px #aee4ff5c}
 .upgrade-pointer::before{top:11.5%;transform:translateX(-50%) rotate(180deg)}
@@ -1665,3 +1666,24 @@ body>dialog:has(.promo-draft) h2::before{
  .up-column h2{font-size:14px}
  .up-column .up-items{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Keep the glass edges, but avoid recomputing large blurs during every frame
+   on WebViews that are consistently missing their frame budget. */
+html.light-paint{
+ --rim:inset 0 1px #ffffff38,inset 0 -1px #bde1ff29,inset 0 0 0 1px #daeeff18,0 2px 4px #0002
+}
+.light-paint #frost::before{
+ width:50%;height:50%;max-width:220px;transform:scale(2);filter:blur(7px) saturate(.8)
+}
+@media(min-width:800px){.light-paint #frost::before{max-width:none}}
+.light-paint :is(.orbit,.ice-water){box-shadow:0 1px 3px #00092766}
+.light-paint .orbit::after{box-shadow:inset 0 1px 2px #edffff5c}
+.light-paint :is(.bj-front,.bj-back){
+ box-shadow:inset 0 0 0 1px #e6ffff,0 2px #000e2e55
+}
+.light-paint :is(.bj-host,.bj-shoe,.up-card .art){filter:none}
+.light-paint :is(.reel,.pick,.up-column){box-shadow:inset 0 0 0 1px #daeeff30}
+.light-paint .chance-ring svg{filter:drop-shadow(0 0 2px #35ceff)}
+.light-paint .reward-stage::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
+.light-paint body:has(.reward-stage[open]) > :is(main,#sky){filter:blur(4px)}
+.light-paint body:has(>dialog[open]) > :is(header,#sky,main,nav){filter:blur(2px)}

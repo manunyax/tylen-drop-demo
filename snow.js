@@ -31,7 +31,7 @@ function startSnow(host,paused){
   return tile
  }
  const dot=sprite(false),star=sprite(true)
- let width,height,flakes,frame,last=0,elapsed=0
+ let width,height,flakes,stopLoop,last=0,elapsed=0
  function resize(){
   width=canvas.clientWidth
   height=canvas.clientHeight
@@ -71,22 +71,18 @@ function startSnow(host,paused){
   }
  }
  function tick(now){
-  if(now-last>=32){
-   elapsed+=Math.min(now-last,80)/1000
-   last=now
-   draw()
-  }
-  frame=requestAnimationFrame(tick)
+  elapsed+=Math.min(now-last,80)/1000
+  last=now
+  draw()
  }
  function playback(){
-  cancelAnimationFrame(frame)
-  if(document.hidden||paused())return
+  stopLoop?.()
+  if(paused())return
   last=performance.now()
-  frame=requestAnimationFrame(tick)
+  stopLoop=startSceneLoop(tick)
  }
  const observer=new ResizeObserver(resize)
  observer.observe(canvas)
- document.addEventListener('visibilitychange',playback)
  resize()
  return playback
 }

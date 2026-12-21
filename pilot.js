@@ -10,7 +10,7 @@ const pilotGame=(()=>{
  const validBet=n=>Number.isFinite(n)&&n>=1&&n<=2000&&cents(n)===n
  const round=()=>demoAccount.pilot
  const active=()=>demoMode?round():null
- let bet=5,speed=1,result,ui,scene,frame,timer,watchdog,lastFrame
+ let bet=5,speed=1,result,ui,scene,stopLoop,timer
  // Preserve completed two-ticket flights and finish any old session once.
  const oldX=x=>Number.isInteger(x)&&x>=100&&x<=10000
  const oldList=t=>Array.isArray(t)&&[1,2].includes(t.length)&&t.every(b=>b&&validBet(b.bet))
@@ -194,17 +194,11 @@ const pilotGame=(()=>{
   }
   ui.launch.onkeydown=e=>{if(e.repeat)e.preventDefault()}
   scene=createPilotScene(root.querySelector('canvas'))
-  lastFrame=-Infinity
-  tick(performance.now())
-  watchdog=setInterval(()=>{
-   const now=performance.now()
-   if(!document.hidden&&now-lastFrame>110)draw(now)
-  },100)
+  stopLoop=startSceneLoop(draw,()=>active()||result)
  }
  function unmount(){
   if(!ui)return
-  cancelAnimationFrame(frame)
-  clearInterval(watchdog)
+  stopLoop()
   scene.destroy()
   scene=ui=null
  }
@@ -260,16 +254,10 @@ const pilotGame=(()=>{
   return p
  }
  function draw(stamp){
-  lastFrame=stamp
   const now=Date.now()
   advance(now)
   const point=paint(now)
   scene.draw(stamp,ui.plan,point,ui.value,reduced.matches)
- }
- function tick(stamp){
-  if(!ui)return
-  frame=requestAnimationFrame(tick)
-  if(stamp-lastFrame>=(active()?15:32))draw(stamp)
  }
  function action(v){
   if(v==='close')return dismissModal(dialog)

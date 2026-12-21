@@ -42,7 +42,7 @@ const fishingGame=(()=>{
  const round=()=>demoAccount.fishing
  const current=()=>demoMode?round():null
  const signed=n=>(n<0?'−':n>0?'+':'')+fmt(Math.abs(n))+' GRAM'
- let ui,bet=5,speed=1,frame,timer,watchdog,seenOffer
+ let ui,bet=5,speed=1,stopLoop,timer,seenOffer
  const offerKey=()=>'tylen.fishing.offer.v2.'+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'guest')
  function firstOffer(){
   const key=offerKey()
@@ -308,8 +308,18 @@ const fishingGame=(()=>{
    const rows=n>30?3:n>15?2:1
    ui.slots.style.setProperty('--cols',Math.ceil(n/rows))
    ui.slots.style.setProperty('--rows',rows)
-   ui.slots.innerHTML=Array.from({length:n},(_,i)=>i<pos.shown?sprite(s.items[i],s.version):
-    `<i class="empty-slot${i===pos.index?' next':''}${bonus&&i>=pack?' free':''}" aria-hidden="true"></i>`).join('')
+   // Keep the five new slots mounted across the next cast, even at 5×.
+   if(n<previous||pos.shown<ui.shown)ui.slots.replaceChildren()
+   while(ui.slots.childElementCount<n){
+    const free=bonus&&ui.slots.childElementCount>=pack
+    ui.slots.insertAdjacentHTML('beforeend','<i class="empty-slot'+(free?' free':'')+'" aria-hidden="true"></i>')
+   }
+   for(let i=0;i<pos.shown;i++){
+    const slot=ui.slots.children[i]
+    if(slot.classList.contains('empty-slot'))slot.outerHTML=sprite(s.items[i],s.version)
+   }
+   ui.slots.querySelector('.next')?.classList.remove('next')
+   if(!revealed)ui.slots.children[pos.index]?.classList.add('next')
    if(previous&&n>previous&&bonus){
     // Keep the award legible even when the next cast starts at 5×.
     ui.number.animate([
@@ -374,20 +384,15 @@ const fishingGame=(()=>{
    refresh()
   }
   const r=ui.result,phase=ui.root.dataset.phase
-  if(ui.loaded&&!document.hidden&&(phase!==ui.lastPhase||stamp-ui.lastDraw>=(s||r?15:32))){
+  if(ui.loaded){
    const id=pos?s.items[pos.index]:r?r.items.at(-1):0
    const age=pos?Math.max(0,pos.elapsed-liftAt):r?now-r.at+settleAt-liftAt:0
    const left=pos&&pos.index+1<length(s)?period-pos.elapsed:r?resultTime-(now-r.at):Infinity
    const release=Math.max(0,1-left/220)
    ui.scene.draw(stamp,phase,id,pos?.elapsed||0,biteAt,age,release,extraFor((s||r)?.version))
-   if(!ui.lastPhase)ui.root.classList.add('lake-ready')
-   ui.lastPhase=phase
-   ui.lastDraw=stamp
+   if(!ui.painted)ui.root.classList.add('lake-ready')
+   ui.painted=true
   }
- }
- function tick(stamp){
-  frame=requestAnimationFrame(tick)
-  update(stamp)
  }
  function mount(){
   resume()
@@ -397,7 +402,7 @@ const fishingGame=(()=>{
    actions:$('.lake-actions'),bonus:root.querySelector('[data-act="cast:bonus"]'),
    progress:$('.lake-progress'),slots:$('.lake-slots'),number:$('.lake-progress span'),price:$('.lake-progress strong'),
    stakes:root.querySelector('.ice-stakes'),fields:root.querySelectorAll('.ice-stakes input,.ice-stakes button,.lake-actions button'),
-   lastDraw:0}
+   painted:false}
   const owner=ui
   ui.scene=createFishingScene(root.querySelector('canvas'),()=>{if(ui===owner){ui.loaded=true;refresh()}})
   bindLens(track,()=>speeds.indexOf(speed),changeSpeed)
@@ -410,17 +415,11 @@ const fishingGame=(()=>{
   input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
   ui.actions.onkeydown=e=>{if(e.repeat)e.preventDefault()}
   refresh()
-  tick(performance.now())
-  // Some desktop WebViews throttle rAF even in the foreground.
-  watchdog=setInterval(()=>{
-   const now=performance.now()
-   if(!document.hidden&&now-ui.lastDraw>(current()?48:120))update(now)
-  },50)
+  stopLoop=startSceneLoop(update,()=>current()||ui.result)
  }
  function unmount(){
   if(!ui)return
-  cancelAnimationFrame(frame)
-  clearInterval(watchdog)
+  stopLoop()
   ui.scene.destroy()
   ui=null
  }

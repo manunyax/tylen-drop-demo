@@ -241,6 +241,7 @@ function trackGlass(){
 }
 let pageMotions=[]
 function enterScreen(){
+ checkPaintBudget()
  pageMotions.forEach(a=>a.cancel())
  pageMotions=[]
  if(motionPref.off)return
@@ -1096,30 +1097,34 @@ function moveCategoryLens(list,button,x){
 }
 // Keep the lens under the finger while the labels move to the next page.
 function slideCategories(list,end,animate=true,onSlide){
- cancelAnimationFrame(list.slideFrame)
+ list.stopSlide?.()
+ list.stopSlide=null
  const start=list.scrollLeft
  const distance=end-start
  const duration=180+160*Math.min(1,Math.abs(distance)/list.clientWidth)
+ const instant=!animate||Math.abs(distance)<1
  let previous=performance.now(),elapsed=0
+ function finish(){
+  list.stopSlide?.()
+  list.stopSlide=null
+  list.style.removeProperty('opacity')
+  list.classList.remove('sliding')
+ }
  function step(now){
-  if(!list.isConnected)return
+  if(!list.isConnected)return finish()
   // A slow first paint while covers decode should not skip the whole slide.
   elapsed+=Math.max(0,Math.min(64,now-previous))
   previous=now
-  const t=motionPref.off||!animate||Math.abs(distance)<1?1:Math.min(1,elapsed/duration)
+  const t=motionPref.off||instant?1:Math.min(1,elapsed/duration)
   const eased=t*t*(3-2*t)
   list.scrollLeft=start+distance*eased
   onSlide?.()
-  if(t===1){
-   list.style.removeProperty('opacity')
-   list.classList.remove('sliding')
-   return
-  }
+  if(t===1)return finish()
   list.style.opacity=String(1-.24*Math.sin(Math.PI*t))
-  list.slideFrame=requestAnimationFrame(step)
  }
  list.classList.add('sliding')
- step(previous)
+ if(motionPref.off||instant)return step(previous)
+ list.stopSlide=startSceneLoop(step,()=>true)
 }
 function centerCategory(animate){
  const list=$('.category-list'),active=list.querySelector('[aria-pressed=true]')
@@ -1790,6 +1795,7 @@ document.addEventListener('visibilitychange',fishingGame.resume)
 readDaily()
 syncMotion()
 render()
+checkPaintBudget()
 const requestedPolicy=new URLSearchParams(location.search).get('document')
 if(requestedPolicy==='privacy'||requestedPolicy==='terms')showPolicy(requestedPolicy)
 if(document.readyState==='complete')connect();else window.addEventListener('load',connect,{once:true})

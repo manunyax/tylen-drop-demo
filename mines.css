@@ -94,9 +94,6 @@ body main .ice-field .ice-cell.unpicked{opacity:.36}
 .ice-score strong{justify-content:center;gap:8px;font-size:15px;text-shadow:0 0 8px #bdefff77}
 .ice-score strong span{color:#92add6;font-weight:500}
 .ice-score em{font-style:normal;color:var(--blue)}
-.ice-score #ice-outcome.long-odds{
- flex-direction:column;gap:0;line-height:1.04;font-size:clamp(11px,4cqw,16px)
-}
 .ice-score #ice-outcome:is(.win,.loss){
  font-size:clamp(10px,3.7cqw,17px);text-align:center;line-height:1.1;
  flex-wrap:wrap;gap:.12em .3em;font-weight:640;color:#edf5ff;text-shadow:var(--result-shadow)
@@ -283,7 +280,7 @@ body:has(.ice-game):has(#fullscreen.desktop-client){container-name:ice-window ic
   #ice-steps>div{display:grid;grid-template-columns:max(76px,26%) 24% minmax(0,1fr);align-items:center;font-size:14px;padding:8px 0;border-top:1px solid #d6ecff24}
   #ice-steps .ice-art{width:clamp(38px,5dvh,48px)}
   #ice-steps>div span{gap:8px;font-weight:600}
-  #ice-steps b{color:#97e3ff;overflow-wrap:anywhere}
+  #ice-steps b{color:#97e3ff}
   #ice-steps strong{text-align:right;overflow-wrap:anywhere}
   .ice-game .ice-action{margin:0;min-height:50px}
   @media(max-height:760px){

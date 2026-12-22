@@ -1,23 +1,21 @@
-function createFishingGame(wallet){
- const demo=wallet===demoAccount
- const funded=()=>demo||wallet.funded
+// A paid demo round owns its whole catch list, including any free casts.
+const fishingGame=(()=>{
  // Stable IDs keep history readable. Multipliers are tenths, weights are basis points.
  const catches=[
-  {name:'Окунь',rate:15,single:1480,bonus:1250},
-  {name:'Форель',rate:20,single:180,bonus:1200},
-  {name:'Золотая рыбка',rate:30,single:55,bonus:10},
-  {name:'Банка',rate:10,single:1200,bonus:5220},
-  {name:'Сапог',rate:5,single:4220,bonus:1846},
-  {name:'Сундук',rate:50,single:345,bonus:5},
+  {name:'Окунь',rate:15,single:1460,bonus:1500},
+  {name:'Форель',rate:20,single:500,bonus:1030},
+  {name:'Золотая рыбка',rate:30,single:180,bonus:10},
+  {name:'Банка',rate:10,single:3860,bonus:5200},
+  {name:'Сапог',rate:5,single:3160,bonus:2030},
+  {name:'Сундук',rate:50,single:30,bonus:5},
   {name:'Золотая уточка',rate:0,single:0,bonus:200},
-  {name:'Ледяная корона',rate:100,single:165,bonus:9},
-  {name:'Плюшевый хаски',rate:2,single:2350,bonus:260},
-  {name:'Золотая корона',rate:200,single:5,bonus:0}
+  {name:'Ледяная корона',rate:100,single:10,bonus:1},
+  {name:'Плюшевый хаски',rate:2,single:800,bonus:24}
  ]
- const perch=0,trout=1,gold=2,can=3,boot=4,chest=5,duck=6,crown=7,husky=8,goldCrown=9
+ const perch=0,trout=1,gold=2,can=3,boot=4,chest=5,duck=6,crown=7,husky=8
  const extra=5,pack=15,speeds=[1,2,5],version=4,scale=10000
  const maxBet=200,maxBonus=2000,legacyMaxBet=2000
- const order=[husky,boot,can,perch,trout,gold,chest,crown,goldCrown,duck]
+ const order=[husky,boot,can,perch,trout,gold,chest,crown,duck]
  // This order controls which prizes share a stratum. Keep it independent of the UI.
  const bonusOrder=[husky,crown,boot,trout,gold,perch,chest,can,duck]
  const period=2200,biteAt=890,liftAt=1120,revealAt=1390,settleAt=1980,resultTime=1600
@@ -41,8 +39,8 @@ function createFishingGame(wallet){
  const validFish=i=>Number.isInteger(i)&&i>=0&&i<3
  const validItems=list=>Array.isArray(list)&&list.every(i=>Number.isInteger(i)&&!!catches[i])
  const legacyText={caught:'Есть улов!',early:'Слишком рано!',late:'Сорвалась!'}
- const round=()=>wallet.fishing
- const current=()=>round()
+ const round=()=>demoAccount.fishing
+ const current=()=>demoMode?round():null
  const signed=n=>(n<0?'−':n>0?'+':'')+fmt(Math.abs(n))+' GRAM'
  let ui,bet=5,speed=1,stopLoop,timer,seenOffer
  const offerKey=()=>'tylen.fishing.offer.v2.'+(window.Telegram?.WebApp?.initDataUnsafe?.user?.id||'guest')
@@ -54,8 +52,8 @@ function createFishingGame(wallet){
  }
  // One uniform draw per equal part of the weighted table. Shuffling preserves
  // the published odds at each position while limiting repeated losses.
- function pick(n,index,roll=gameMath.index(scale)){
-  let ticket=index*scale+roll
+ function pick(n,index){
+  let ticket=index*scale+Math.floor(Math.random()*scale)
   for(const id of n===1?order:bonusOrder){
    ticket-=n*(n===1?catches[id].single:catches[id].bonus)
    if(ticket<0)return n===extra&&id===duck?perch:id
@@ -65,7 +63,7 @@ function createFishingGame(wallet){
  function draw(n){
   const items=Array.from({length:n},(_,i)=>pick(n,i))
   for(let i=n-1;i>0;i--){
-   const j=gameMath.index(i+1)
+   const j=Math.floor(Math.random()*(i+1))
    const item=items[i]
    items[i]=items[j]
    items[j]=item
@@ -77,7 +75,6 @@ function createFishingGame(wallet){
   const {count:n,items:list}=s
   if(!validItems(list)||![undefined,2,3,version].includes(s.version))return false
   if((s.version===undefined&&list.includes(crown))||(s.version!==version&&list.includes(husky)))return false
-  if(list.includes(goldCrown)&&(s.version!==version||n!==1))return false
   return n===1?list.length===1&&list[0]!==duck:
    n===pack&&list.length===pack+extraCount(list.slice(0,pack),s.version)&&!list.includes(duck,pack)
  }
@@ -160,43 +157,39 @@ function createFishingGame(wallet){
    row.cost=roundCost(row)
    row.payout=payout(row)
   }
-  delete wallet.fishing
-  wallet.balance=money(wallet.balance+row.payout)
-  if(ui&&demoMode===demo&&now-row.at<resultTime){
+  delete demoAccount.fishing
+  demoAccount.balance=money(demoAccount.balance+row.payout)
+  if(ui&&demoMode&&now-row.at<resultTime){
    ui.result=row
    if(!document.hidden)haptic(true)
   }
-  recordRound(row,demo)
-  saveAccount(demo)
-  if(demoMode===demo)$('[data-act="fishing"] .home-label small')?.remove()
-  if(tab===4&&demoMode===demo&&$('#profile-stats'))$('#profile-stats').innerHTML=profileStats()
+  saveAccount(true)
+  saveHistory(row,true)
+  $('[data-act="fishing"] .home-label small')?.remove()
+  if(tab===4&&demoMode&&$('#profile-stats'))$('#profile-stats').innerHTML=profileStats()
  }
  function resume(){
   clearTimeout(timer)
   // Retire a paid, unfinished round from the previous reaction game once.
   if(round()&&!round().items){
-   wallet.balance=money(wallet.balance+round().bet)
-   delete wallet.fishing
-   saveAccount(demo)
+   demoAccount.balance=money(demoAccount.balance+round().bet)
+   delete demoAccount.fishing
+   saveAccount(true)
   }
   const now=Date.now()
   settle(now)
   if(round())timer=setTimeout(resume,Math.max(1,finishAt(round())-now+1))
  }
- function catchList(n){
+ function start(n){
+  const now=Date.now()
+  if(round()||state()!=='ready'||!ui.loaded||cost(bet,n)>demoAccount.balance)return
+  ui.result=null
   const items=draw(n)
   const extras=extraCount(items,version)
   for(let i=0;i<extras;i+=extra)items.push(...draw(extra))
-  return items
- }
- function start(n){
-  const now=Date.now()
-  if(round()||state()!=='ready'||!ui.loaded||cost(bet,n)>wallet.balance)return
-  ui.result=null
-  const items=catchList(n)
-  wallet.fishing={version,bet,count:n,start:now,offset:0,speed,items}
-  wallet.balance=money(wallet.balance-cost(bet,n))
-  saveAccount(demo)
+  demoAccount.fishing={version,bet,count:n,start:now,offset:0,speed,items}
+  demoAccount.balance=money(demoAccount.balance-cost(bet,n))
+  saveAccount(true)
   resume()
  }
  function changeSpeed(index){
@@ -210,7 +203,7 @@ function createFishingGame(wallet){
    s.offset=elapsed(s,now)
    s.start=now
    s.speed=speed
-   saveAccount(demo)
+   saveAccount(true)
    resume()
   }else refresh()
  }
@@ -257,18 +250,18 @@ function createFishingGame(wallet){
    ${order.map(i=>`<div><span>${sprite(i,version)}${catches[i].name}</span><span>${i===duck?'—':fmt(catches[i].single/100)+'%'}</span><span>${fmt(catches[i].bonus/100)}%</span><b>${times(i,version)}</b></div>`).join('')}
   </div>`
  }
- const packRules=`<p>Средний возврат за серию составляет около 100% её цены. В редких случаях можно потерять почти всю цену бонуса.</p>
+ const bonusRules=`<p>Примерно 49% серий заканчиваются в плюсе, 51% — в минусе. В редких случаях можно потерять почти всю цену бонуса.</p>
    <p>Улов перемешивается перед стартом. За первые 15 забросов сапог выпадает до четырёх раз, хаски и уточка — максимум по одному разу.</p>
    <p>В таблице указаны шансы на один заброс до начала серии. По мере вылова предметов шансы меняются.</p>`
  const duckRules=`<p>В ${fmt(pack*catches[duck].bonus/100)}% серий попадается уточка. Она сохраняет сумму и даёт ещё ${extra} забросов. В них вместо уточки выпадает окунь. Его шанс растёт до ${fmt((catches[perch].bonus+catches[duck].bonus)/100)}%, остальные шансы — как в колонке «Бонус».</p>`
  function rules(buy=false){
   const total=cost(bet,pack)
-  const enough=wallet.balance>=total
+  const enough=demoAccount.balance>=total
   if(buy)return popup('Бонус на 15 забросов',`<div class="flight-rules lake-rules lake-offer">
    ${sprite(duck,version)}
    <p>${total===maxBonus?'Максимальная цена бонуса —':pack+' × '+fmt(bet)+' GRAM ='} <b>${fmt(total)} GRAM</b></p>
    <p>Серия начнётся с <b>${fmt(total)} GRAM</b>. Банка ×1 сохраняет сумму, сапог оставляет половину, хаски — пятую часть. Уточка даёт <b>+5 забросов</b>.</p>
-   <details><summary>Предметы и шансы</summary>${packRules}${table()}${duckRules}</details>
+   <details><summary>Предметы и шансы</summary>${bonusRules}${table()}${duckRules}</details>
    <small>В конце серии вернём всю оставшуюся сумму. В следующий раз кнопка бонуса сразу запустит покупку по указанной цене.</small>
    <button data-act="cast:buy" class="primary" ${enough?'':'disabled'}>${enough?'Купить за '+gram(total):'Недостаточно GRAM'}</button>
    ${btn('cast:close','Отмена','lake-cancel')}</div>`)
@@ -276,16 +269,16 @@ function createFishingGame(wallet){
    <p>Один заброс стоит от 1 до ${maxBet} GRAM. Бонус даёт ${pack} забросов и стоит ${pack} ставок, но не больше ${fmt(maxBonus)} GRAM.</p>
    <p>В одиночной игре приз умножает ставку. В бонусе начинаешь с цены покупки. Каждый заброс умножает текущую сумму с округлением до сотых.</p>
    <p>Банка ×1 сохраняет сумму. Сапог ×0,5 оставляет половину, хаски ×0,2 — пятую часть. Например, из 75 GRAM после хаски останется 15 GRAM.</p>
-   ${packRules}${table()}${duckRules}
+   ${bonusRules}${table()}${duckRules}
    <p>Цена списывается один раз. В конце весь остаток вернётся на баланс, даже если он меньше цены покупки.</p>
    <p>Серия идёт до конца даже при выходе из режима. Скорость можно менять в любой момент.</p>
    ${btn('cast:close','Понятно','primary')}</div>`)
  }
  function state(){
-  if(!funded()||(!demo&&wallet.balance<1))return 'fund'
-  if(wallet.balance<1)return 'cases'
+  if(!demoMode)return 'fund'
+  if(account().balance<1)return 'cases'
   if(!validBet(bet))return 'amount'
-  return bet>wallet.balance?'short':'ready'
+  return bet>account().balance?'short':'ready'
  }
  function tone(delta){return delta<0?'lost':delta>0?'won':''}
  function showAmount(heading,amount,sign=''){
@@ -340,7 +333,7 @@ function createFishingGame(wallet){
    ui.index=pos.index
    ui.shown=pos.shown
   }
-  ui.note.textContent=added?'Дополнительные забросы · +'+added:(demo?'Демо · ':'')+(bonus?'Бонусная серия':'Рыбалка')
+  ui.note.textContent=added?'Дополнительные забросы · +'+added:bonus?'Демо · Бонусная серия':'Демо · Рыбалка'
  }
  function refresh(){
   if(!ui)return
@@ -352,7 +345,7 @@ function createFishingGame(wallet){
   ui.stakes.hidden=ui.actions.hidden=!!s
   ui.prizes.hidden=!!(s||r)
   ui.fields.forEach(el=>el.disabled=!!s)
-  ui.balance.textContent='Доступно '+formatBalance(wallet.balance)+' GRAM'
+  ui.balance.textContent='Доступно '+formatBalance(account().balance)+' GRAM'
   if(!track.classList.contains('pressed'))track.style.setProperty('--pos',speeds.indexOf(speed)*100+'%')
   Array.from(track.children).forEach((el,i)=>el.setAttribute('aria-pressed',speeds[i]===speed))
   if(s)return progress(s,pos)
@@ -360,7 +353,7 @@ function createFishingGame(wallet){
   if(ui.slots.childElementCount)ui.slots.replaceChildren()
   const type=state()
   const labels={fund:'Пополнить баланс',cases:'Перейти к кейсам',amount:'Ставка от 1 до '+maxBet+' GRAM',short:'Недостаточно GRAM',ready:'Закинуть удочку'}
-  ui.max.disabled=!funded()||wallet.balance<1
+  ui.max.disabled=!demoMode||account().balance<1
   input.classList.toggle('ice-long',input.value.length>5)
   input.setAttribute('aria-invalid',['amount','short'].includes(type))
   if(r){
@@ -372,13 +365,13 @@ function createFishingGame(wallet){
   }else ui.status.textContent=''
   button.disabled=!ui.loaded||['short','amount'].includes(type)
   button.innerHTML=!ui.loaded?'Загрузка…':labels[type]+(type==='ready'?'<span>'+gram(bet)+'</span>':'')
-  bonus.hidden=type==='fund'||type==='cases'
-  const shortBonus=type==='ready'&&cost(bet,pack)>wallet.balance
+  bonus.hidden=!demoMode||type==='cases'
+  const shortBonus=type==='ready'&&cost(bet,pack)>account().balance
   bonus.disabled=button.disabled||shortBonus
   bonus.innerHTML='Бонус · 15 забросов'+(validBet(bet)?'<span>'+gram(cost(bet,pack))+'</span>':'')
   ui.note.textContent=r?'Забросов выполнено · '+r.items.length:
    type==='cases'?'Демо · Продай подарок из кейса для ставки':shortBonus?'Недостаточно GRAM для бонуса':
-   type==='fund'?'':(demo?'Демо · ':'')+'Уточка в бонусе даёт +5 забросов'
+   demoMode?'Демо · Уточка в бонусе даёт +5 забросов':''
  }
  function update(stamp){
   const now=Date.now()
@@ -454,7 +447,7 @@ function createFishingGame(wallet){
    if(state()==='cases')return go(1)
    return start(1)
   }
-  const amounts={half:bet/2,add:bet+1,plus:bet+5,max:Math.floor(wallet.balance*100+.00001)/100}
+  const amounts={half:bet/2,add:bet+1,plus:bet+5,max:Math.floor(account().balance*100+.00001)/100}
   if(!Number.isFinite(amounts[v]))return
   ui.result=null
   bet=Math.min(maxBet,Math.max(1,cents(amounts[v])))
@@ -462,4 +455,4 @@ function createFishingGame(wallet){
   refresh()
  }
  return {view,mount,unmount,action,resume,validRound,validHistory,history,refresh}
-}
+})()

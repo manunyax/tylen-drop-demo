@@ -1,7 +1,5 @@
 // The saved seed reproduces the same course after a reload or speed change.
-function createPilotGame(wallet){
- const demo=wallet===demoAccount
- const funded=()=>demo||wallet.funded
+const pilotGame=(()=>{
  const {speeds,plan:flightPlan,sample:instruments,newSeed,elapsed,finishAt,change}=pilotFlight
  const pause=1100
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -10,8 +8,8 @@ function createPilotGame(wallet){
  const cents=n=>Math.round(n*100)/100
  const payout=(bet,x)=>Math.round(Math.round(bet*100)*x/100)/100
  const validBet=n=>Number.isFinite(n)&&n>=1&&n<=2000&&cents(n)===n
- const round=()=>wallet.pilot
- const active=()=>round()
+ const round=()=>demoAccount.pilot
+ const active=()=>demoMode?round():null
  let bet=5,speed=1,result,ui,scene,stopLoop,timer
  // Preserve completed two-ticket flights and finish any old session once.
  const oldX=x=>Number.isInteger(x)&&x>=100&&x<=10000
@@ -31,7 +29,7 @@ function createPilotGame(wallet){
    !Number.isInteger(s.speed)||!speeds[s.speed]||!Number.isFinite(s.offset)||s.offset<0)return false
   if(s.route)return validRoute(s.route)&&typeof s.floats==='boolean'&&typeof s.water==='boolean'
   return Number.isInteger(s.seed)&&s.seed>0&&s.seed<2147483647&&
-   [1,2,3,4,pilotFlight.version].includes(s.version??1)&&s.offset<=flightPlan(s.seed,s.version??1).end
+   [1,pilotFlight.version].includes(s.version??1)&&s.offset<=flightPlan(s.seed,s.version??1).end
  }
  function validHistory(row){
   if(row.tickets)return oldList(row.tickets)&&row.tickets.every(t=>t.out===0||oldX(t.out))&&
@@ -60,20 +58,20 @@ function createPilotGame(wallet){
    const goal=t.auto&&t.auto<s.stop?t.auto:s.stop
    const due=s.start+Math.ceil(6200*Math.log(goal/100))
    t.out=now<due?100:goal===s.stop?0:goal
-   wallet.balance=money(wallet.balance+payout(t.bet,t.out))
+   demoAccount.balance=money(demoAccount.balance+payout(t.bet,t.out))
   }
-  delete wallet.pilot
-  recordRound({style:'pilot',tickets:s.tickets,at:now,ids:[],cost:oldCost(s.tickets),payout:oldTotal(s.tickets)},demo)
-  saveAccount(demo)
+  delete demoAccount.pilot
+  saveHistory({style:'pilot',tickets:s.tickets,at:now,ids:[],cost:oldCost(s.tickets),payout:oldTotal(s.tickets)},true)
+  saveAccount(true)
  }
  // Honor an already purchased flight under the previous demo's rules once.
  function retireRoute(s,now){
-  const {bet,floats,water}=s,x=s.route.reduce((x,item)=>change(x,item,1),100),cost=cents(bet*(floats?2:1))
+  const {bet,floats,water}=s,x=s.route.reduce(change,100),cost=cents(bet*(floats?2:1))
   const value=water&&!floats?0:payout(bet,x)
-  delete wallet.pilot
-  wallet.balance=money(wallet.balance+value)
-  recordRound({style:'pilot',at:now,cost,bet,floats,water,x,payout:value,ids:[]},demo)
-  saveAccount(demo)
+  delete demoAccount.pilot
+  demoAccount.balance=money(demoAccount.balance+value)
+  saveHistory({style:'pilot',at:now,cost,bet,floats,water,x,payout:value,ids:[]},true)
+  saveAccount(true)
  }
  function advance(now){
   if(result&&now>=result.at+pause)result=null
@@ -82,14 +80,14 @@ function createPilotGame(wallet){
   clearTimeout(timer)
   const at=finishAt(s),{x,water}=flightPlan(s.seed,s.version??1)
   const {bet}=s,value=water?0:payout(bet,x)
-  delete wallet.pilot
-  wallet.balance=money(wallet.balance+value)
+  delete demoAccount.pilot
+  demoAccount.balance=money(demoAccount.balance+value)
   result=now<at+pause?{...s,x,water,at,cost:bet,value}:null
-  recordRound({style:'pilot',at,cost:bet,bet,water,x,payout:value,ids:[]},demo)
-  saveAccount(demo)
-  if(demoMode===demo)$('[data-act="pilot"] .home-label small')?.remove()
-  if(tab===4&&demoMode===demo&&$('#profile-stats'))$('#profile-stats').innerHTML=profileStats()
-  if(ui&&demoMode===demo&&!document.hidden)haptic(true)
+  saveHistory({style:'pilot',at,cost:bet,bet,water,x,payout:value,ids:[]},true)
+  saveAccount(true)
+  $('[data-act="pilot"] .home-label small')?.remove()
+  if(tab===4&&demoMode&&$('#profile-stats'))$('#profile-stats').innerHTML=profileStats()
+  if(ui&&demoMode&&!document.hidden)haptic(true)
  }
  function resume(){
   clearTimeout(timer)
@@ -101,10 +99,10 @@ function createPilotGame(wallet){
  }
  function state(){
   if(active())return 'flying'
-  if(!funded()||(!demo&&wallet.balance<1))return 'fund'
-  if(wallet.balance<1)return 'cases'
+  if(!demoMode)return 'fund'
+  if(account().balance<1)return 'cases'
   if(!validBet(bet))return 'amount'
-  if(bet>wallet.balance)return 'short'
+  if(bet>account().balance)return 'short'
   return 'bet'
  }
  function launch(now){
@@ -112,9 +110,9 @@ function createPilotGame(wallet){
   result=null
   ui.retryAfter=performance.now()+replayGuardMs
   const seed=newSeed()
-  wallet.balance=money(wallet.balance-bet)
-  wallet.pilot={anchor:now,offset:0,speed,bet,seed,version:pilotFlight.version}
-  saveAccount(demo)
+  demoAccount.balance=money(demoAccount.balance-bet)
+  demoAccount.pilot={anchor:now,offset:0,speed,bet,seed,version:pilotFlight.version}
+  saveAccount(true)
   resume()
  }
  function setSpeed(i){
@@ -127,7 +125,7 @@ function createPilotGame(wallet){
   if(s){
    s.offset=elapsed(s,now)
    s.anchor=now;s.speed=i
-   saveAccount(demo)
+   saveAccount(true)
    resume()
   }
   paint(now)
@@ -172,13 +170,13 @@ function createPilotGame(wallet){
   popup('Как играть в «Пилота»',`<div class="flight-rules">
    <p>Поставь от 1 до 2 000 GRAM и нажми «Взлететь». Самолёт пролетит маршрут сам. Скорость можно менять в пути, результат от неё не зависит.</p>
    <p>Самолёт летит по инерции и постепенно снижается. Бонусы при контакте подбрасывают его вверх. Ракета сбивает высоту и делит текущий множитель пополам.</p>
-   <p>На старте множитель равен ×1. Золотые монеты прибавляют 1, 2, 5 или 10. Кристаллы умножают на 2, 3, 4 или 5. Предел нового полёта — ×50. Предметы, пролетевшие мимо, не учитываются.</p>
+   <p>На старте множитель равен ×1. Золотые монеты прибавляют 1, 2, 5 или 10. Кристаллы умножают на 2, 3, 4 или 5. Предел — ×250. Предметы, пролетевшие мимо, не учитываются.</p>
    <p>Если колёса коснутся полосы, получишь ставку, умноженную на итоговый коэффициент. Если самолёт упадёт в море, ставка сгорит.</p>
-   <small>Средний возврат за полёт составляет около 100%. Полёт продолжается при переходе в другой раздел.</small>
+   <small>Демо с тестовыми коэффициентами. Полёт продолжается при переходе в другой раздел.</small>
    ${btn('air:close','Понятно','primary')}</div>`)
  }
  function limit(){
-  return Math.min(2000,Math.floor(wallet.balance*100+.00001)/100)
+  return Math.min(2000,Math.floor(demoAccount.balance*100+.00001)/100)
  }
  function mount(){
   resume()
@@ -214,9 +212,9 @@ function createPilotGame(wallet){
    const sign=!end.value?'−':end.value>=end.cost?'+':''
    ui.receipt.innerHTML=`${label}<b>${sign}${fmt(end.value||end.cost)}${resultUnit()}</b>`
   }else ui.receipt.textContent=''
-  ui.balance.textContent='Доступно '+formatBalance(wallet.balance)+' GRAM'
+  ui.balance.textContent='Доступно '+formatBalance(account().balance)+' GRAM'
   ui.fields.forEach(el=>el.disabled=locked)
-  ui.max.disabled=locked||!funded()||limit()<1
+  ui.max.disabled=locked||!demoMode||limit()<1
   ui.bet.classList.toggle('ice-long',ui.bet.value.length>5)
   ui.bet.setAttribute('aria-invalid',!validBet(bet)||status==='short')
   if(!ui.track.classList.contains('pressed'))ui.track.style.setProperty('--pos',speed*100+'%')
@@ -226,10 +224,10 @@ function createPilotGame(wallet){
   ui.launch.disabled=guard||!['bet','fund','cases'].includes(status)
   ui.launch.textContent=labels[status]
   if(status==='bet')ui.launch.insertAdjacentHTML('beforeend','<span>'+fmt(bet)+' GRAM'+iconGram()+'</span>')
-  ui.note.textContent=status==='cases'?'Демо · Продай подарок из кейса для ставки':demo?'Демо · Без реальных операций':''
+  ui.note.textContent=status==='cases'?'Демо · Продай подарок из кейса для ставки':demoMode?'Демо · Тестовые коэффициенты':''
  }
  function paint(now){
-  const s=active(),end=result,source=s||end
+  const s=active(),end=demoMode&&result,source=s||end
   if(ui.source!==source){
    ui.source=source
    ui.plan=source?flightPlan(source.seed,source.version??1):null
@@ -238,7 +236,7 @@ function createPilotGame(wallet){
   const p=plan?instruments(plan,s?elapsed(s,now):plan.end):{t:0,height:0,meters:0,index:-1,x:100}
   const stage=!s?'':p.t<plan.roll?'Разгон':p.t<plan.roll+700?'Набор высоты':p.t<plan.touch?'В полёте':plan.water?'Падение в воду':'Посадка'
   const guard=!!end&&performance.now()<ui.retryAfter
-  const key=[stage,s?.anchor,end?.at,demoMode,wallet.balance,bet,ui.bet.value.length,speed,guard].join(':')
+  const key=[stage,s?.anchor,end?.at,demoMode,account().balance,bet,ui.bet.value.length,speed,guard].join(':')
   if(ui.key!==key){
    ui.key=key
    controls(state(),end,stage,guard)
@@ -276,7 +274,7 @@ function createPilotGame(wallet){
    if(state()==='cases')return go(1)
    launch(now)
   }else{
-   if(v==='max'&&funded()&&limit()>=1)bet=limit()
+   if(v==='max'&&demoMode&&limit()>=1)bet=limit()
    else if(v==='half')bet/=2
    else if(v==='add'||v==='plus')bet+=v==='add'?1:5
    else return
@@ -286,4 +284,4 @@ function createPilotGame(wallet){
   paint(now)
  }
  return {view,mount,unmount,action,resume,validRound,validHistory,history}
-}
+})()

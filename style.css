@@ -1264,21 +1264,6 @@ dialog:has(.upgrade-picker,.upgrade-money) h2{
 body dialog .upgrade-money button.primary:enabled{
  color:var(--ice);text-shadow:0 0 9px #dcf4ff77
 }
-.demo-funding{text-align:left}
-.demo-funding p{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;margin:0 2px 20px;font-size:13px;color:#bed3eb}
-.demo-funding b{font-size:15px;color:var(--ice);overflow-wrap:anywhere}
-.demo-funding label{margin-left:2px;font-size:14px;font-weight:600}
-.demo-field{position:relative}
-.demo-field input{padding:14px 100px 14px 16px;font-size:19px;font-weight:650;margin:8px 0;border-radius:28px}
-.demo-field span{position:absolute;inset:0 14px 0 auto;display:flex;align-items:center;gap:6px;pointer-events:none;color:#c4def9;font-size:14px;font-weight:650}
-.demo-field svg{width:20px;height:20px}
-.demo-funding small{display:block;color:#cadff5;font-size:13px;line-height:1.4;margin:0 2px 16px}
-.demo-funding:has([aria-invalid=true]) #demo-preview{color:#ffced1}
-body dialog .demo-funding button{width:100%;min-height:44px;font-size:14px}
-body dialog .demo-funding button.primary:enabled{background:var(--sheen),#b0e1ff29;box-shadow:var(--rim),inset 0 0 0 1px #effaff88,0 0 16px #a4daff38}
-body dialog .demo-funding .demo-resume{margin-top:8px}
-body dialog .demo-funding .demo-cancel{background:none;box-shadow:none;border:0;color:#c9dbef;margin:4px 0 -8px}
-body dialog .demo-funding .demo-cancel::after{content:none}
 
 .up-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
 .up-column{
@@ -1410,8 +1395,6 @@ main .up-amount>div{display:flex;justify-content:space-between;font-size:13px;fo
 #stake-range::-moz-range-thumb{width:19px;height:19px;border:0;border-radius:50%;background:#f5fcff;box-shadow:0 0 9px #bdefff99,0 1px 5px #0006}
 #stake-range:disabled{opacity:.5;cursor:default}
 .up-kinds{margin:12px 0 10px}
-.row.up-multipliers{gap:clamp(3px,1vw,8px)}
-body main .up-multipliers button{min-width:0;padding-inline:1px;font-size:clamp(11px,3.35vw,14px)}
 body .up-kinds button{font-size:13px;min-height:38px;border-radius:22px}
 .up-column .up-kinds{
  height:34px;margin:0 0 8px;display:grid;grid-template-columns:1.12fr 1fr;gap:0;align-items:stretch;

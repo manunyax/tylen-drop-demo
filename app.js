@@ -251,36 +251,50 @@ function trackGlass(){
   resizeGlass.observe(el)
  })
 }
-let pageMotions=[]
+let pageMotions=[],categoryGlass
 const menuReveals=new WeakMap()
 // Keep a visible middle frame when a busy WebView paints only a few times per second.
 function revealMenu(el,id,x=0,y=18){
  menuReveals.get(el)?.cancel()
  if(motionPref.off)return
  const duration=Math.round(Math.max(360,Math.min(950,slowFrameMs*2.5)))
- const animation=el.animate([
-  {opacity:.28,transform:'translate3d('+x+'px,'+y+'px,0)'},
-  {opacity:1,transform:'translate3d(0,0,0)'}
- ],{id,duration,easing:'cubic-bezier(.25,.32,.3,1)'})
+ const timing={id,duration,easing:'cubic-bezier(.25,.32,.3,1)'}
+ const slide={transform:['translate('+x+'px,'+y+'px)','translate(0,0)']}
+ const cards=el.classList.contains('grid')&&el.firstElementChild?.matches('.case-entry,.owned')
+ // Sorting shares a glass layer with the stationary inventory header.
+ const frames=cards&&id==='inventory-filter'?{}:{...slide}
+ // Fading a parent cuts off live backdrop filters until the final frame.
+ if(id==='menu-panel'||(el===main&&tab===0)||cards)frames.opacity=[.28,1]
+ if(id==='category-change'){
+  categoryGlass?.cancel()
+  // A filter can be tapped while the whole tab is still sliding in.
+  categoryGlass=cards?shapes.animate(slide,{...timing,composite:'add'}):null
+ }
+ const animation=el.animate(frames,timing)
  menuReveals.set(el,animation)
  // Anchor the first pose to the next paint instead of a stale document timeline.
- if(slowFrameMs>145)animation.currentTime=0
+ if(slowFrameMs>145){
+  animation.currentTime=0
+  if(id==='category-change'&&categoryGlass)categoryGlass.currentTime=0
+ }
  return animation
 }
 function enterScreen(){
  checkPaintBudget()
+ categoryGlass?.cancel()
  pageMotions.forEach(a=>a.cancel())
  pageMotions=[]
  if(motionPref.off)return
- const targets=main.querySelector('.dial')?[...main.children]:[main]
  if(!game&&currentCase===null){
-  pageMotions=targets.map(el=>revealMenu(el,'tab-enter'))
+  // Slide the glass cutouts with the controls, keeping the wallpaper fixed.
+  pageMotions=[revealMenu(main,'tab-enter')]
+  if(tab===1||main.querySelector('.frosted'))pageMotions.push(revealMenu(shapes,'tab-enter'))
   return
  }
- pageMotions=targets.map(el=>el.animate([
+ pageMotions=[main.animate([
   {opacity:.38,transform:'translate3d(0,10px,0)'},
   {opacity:1,transform:'translate3d(0,0,0)'}
- ],{id:'tab-enter',duration:290,easing:'cubic-bezier(.28,.48,.26,1)'}))
+ ],{id:'tab-enter',duration:290,easing:'cubic-bezier(.28,.48,.26,1)'})]
 }
 function go(i,nextGame=null){
  if(upgrading)return
@@ -1273,6 +1287,7 @@ function bindCategoryDrag(list,syncEdges){
   if(!drag){
    centerCategory(false)
    syncEdges()
+   list.classList.add('positioned')
   }
  })
  buttons.forEach(el=>observer.observe(el))
@@ -1529,7 +1544,8 @@ function animateInventorySale(index){
   if(motionPref.off)return
   if(empty){
    scrollTo(0,0)
-   main.querySelector('.inventory-empty').animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],enter)
+   const message=main.querySelector('.inventory-empty .browse-cases')||main.querySelector('.inventory-empty')
+   message.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],enter)
    return
   }
   const next=[...main.querySelectorAll('.owned')]

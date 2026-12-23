@@ -297,13 +297,16 @@ main .case-categories>button:disabled{opacity:.24}
  touch-action:pan-y pinch-zoom
 }
 .category-page{display:flex;align-items:center;flex:0 0 100%;padding:4px;gap:1px}
-main .category-page:last-child button{flex:1 1 0}
+/* Keep label positions independent of the selected font weight. */
+main .category-page button{flex:1 1 0}
+@media(max-width:799px){main .category-page [data-act="caseFilter:saved"]{flex-grow:1.25}}
 .category-list button:focus-visible{outline-offset:-2px}
 .category-list::before{
  inset:4px auto 4px 0;width:var(--lens-width,0px);
  transition:transform var(--menu-slide),width .28s ease-out
 }
-.category-list:not([style])::before{transition:none}
+/* Create the highlight at its measured size, so opening the tab doesn't grow it from zero. */
+.category-list:not(.positioned)::before{transition:none}
 .category-list button{cursor:grab}
 body main .category-list button[aria-pressed=true]:enabled{
  color:var(--ice);font-weight:720;text-shadow:0 0 9px #dcf4ff85
